@@ -1,5 +1,6 @@
 // 시스템 트레이 메뉴의 바인딩 원본(Application.DataContext) — 표시 규칙(저장값·시험 억제·원격 강제)과 보이기·숨기기·창·시스템·종료 명령(앱 모달 중에는 모달 창을 앞으로)
 using xkxk.frameworks.ui.shell;
+using xkxk.frameworks.ui.shell.Framework;
 using Avalonia.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -23,6 +24,12 @@ public sealed partial class TrayMenuModel : ObservableObject
     {
         _window = window;
         Vm = vm;
+        if (!UiAppContext.Instance.Features.IsEnabled(ShellFeature.Tray))
+        {
+            UiAppContext.Instance.Diagnostics.Report(UiDiagnosticIds.ShellFeatureDisabled, UiDiagnosticSeverity.Info,
+                "트레이 기능이 꺼져 있어 트레이를 표시하지 않는다."); // i18n-ok 개발자 진단
+        }
+
         ShowCommand = new RelayCommand(Show);
         HideCommand = new RelayCommand(Hide);
         ExitCommand = new RelayCommand(Exit);
@@ -44,7 +51,7 @@ public sealed partial class TrayMenuModel : ObservableObject
     /// 비전경 시험(--bg-pos·--offscreen-guard on → ShellPlatform.SuppressSavedTray)에서는 저장값을 무시하고 끈다.
     /// 진단 원격 tray.enable 로 정한 값(RemoteOverride)만 그보다 우선한다(team-lead 결정 — 시험 중 사용자 알림 영역 노출 방지).
     /// </summary>
-    public bool Visible => _remoteOverride ?? (Vm.Extras.TrayEnabled && !ShellPlatform.SuppressSavedTray);
+    public bool Visible => UiAppContext.Instance.Features.IsEnabled(ShellFeature.Tray) && (_remoteOverride ?? (Vm.Extras.TrayEnabled && !ShellPlatform.SuppressSavedTray));
 
     /// <summary>진단 원격 tray.enable 이 넣는 이번 실행 한정 값(저장하지 않음). null 이면 저장값 규칙을 따른다.</summary>
     public bool? RemoteOverride

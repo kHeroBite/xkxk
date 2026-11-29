@@ -169,8 +169,19 @@ public static partial class DesignThemeResolver
     /// <summary>실효 motion 의 전환 시간(theme.style.motion.&lt;값&gt;.ms). inherit·none 이면 0(디자인 테마 전환 없음).</summary>
     public static int MotionMs()
     {
+        if (!MotionFeatureOn()) { return 0; } // ShellFeature.Motion 꺼짐 — 모션 토큰 0(저장값 무변경, B13)
         var motion = Effective("motion");
         return DesignThemes.Spec("motion." + motion + ".ms") is not null ? (int)Math.Round(Number("motion." + motion + ".ms")) : 0;
+    }
+
+    private static bool MotionFeatureOn()
+    {
+        var ctx = xkxk.frameworks.ui.shell.Framework.UiAppContext.Instance;
+        if (ctx.Features.IsEnabled(xkxk.frameworks.ui.shell.Framework.ShellFeature.Motion)) { return true; }
+        const string message = "ShellFeature.Motion is off - motion effects are disabled.";
+        // 첫 거절 때 1회만 — 정적 플래그 대신 이 컨텍스트의 진단 목록에서 같은 진단을 찾는다(정적 가변 상태 금지, context_services_check)
+        if (!ctx.Diagnostics.Entries.Any(e => e.Id == xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ShellFeatureDisabled && e.Message == message)) { ctx.Diagnostics.Report(xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ShellFeatureDisabled, xkxk.frameworks.ui.shell.Framework.UiDiagnosticSeverity.Info, message); }
+        return false;
     }
 
     private static string? Override(DesignEffectSpec spec) =>

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using xkxk.frameworks.ui.shell.Theming;
 
 namespace xkxk.frameworks.ui.shell.Framework;
 
@@ -61,6 +62,39 @@ public sealed class XkxkUiBuilder
         return this;
     }
 
+    /// <summary>셸 옵션(기능 켬·끔)을 구성한다.</summary>
+    /// <param name="configure">구성 동작. null 이면 <see cref="ArgumentNullException"/>.</param>
+    /// <exception cref="InvalidOperationException">이미 Build 된 뒤일 때.</exception>
+    public XkxkUiBuilder ConfigureShell(Action<UiShellOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        ThrowIfBuilt();
+        configure(Options.Shell);
+        return this;
+    }
+
+    /// <summary>테마 토큰 옵션을 구성한다.</summary>
+    /// <param name="configure">구성 동작. null 이면 <see cref="ArgumentNullException"/>.</param>
+    /// <exception cref="InvalidOperationException">이미 Build 된 뒤일 때.</exception>
+    public XkxkUiBuilder ConfigureTheme(Action<UiThemeOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        ThrowIfBuilt();
+        configure(Options.Theme);
+        return this;
+    }
+
+    /// <summary>글꼴 옵션을 구성한다.</summary>
+    /// <param name="configure">구성 동작. null 이면 <see cref="ArgumentNullException"/>.</param>
+    /// <exception cref="InvalidOperationException">이미 Build 된 뒤일 때.</exception>
+    public XkxkUiBuilder ConfigureFonts(Action<UiFontOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        ThrowIfBuilt();
+        configure(Options.Fonts);
+        return this;
+    }
+
     /// <summary>
     /// 모듈을 등록 순서대로 1회씩 구성하고 앱을 만든다. 두 번째 호출은 <see cref="InvalidOperationException"/>.
     /// </summary>
@@ -89,6 +123,11 @@ public sealed class XkxkUiBuilder
         }
 
         session.Complete(UiAppContext.Instance.IconStore, Diagnostics);
+
+        // B13: 기능 켬·끔 고정 사본 전달, 토큰·글꼴 구성 적용(Build 마다 재적용, 기본 구성이면 무변화).
+        UiAppContext.Instance.SetFeatures(Options.Shell.Features.Clone());
+        ThemeCatalog.ApplyConfigured(Options.Theme, Diagnostics);
+        UiFontsConfigured.Apply(Options.Fonts, Diagnostics);
 
         // return 과 Throw 양쪽 모두 기록이 끝나도록 분기 앞에서 Complete 한다.
         UiModuleTimings.Complete(Stopwatch.GetElapsedTime(buildStart).TotalMilliseconds);

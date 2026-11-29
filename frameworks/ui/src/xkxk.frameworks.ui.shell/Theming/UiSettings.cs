@@ -51,6 +51,8 @@ public sealed partial class UiSettings : ObservableObject
     private ThemeMode _theme;
     private double _baseFontSize = DefaultFontSize;
     private double _documentDefault = DefaultFontSize;
+    private double? _docUser;   // 사용자가 정한 문서 기본 크기(없으면 null → 구성 기본값)
+    private double? _shellUser; // 사용자가 정한 셸 기본 크기(없으면 null → 구성 기본값)
     private string _fontName = DefaultFontName;
     private Application? _app;
 
@@ -116,7 +118,7 @@ public sealed partial class UiSettings : ObservableObject
 
     /// <summary>선택 가능한 폰트: "Noto Sans KR" + 시스템 폰트(브라우저는 시스템 폰트 없음).</summary>
     public IReadOnlyList<string> FontNames =>
-        new[] { DefaultFontName }
+        UiFontsConfigured.Names.Concat(new[] { DefaultFontName })
             .Concat(FontManager.Current.SystemFonts.Select(f => f.Name).OrderBy(n => n, StringComparer.CurrentCulture))
             .Distinct()
             .ToList();
@@ -143,7 +145,7 @@ public sealed partial class UiSettings : ObservableObject
             if (SetProperty(ref _documentDefault, Math.Clamp(Math.Round(value), MinFontSize, MaxFontSize)))
             {
                 BaseFontSize = _documentDefault;
-                if (!IsLoading) { _ = SaveAsync(); }
+                if (!IsLoading) { _docUser = _documentDefault; _ = SaveAsync(); }
             }
         }
     }
@@ -180,7 +182,19 @@ public sealed partial class UiSettings : ObservableObject
     }
 
     /// <summary>시작 3단계(휠·키 처리기 등록 뒤): 저장값 비동기 복원. 끝나면 Loaded 완료.</summary>
-    public void StartLoad() => _ = _persist.LoadAndSignalAsync();
+    public void StartLoad()
+    {
+        SeedConfiguredFontSizes(); // 구성한 기본 크기를 저장 복원 전 기본값으로 둔다(저장값이 있으면 복원이 덮는다)
+        _ = _persist.LoadAndSignalAsync();
+    }
+
+    private void SeedConfiguredFontSizes()
+    {
+        if (UiFontsConfigured.ShellSize is { } shell) { _shellFontSize = shell; }
+        if (UiFontsConfigured.DocumentSize is { } doc) { _documentDefault = doc; _baseFontSize = doc; }
+        // 2단계 Apply 가 내장 기본값으로 쓴 셸·문서 글자 토큰(PdFontBase 등)을 구성값으로 다시 쓴다(저장 안 함, 구성 없으면 무동작). 저장본이 있으면 LoadFromDto 가 사용자 값으로 다시 덮는다.
+        if (UiFontsConfigured.ShellSize is not null || UiFontsConfigured.DocumentSize is not null) { Apply(ApplyParts.Shell | ApplyParts.DocScope); }
+    }
 
     private static bool EffectiveIsDark() => XkxkUi.Current.Themes.Requested.Base == ThemeBase.Dark;
 
@@ -239,6 +253,7 @@ public sealed partial class UiSettings : ObservableObject
             Theme = _theme, WheelMode = _wheelMode, BaseFontSize = _baseFontSize,
             DocumentDefaultFontSize = _documentDefault, FontName = _fontName,
             ShellFontSize = _shellFontSize, ShellFontName = _shellFontName, ShellTabStripHeight = _shellTabStripHeight,
+            DocumentFontSizeUser = _docUser, ShellFontSizeUser = _shellUser, FontSizeUserTracked = true,
         };
         _themes.FillDto(dto);
         _window.FillDto(dto);
@@ -261,11 +276,14 @@ public sealed partial class UiSettings : ObservableObject
         LoadSnapDto(dto);
         Theme = dto.Theme;
         WheelMode = dto.WheelMode;
-        DocumentDefaultFontSize = dto.DocumentDefaultFontSize; // 현재 크기도 이 값으로 맞춘 뒤
-        BaseFontSize = dto.BaseFontSize;                       // 저장된 현재 크기로 덮는다
+        // 기본 크기는 사용자가 정한 값이 있을 때만 저장값을 쓰고, 없으면 구성 기본값(없으면 내장 기본값)이다(a12, 옛 저장본 이행은 UiFontsConfigured)
+        _docUser = UiFontsConfigured.UserDocument(dto);
+        _shellUser = UiFontsConfigured.UserShell(dto);
+        DocumentDefaultFontSize = _docUser ?? UiFontsConfigured.DocumentSize ?? DefaultFontSize; // 현재 크기도 이 값으로 맞춘 뒤
+        BaseFontSize = _docUser is null && dto.BaseFontSize == DefaultFontSize ? _documentDefault : dto.BaseFontSize; // 저장된 현재 크기(Ctrl+휠)로 덮는다
         FontName = dto.FontName;
         ShellFontName = dto.ShellFontName ?? dto.FontName; // 옛 저장본(키 없음)은 문서 글꼴과 같게 — 2026-11-11 이전 화면과 같다
-        ShellFontSize = dto.ShellFontSize ?? DefaultFontSize;
+        ShellFontSize = _shellUser ?? UiFontsConfigured.ShellSize ?? DefaultFontSize;
         ShellTabStripHeight = dto.ShellTabStripHeight ?? DefaultShellTabStripHeight;
         LoadShellDto(dto); // 옛 저장본(키 없음)은 Auto
         Apply(); // 모드 값이 같아 setter 가 건너뛰어도 복원한 테마 Id 를 반영

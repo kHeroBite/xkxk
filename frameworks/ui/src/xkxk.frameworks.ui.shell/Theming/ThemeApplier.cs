@@ -137,6 +137,9 @@ public static class ThemeApplier
                 SetBrush(res, dockKey, theme.GetColor(token, fallback));
             }
 
+            foreach (var (key, color) in ThemeCatalog.ConfiguredTokens) { SetBrush(res, key, color); } // a12: 구성 토큰이 테마 전환마다 이긴다(구성 없으면 빈 순회)
+            ThemeCatalog.ApplyConfiguredObjects(res);
+
             // a1+b2: 팔레트(전체 알림)는 변형이 바뀔 때·첫 적용 때만 교체하고, 교체를 변형 설정보다 먼저 끝내 재해석을 1회로 묶는다.
             var skipPalette = false;
             ThemeApplierDiag.SkipPalette(ref skipPalette);
@@ -244,6 +247,29 @@ public static class ThemeApplier
 
     /// <summary>다음 Apply 가 같은 테마라도 다시 칠하게 서명을 지운다(진단 스위치 전환용).</summary>
     internal static void ResetSignature() => s_signature = null;
+
+    /// <summary>구성 토큰이 바뀐 뒤 호출(ThemeCatalog.ApplyConfigured). 빠진 비표준 키는 리소스에서 지우고, 이미 적용된 테마가 있으면 다시 적용한다.</summary>
+    internal static void ReapplyConfigured(IEnumerable<string> previousKeys)
+    {
+        if (Application.Current is not { } app)
+        {
+            return;
+        }
+
+        foreach (var key in previousKeys)
+        {
+            if (!ThemeCatalog.IsConfiguredKey(key) && !ThemeTokens.Keys.Contains(key) && !DockMap.Any(d => d.DockKey == key) && app.Resources.Remove(key))
+            {
+                ForgetBrush(key);
+            }
+        }
+
+        if (Active is { } active)
+        {
+            s_signature = null;
+            Apply(app, active);
+        }
+    }
 
     /// <summary>유지 중인 브러시를 잊는다(진단으로 키를 리소스에서 뺄 때 — 다시 넣을 때 새 인스턴스를 만든다).</summary>
     internal static void ForgetBrush(string key)

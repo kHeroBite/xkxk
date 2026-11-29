@@ -36,6 +36,9 @@ internal sealed class UiAppContext : IUiAppContext
     private MainViewModel? _mainViewModel;
     private IShellCommands? _shell;
 
+    // B13 셸 기능 켬·끔. Build 전에는 전부 켬이고 Build 가 고정 사본으로 바꾼다.
+    private UiShellFeatures _features = new();
+
     // B06 레지스트리. 생성 연쇄(UiCommandStore → ShellDefaultCommands → IconStore)는 CommandStore 를 다시 부르지 않고,
     // UiIconStore 는 다른 저장소를 부르지 않는다. 같은 스레드 재귀 접근이면 Lazy 가 InvalidOperationException 을 낸다.
     private readonly UiDiagnostics _diagnostics = new();
@@ -112,6 +115,9 @@ internal sealed class UiAppContext : IUiAppContext
     /// <inheritdoc/>
     public IUiWindowRegistry Windows => WindowStore.Runtime;
 
+    /// <inheritdoc/>
+    public UiShellFeatures Features => Volatile.Read(ref _features);
+
     /// <summary>아이콘 저장소(모듈 보기·그리기 실패 보고용 내부 경로).</summary>
     internal UiIconStore IconStore => _iconStore.Value;
 
@@ -153,6 +159,13 @@ internal sealed class UiAppContext : IUiAppContext
     {
         ArgumentNullException.ThrowIfNull(vm);
         Volatile.Write(ref _mainViewModel, vm);
+    }
+
+    /// <summary>셸 기능 켬·끔 고정 사본을 넣는다. Build 에서만 부른다(B13).</summary>
+    internal void SetFeatures(UiShellFeatures features)
+    {
+        ArgumentNullException.ThrowIfNull(features);
+        Volatile.Write(ref _features, features);
     }
 
     /// <summary>셸 명령 표면을 넣는다. App 기동에서 시작 인자 적용 뒤에 부른다.</summary>

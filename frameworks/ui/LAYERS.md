@@ -7,15 +7,15 @@
 
 | 층 | 파일 수 |
 |---|---:|
-| Control | 314 |
-| Data | 74 |
+| Control | 316 |
+| Data | 79 |
 | Diag | 93 |
 | Host | 81 |
-| Testbed | 60 |
+| Testbed | 62 |
 | Ui | 26 |
 | Views | 195 |
 
-합계 843개(.cs·.axaml).
+합계 852개(.cs·.axaml).
 
 ## 끊어야 하는 참조(현재 기준 금지 방향)
 
@@ -402,6 +402,7 @@
 | `xkxk.frameworks.ui.shell/Framework/ShellDefaultCommands.Menu.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(App.cs) |  |  | ShellDefaultCommands |
 | `xkxk.frameworks.ui.shell/Framework/ShellDefaultCommands.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(App.cs) |  | O | ShellDefaultCommands |
 | `xkxk.frameworks.ui.shell/Framework/ShellDefaultMenus.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(App.cs) |  |  | ShellDefaultMenus |
+| `xkxk.frameworks.ui.shell/Framework/ShellFeature.cs` | Data | xkxk.frameworks.ui.data/Framework/ShellFeature.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/ShellMenuIds.cs` | Data | xkxk.frameworks.ui.data/Framework/ShellMenuIds.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiAppContext.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(ILayoutStore.cs) |  |  | UiAppContext |
 | `xkxk.frameworks.ui.shell/Framework/UiCommandContext.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(App.cs) |  |  |  |
@@ -415,6 +416,7 @@
 | `xkxk.frameworks.ui.shell/Framework/UiDiagnosticSeverity.cs` | Data | xkxk.frameworks.ui.data/Framework/UiDiagnosticSeverity.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiDiagnostics.cs` | Data | xkxk.frameworks.ui.data/Framework/UiDiagnostics.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiErrorPolicy.cs` | Data | xkxk.frameworks.ui.data/Framework/UiErrorPolicy.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
+| `xkxk.frameworks.ui.shell/Framework/UiFontOptions.cs` | Data | xkxk.frameworks.ui.data/Framework/UiFontOptions.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiHostKinds.cs` | Data | xkxk.frameworks.ui.data/Framework/UiHostKinds.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiHostOptions.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O | O |  |
 | `xkxk.frameworks.ui.shell/Framework/UiIconDefinition.cs` | Data | xkxk.frameworks.ui.data/Framework/UiIconDefinition.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
@@ -442,6 +444,9 @@
 | `xkxk.frameworks.ui.shell/Framework/UiRegistryChangedEventArgs.cs` | Data | xkxk.frameworks.ui.data/Framework/UiRegistryChangedEventArgs.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiRegistryOwners.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(App.cs) |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiServiceRegistry.cs` | Data | xkxk.frameworks.ui.data/Framework/UiServiceRegistry.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
+| `xkxk.frameworks.ui.shell/Framework/UiShellFeatures.cs` | Data | xkxk.frameworks.ui.data/Framework/UiShellFeatures.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
+| `xkxk.frameworks.ui.shell/Framework/UiShellOptions.cs` | Data | xkxk.frameworks.ui.data/Framework/UiShellOptions.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
+| `xkxk.frameworks.ui.shell/Framework/UiThemeOptions.cs` | Data | xkxk.frameworks.ui.data/Framework/UiThemeOptions.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiWindowContentContext.cs` | Data | xkxk.frameworks.ui.data/Framework/UiWindowContentContext.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiWindowDefinition.cs` | Data | xkxk.frameworks.ui.data/Framework/UiWindowDefinition.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.shell/Framework/UiWindowOpenOptions.cs` | Data | xkxk.frameworks.ui.data/Framework/UiWindowOpenOptions.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
@@ -506,6 +511,7 @@
 | `xkxk.frameworks.ui.shell/Theming/ThemeApplier.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  |  |
 | `xkxk.frameworks.ui.shell/Theming/ThemeApplierDiag.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  | ThemeApplierDiag |
 | `xkxk.frameworks.ui.shell/Theming/ThemeAutomation.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(XkxkUi.cs) |  |  |  |
+| `xkxk.frameworks.ui.shell/Theming/ThemeCatalog.Configured.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  |  |
 | `xkxk.frameworks.ui.shell/Theming/ThemeCatalog.Custom.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(XkxkUi.cs) |  |  |  |
 | `xkxk.frameworks.ui.shell/Theming/ThemeCatalog.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  |  |
 | `xkxk.frameworks.ui.shell/Theming/ThemeDefinition.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  | ThemeJsonContext |
@@ -515,6 +521,7 @@
 | `xkxk.frameworks.ui.shell/Theming/ThemeDesignStyles.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  | ThemeDesignStyles |
 | `xkxk.frameworks.ui.shell/Theming/ThemeElements.Targets.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(ThemeElements.cs) |  |  |  |
 | `xkxk.frameworks.ui.shell/Theming/ThemeElements.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  |  |
+| `xkxk.frameworks.ui.shell/Theming/UiFontsConfigured.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  | UiFontsConfigured |
 | `xkxk.frameworks.ui.shell/Theming/UiLanguageSettings.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  | UiLanguageSettings |
 | `xkxk.frameworks.ui.shell/Theming/UiSettings.Parts.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(ChromeInactiveDim.cs) |  |  |  |
 | `xkxk.frameworks.ui.shell/Theming/UiSettings.Shell.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(MdiMoveLight.Shadow.cs) |  |  |  |
@@ -872,10 +879,12 @@
 | `xkxk.frameworks.ui.testbed/Documents/GridDocumentView.axaml.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Documents/GridRouteProbe.cs` | Testbed |  | 시험대 프로젝트 | O |  | GridRouteProbe |
 | `xkxk.frameworks.ui.testbed/Documents/GridScrollProbe.cs` | Testbed |  | 시험대 프로젝트 | O |  | GridScrollProbe |
+| `xkxk.frameworks.ui.testbed/Samples/TestbedTokens.axaml` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Samples/TypedSampleView.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Samples/TypedSampleViewModel.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed/TestbedBench.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed/TestbedCommands.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
+| `xkxk.frameworks.ui.testbed/TestbedCustomization.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed/TestbedIds.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed/TestbedMenus.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed/TestbedModule.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |

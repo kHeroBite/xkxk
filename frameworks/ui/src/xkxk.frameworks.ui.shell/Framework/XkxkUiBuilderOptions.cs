@@ -46,6 +46,15 @@ public sealed class XkxkUiBuilderOptions
     /// <summary>구성 오류 처리 정책. 기본값 <see cref="UiErrorPolicy.Collect"/>.</summary>
     public UiErrorPolicy ErrorPolicy { get; set; } = UiErrorPolicy.Collect;
 
+    /// <summary>셸 옵션(기능 켬·끔 등). 기본값은 기본 구성이며 대입할 수 없다(B13).</summary>
+    public UiShellOptions Shell { get; } = new();
+
+    /// <summary>테마 토큰 구성 옵션. 기본값은 빈 구성이며 대입할 수 없다(B13).</summary>
+    public UiThemeOptions Theme { get; } = new();
+
+    /// <summary>글꼴 구성 옵션. 기본값은 빈 구성이며 대입할 수 없다(B13).</summary>
+    public UiFontOptions Fonts { get; } = new();
+
     /// <summary>확장용 이름-값 저장소(키 비교 Ordinal). 정식 속성이 생기기 전 값을 둔다.</summary>
     public IDictionary<string, object?> Properties { get; } = new Dictionary<string, object?>(StringComparer.Ordinal);
 }

@@ -2,7 +2,7 @@
 namespace xkxk.frameworks.ui.shell.Framework;
 
 /// <summary>프레임워크 진단 코드.</summary>
-/// <remarks>번호 대역: XKUI00xx 모듈, XKUI01xx 서비스, XKUI02xx 아이콘, XKUI03xx 명령, XKUI04xx 메뉴, XKUI05xx 창. 한 번 쓴 번호는 폐기되어도 재사용하지 않는다.</remarks>
+/// <remarks>번호 대역: XKUI00xx 모듈, XKUI01xx 서비스, XKUI02xx 아이콘, XKUI03xx 명령, XKUI04xx 메뉴, XKUI05xx 창, XKUI06xx 테마·글꼴·셸 기능. 한 번 쓴 번호는 폐기되어도 재사용하지 않는다.</remarks>
 public static class UiDiagnosticIds
 {
     /// <summary>모듈 ID 가 null·공백(Error, 그 모듈은 건너뜀).</summary>
@@ -133,4 +133,19 @@ public static class UiDiagnosticIds
 
     /// <summary>강타입 창 등록에 예열(Prewarm)을 지정함(Warning, Prewarm 을 None 으로 바꿔 등록).</summary>
     public const string WindowPrewarmIgnored = "XKUI0511";
+
+    /// <summary>테마 토큰 키가 빈 문자열·공백(Error, 그 토큰은 등록하지 않음).</summary>
+    public const string ThemeTokenKeyEmpty = "XKUI0601";
+
+    /// <summary>같은 테마 토큰 키가 중복됨(Warning, 뒤에 준 값이 이김).</summary>
+    public const string ThemeTokenDuplicate = "XKUI0602";
+
+    /// <summary>글꼴 이름이 빈 값이면 Error(등록 안 함), 같은 이름이 중복이면 Warning(뒤가 이김).</summary>
+    public const string FontFamilyInvalid = "XKUI0603";
+
+    /// <summary>글자 크기가 허용 범위 밖(Warning, 범위 안으로 맞춤).</summary>
+    public const string FontSizeOutOfRange = "XKUI0604";
+
+    /// <summary>꺼진 셸 기능으로 들어온 요청(Information, 무시하고 기록만 함).</summary>
+    public const string ShellFeatureDisabled = "XKUI0605";
 }

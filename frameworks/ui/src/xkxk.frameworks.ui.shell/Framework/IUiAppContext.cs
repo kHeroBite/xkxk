@@ -91,4 +91,8 @@ public interface IUiAppContext
     /// 여기서 등록한 항목의 등록 주체는 앱이고, 등록·열기 진단은 <see cref="Diagnostics"/> 에 쌓인다(B09).
     /// </remarks>
     IUiWindowRegistry Windows { get; }
+
+    /// <summary>셸 기능 켬·끔 상태. null 이 아니다.</summary>
+    /// <remarks>Build 시점의 고정 사본이다. Build 전에는 전부 켬이다. 이후 옵션을 바꿔도 영향이 없다(B13).</remarks>
+    UiShellFeatures Features { get; }
 }

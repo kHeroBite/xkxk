@@ -29,6 +29,8 @@ GROUPS = [
              "UiWindowViewRegistration", "UiWindowPrewarm", "IWindowOpenTracking"]),
     ("10_호스팅", ["DesktopHost", "DesktopHostOptions", "BrowserHost", "BrowserHostOptions", "AndroidHostOptions",
                 "XkxkAndroidApplication", "XkxkMainActivity", "Resource"]),
+    # B13 사용자화 확장점 — 빌더의 Configure*(ConfigureTheme·ConfigureFonts·ConfigureShell)는 XkxkUiBuilder 가 속한 장에 있고, 여기는 그 옵션 형식이다.
+    ("12_테마글꼴기능", ["UiThemeOptions", "UiFontOptions", "UiShellOptions", "UiShellFeatures", "ShellFeature"]),
 ]
 
 # 이름 목록에 없는 형식을 네임스페이스 접두로 묶는 그룹(GROUPS 뒤에 적용) — 새 호스팅·데이터 형식이 99_미분류 로 새지 않게 한다.

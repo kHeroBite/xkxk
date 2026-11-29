@@ -209,3 +209,14 @@
 - 영향: `src/xkxk.frameworks.ui.hosting.*`(신설), `testbed/xkxk.frameworks.ui.testbed.*`(신설), `src/xkxk.frameworks.ui.fonts`, slnx·`Directory.Build.props`, 판정기·`check_layers_rules.json`·`LAYERS.md`.
 - 한계: ① 소비자가 `wwwroot`·Android 특성 선언을 복사해야 한다(F5 패키지화 때 해소, 새 UTODO). ② hosting 은 PublicAPI 분석기·생성 명세 대상이 아니다(B16 확대 때 편입). ③ Fold5 의 옛 `xkxk.frameworks.ui` 패키지 제거는 기기 데이터 삭제라 사용자 결정 사항이다.
 - 상태: 채택
+
+## UADR-0019 테마·글꼴·셸 기능 확장점을 빌더 옵션으로 열고 기본값은 바꾸지 않는다 (REQ-121, REQ-122)
+- 일자: 2026-11-29
+- 결정: ① 빌더 확장점 — `XkxkUiBuilder` 에 `ConfigureShell(Action<UiShellOptions>)`·`ConfigureTheme(Action<UiThemeOptions>)`·`ConfigureFonts(Action<UiFontOptions>)` 를 더하고 `XkxkUiBuilderOptions` 에 get 전용 `Shell`·`Theme`·`Fonts` 를 둔다. 옵션 형식 5개(`ShellFeature`·`UiShellFeatures`·`UiShellOptions`·`UiThemeOptions`·`UiFontOptions`)는 셸 `Framework/` 에 두며 Avalonia 를 참조하지 않는다. null 은 `ArgumentNullException`, Build 뒤 호출은 `InvalidOperationException` 이다. ② 기능 열거 — `ShellFeature` 6값을 Tour=0·Favorites=1·Tray=2·Snap=3·Motion=4·AutoSave=5 로 고정하고 새 값은 끝에만 더한다. 정의 밖 값은 `ArgumentOutOfRangeException`(`IsEnabled` 는 false)이다. ③ 꺼짐 의미 — 실효만 끄고 관련 메뉴를 숨기며 사용자 저장값은 바꾸지 않는다. 꺼진 기능 진입은 XKUI0605(정보)다. ④ Build 재적용 — Build 가 매번 직전 구성 토큰·디자인 테마를 지우고 다시 등록하며 `IUiAppContext.Features` 는 Build 시점 고정 사본이다. ⑤ 토큰 덮어쓰기 훅 — `Application.Resources` 직접 키가 병합 사전보다 우선하므로 `ThemeApplier` 적용 끝에 구성 토큰을 다시 덮어쓰고(테마 전환마다) 로직은 `Theming/ThemeCatalog.Configured.cs` 에 둔다. ⑥ 글꼴 — `AddFamily` 는 `FontNames` 앞단에 합성하고 `UiSettings.FontResolver` 는 호스트 리졸버 뒤에 감싼다(순서는 계약 C107 로 고정). 크기는 저장값이 없을 때만 기본값이고 범위 밖은 clamp(XKUI0604)한다. ⑦ 진단 XKUI0601(빈 토큰 키)·0602(토큰 중복)·0603(글꼴 이름 빈값·중복)·0604(크기 clamp)·0605(꺼진 기능 진입).
+- 근거: a4 B13 행과 본문 §10 F4 의 '테마·글꼴·기능 확장점' 이다. 소비 제품이 셸 소스를 고치지 않고 바꾸게 하되 아무것도 부르지 않으면 지금과 같아야 한다. 직접 키 우선 규칙 때문에 병합 사전만으로는 토큰을 덮을 수 없고, 브라우저 호스트의 임베드 글꼴 리졸버를 잃지 않으려면 래핑 순서를 고정해야 한다. 상세는 부록 a12 다.
+- UADR-0009 와의 관계: 원칙 1(옵션 객체 위에 얹기 — 하위 옵션 3개를 get 전용으로 추가)·원칙 2(선택 파라미터 0건, 새 메서드 추가로만 연다)·원칙 3(확장점 선개방 — 열거형은 끝에만 값 추가)·원칙 4(`IUiAppContext.Features` 는 프레임워크만 구현, 멤버 추가 허용)·원칙 5(진단 번호 비재사용)를 적용한다. 기존 멤버·시그니처·기본값 변경 0, `PublicAPI.Unshipped.txt` 추가만 있고 Shipped 는 바꾸지 않는다.
+- 대안: ① 병합 리소스 사전만으로 토큰을 덮는 안은 직접 키가 우선해 덮이지 않아 기각했다. ② 기능 켜기·끄기를 `UiSettings` 저장값 변경으로 구현하는 안은 사용자 저장값을 오염시켜 기각했다. ③ 기능을 문자열 키로 받는 안은 오타를 컴파일에서 못 잡아 기각했다. ④ 글꼴 리졸버를 Configure 시점에 즉시 감싸는 안은 호스트가 나중에 리졸버를 정하면 덮어써 기각했다(Build 시점 1회).
+- 결과: 소비 제품이 세 확장점으로 토큰·글꼴·셸 기능을 바꾸고, 구성이 없으면 동작이 같다. 계약 시험 C100~C112 와 시험대 구성 표본·실측 `customization_smoke.py` 가 회귀를 막는다.
+- 영향: `src/xkxk.frameworks.ui.shell/`(`Framework/` 옵션 5·빌더·컨텍스트·진단·`ShellDefaultMenus`·`PublicAPI.Unshipped.txt`, `Theming/` 토큰·글꼴 적용, 기능 게이트 6곳), 계약 시험, 시험대, `docs/`, 부록 a12 신설·a4 B13 행·본문 F4 절.
+- 한계: ① 꺼진 기능의 설정 화면 항목을 비활성 표시하지 않는다(B15 이후 과제). ② Build 뒤 토큰·기능 변경은 지원하지 않는다. ③ 문구(다국어) 확장점은 B14 다.
+- 상태: 채택

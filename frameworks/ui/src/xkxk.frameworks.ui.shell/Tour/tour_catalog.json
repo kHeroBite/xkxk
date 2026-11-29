@@ -72,7 +72,9 @@
     {"id": "tray", "platforms": "Desktop"},
     {"id": "zoom"},
     {"id": "panels", "modes": "Wide", "covers": ["panel.pos.menu"]},
-    {"id": "settings", "modes": "Wide"}
+    {"id": "settings", "modes": "Wide"},
+    {"id": "favorites", "modes": "Wide", "covers": ["shell.mnuFavoriteToggle", "shell.ctxFavoriteToggle"]},
+    {"id": "overview", "modes": "Wide", "covers": ["shell.mnuOverview"]}
   ],
   "menuRows": {"skip": ["WinList1"], "requires": {"OpenBench": "bench", "ShowLog": "logTool", "SysGpuRestart": "gpuRestart"}},
   "coverage": {"exclude": [

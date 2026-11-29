@@ -100,6 +100,13 @@ public sealed class TourController
     /// </summary>
     public static bool StartFrom(Visual origin)
     {
+        if (!UiAppContext.Instance.Features.IsEnabled(ShellFeature.Tour))
+        {
+            UiAppContext.Instance.Diagnostics.Report(UiDiagnosticIds.ShellFeatureDisabled, UiDiagnosticSeverity.Info,
+                "둘러보기 기능이 꺼져 있어 시작하지 않는다."); // i18n-ok 개발자 진단
+            return false;
+        }
+
         if (TopLevel.GetTopLevel(origin) is not { } top || Sessions.ContainsKey(top))
         {
             return false;

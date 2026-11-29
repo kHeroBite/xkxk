@@ -16,7 +16,7 @@
 
 - Shipped 는 출시된 판에 실린 API 다. 지우거나 서명을 바꾸면 호환이 깨진다.
 - Unshipped 는 다음 판에 실릴 API 다. 사전판(0.x 전) 동안은 전부 Unshipped 이며 바뀔 수 있으니 고정 계약으로 가정하지 않는다.
-- 현재 줄 수: Shipped 0 · Unshipped 1318.
+- 현재 줄 수: Shipped 0 · Unshipped 1361.
 
 ## 호환 규칙 (UADR-0009 8원칙)
 
@@ -82,6 +82,11 @@
 | `XKUI0509` | `UiDiagnosticIds.WindowArgumentMismatch` | 기타 | 강타입 창의 열 때 넘긴 인자가 뷰모델이 기대하는 형식이 아님(Error, 자리표시 내용으로 대신 표시). |
 | `XKUI0510` | `UiDiagnosticIds.WindowViewModelFailed` | 기타 | 강타입 창 뷰모델의 OnOpenedAsync 가 예외를 던짐(Error, 내용은 유지). |
 | `XKUI0511` | `UiDiagnosticIds.WindowPrewarmIgnored` | 기타 | 강타입 창 등록에 예열(Prewarm)을 지정함(Warning, Prewarm 을 None 으로 바꿔 등록). |
+| `XKUI0601` | `UiDiagnosticIds.ThemeTokenKeyEmpty` | 기타 | 테마 토큰 키가 빈 문자열·공백(Error, 그 토큰은 등록하지 않음). |
+| `XKUI0602` | `UiDiagnosticIds.ThemeTokenDuplicate` | 기타 | 같은 테마 토큰 키가 중복됨(Warning, 뒤에 준 값이 이김). |
+| `XKUI0603` | `UiDiagnosticIds.FontFamilyInvalid` | 기타 | 글꼴 이름이 빈 값이면 Error(등록 안 함), 같은 이름이 중복이면 Warning(뒤가 이김). |
+| `XKUI0604` | `UiDiagnosticIds.FontSizeOutOfRange` | 기타 | 글자 크기가 허용 범위 밖(Warning, 범위 안으로 맞춤). |
+| `XKUI0605` | `UiDiagnosticIds.ShellFeatureDisabled` | 기타 | 꺼진 셸 기능으로 들어온 요청(Information, 무시하고 기록만 함). |
 
 ## 그룹 파일
 
@@ -98,7 +103,8 @@
 | [09 창](09_창.md) | `IUiWindowRegistry`·`UiWindowOptions`·`UiWindowDefinition`·`UiWindowPlacement`·`UiWindowOpenOptions`·`UiWindowContentContext`·`IUiWindowContext`·`UiWindowViewModel`·`UiWindowViewModel<TArgs>`·`UiWindowViewRegistration`·`UiWindowPrewarm`·`IWindowOpenTracking` |
 | [10 호스팅](10_호스팅.md) | `DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`AndroidHostOptions`·`XkxkMainActivity`·`Resource`·`XkxkAndroidApplication<TApp>` |
 | [11 데이터](11_데이터.md) · [2](11_데이터_2.md) · [3](11_데이터_3.md) · [4](11_데이터_4.md) | `AppChannel`·`AppDataFolder`·`BackgroundImageLimits`·`BackgroundImageStore`·`BackgroundImportResult`·`BackgroundRejectReason`·`BackupBundle`·`BackupEntry`·`BackupIndex`·`BackupIndexItem`·`BackupJsonContext`·`CmdIconKeys`·`ConsoleLogSink`·`FavoriteAddResult`·`FileKeyValueStore`·`FileLogSink`·`FreshGuardKeyValueStore`·`FreshGuardLayoutStore`·`GpuMode`·`GpuSetting`·`IBlobStore`·`IKeyValueStore`·`ILayoutLibrary`·`ILayoutStore`·`ILogSink`·`IPersonalFavoriteStore`·`ISettingsBackupSource`·`LayoutEntry`·`LayoutEntryKind`·`LayoutSaveResult`·`LayoutSaveStatus`·`LayoutTemplate`·`LocalBlobStore`·`LocalPersonalFavoriteStore`·`LogExport`·`MemoryKeyValueStore`·`MemoryLayoutStore`·`MemoryLogSink`·`MenuIconCatalog`·`NavEntry`·`NavGroup`·`NavMenuCatalog`·`PanelTabsSnapshot`·`PdLog`·`PdLogCategory`·`PdLogEntry`·`PdLogLevel`·`PersonalFavorite`·`ShellMenuMobileRow`·`ShellMenuRow`·`ShellMenuRowKind`·`ShellMenuTable`·`ThemeFileExchange` |
+| [12 테마글꼴기능](12_테마글꼴기능.md) | `UiThemeOptions`·`UiFontOptions`·`UiShellOptions`·`UiShellFeatures`·`ShellFeature` |
 
 ## 통계
 
-- PublicAPI 줄(`#` 줄 제외) 1318 · 형식 118 · 멤버 1199 · 설명 없는 멤버 460.
+- PublicAPI 줄(`#` 줄 제외) 1361 · 형식 123 · 멤버 1237 · 설명 없는 멤버 460.

@@ -207,6 +207,15 @@ public sealed partial class UiSettingsDto
     /// <summary>시스템(셸) 글자 크기. 옛 저장본에는 없으므로 null → UiSettings.DefaultFontSize(14, 2026-11-11 이전 셸 고정값).</summary>
     public double? ShellFontSize { get; set; }
 
+    /// <summary>사용자가 직접 정한 문서 기본 크기. 옛 저장본·미지정은 null → 구성 기본값(a12).</summary>
+    public double? DocumentFontSizeUser { get; set; }
+
+    /// <summary>사용자가 직접 정한 셸 기본 크기. 옛 저장본·미지정은 null → 구성 기본값(a12).</summary>
+    public double? ShellFontSizeUser { get; set; }
+
+    /// <summary>*User 크기 필드를 아는 형식으로 저장했는지. 옛 저장본은 false(옛 필드와 내장 기본값 비교로 이행).</summary>
+    public bool FontSizeUserTracked { get; set; }
+
     /// <summary>시스템(셸) 글꼴. 옛 저장본에는 없으므로 null → 문서 글꼴(FontName)과 같게(2026-11-11 이전 동작).</summary>
     public string? ShellFontName { get; set; }
 

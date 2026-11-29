@@ -64,7 +64,7 @@ public sealed class FavoriteBarViewModel : ObservableObject
     public bool HasItems => Items.Count > 0;
 
     /// <summary>영역 표시 여부 — 설정 ui.shell.favorite_bar.visible 이 켜져 있고 항목이 1개 이상(빈 영역·구분선은 그리지 않는다).</summary>
-    public bool IsShown => XkxkUi.Current.Settings.FavoriteBarVisible && Items.Count > 0;
+    public bool IsShown => UiAppContext.Instance.Features.IsEnabled(ShellFeature.Favorites) && XkxkUi.Current.Settings.FavoriteBarVisible && Items.Count > 0;
 
     /// <summary>자리(ui.shell.favorite_bar.position) — End: 독립 창 아이콘 오른쪽, BeforeSdi: 독립 창 아이콘 왼쪽.</summary>
     public FavoriteBarPosition Position => XkxkUi.Current.Settings.FavoriteBarPosition;
@@ -108,6 +108,13 @@ public sealed class FavoriteBarViewModel : ObservableObject
     {
         if (string.IsNullOrEmpty(id))
         {
+            return;
+        }
+
+        if (!UiAppContext.Instance.Features.IsEnabled(ShellFeature.Favorites))
+        {
+            UiAppContext.Instance.Diagnostics.Report(UiDiagnosticIds.ShellFeatureDisabled, UiDiagnosticSeverity.Info,
+                "즐겨찾기 기능이 꺼져 있어 추가·제거하지 않는다."); // i18n-ok 개발자 진단
             return;
         }
 

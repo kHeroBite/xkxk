@@ -4,6 +4,17 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-11-29 — 별별UI B13 F4 테마·글꼴·셸 기능 확장점(O4, B13 batch 1~2, conv_179591382319)
+- 결정(UADR-0019). 소비 제품이 `XkxkUiBuilder.ConfigureTheme`·`ConfigureFonts`·`ConfigureShell` 로 토큰·글꼴·셸 기능을 바꿀 수 있게 했다. 아무것도 부르지 않으면 지금과 똑같이 동작한다(기본값 불변). 설계 정본은 a12(`plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a12_테마글꼴기능_확장점.md`).
+- 공개 형식(Avalonia 무의존, shell 층). `UiShellOptions`·`UiThemeOptions`·`UiFontOptions`(빌더 옵션의 get 전용 하위 옵션), `ShellFeature` 열거 6값(Tour·Favorites·Tray·Snap·Motion·AutoSave)과 `UiShellFeatures`(Enable/Disable 체이닝, 정의 밖 값 ArgumentOutOfRangeException). `IUiAppContext.Features` 는 Build 시점 고정 사본이다. 기존 시그니처 변경 0, PublicAPI.Shipped 무변경(UADR-0009).
+- 동작. 기능 꺼짐은 사용자 저장값을 바꾸지 않고 실효만 끄며 관련 메뉴를 숨긴다(투어·즐겨찾기·트레이·스냅·모션·자동 저장 게이트). 토큰 재정의는 `ThemeCatalog.Configured.cs` 가 테마 적용 끝에 덮어쓰고(테마 전환마다 재적용), 글꼴은 `UiFontsConfigured.cs` 가 FontNames 앞단 합성·호스트 리졸버 래핑을 맡는다. 진단 XKUI0601~0605(빈 토큰 키·토큰 중복·글꼴 이름 빈값/중복·크기 clamp·꺼진 기능 진입).
+- 시험대·도구. `TestbedCustomization.cs`·`Samples/TestbedTokens.axaml` 로 3호스트가 확장점을 쓰고, 원격 명령 `resource.get`(D-23)과 `test/framework/measure/customization_smoke.py` 로 실측한다. 계약 시험 C100~C112 추가(passed 103/failed 0). 소비자 문서 `docs/05_확장_테마글꼴기능.md`·`docs/api/12_테마글꼴기능.md`.
+- 자율 처리. D-21 투어 카탈로그 설명 3건(기존 결함), D-22 i18n 증가 5건 영문화(27건 유지), D-24 웹 트리밍 한계 문서화, D-25 이번 사이클 회귀 2건 교정(`DesignThemeResolver` 정적 가변 상태 제거·LAYERS.md 재생성), D-27 `customization_smoke.py` Android `run-as sh -c` 인자 인용 결함을 `shlex.quote` 로 교정.
+- AC 판정(근거 `logs/b13/AC-*.json`, `logs/b13_regress.json`). 판정기 b13_gate A1~A19·A22 PASS — AC-106·108·202·203·204(Fold5 smoke·customize 9항목)·205·207(기본값 불변)·209(층·Shipped diff 0)·212. 판정기 전수 회귀 judges=15·새 실패 0.
+- 성능(AC-205). 데스크톱 상대(Work, 기준 b06954b) 2913.3 → 2898.9ms(-0.50%), 절대(R2R) 1532.6ms ≤ 2000ms, 웹 6490.5 → 6316.6ms, Fold5 692 → 696ms(+0.58%, Release+진단 구성).
+- 향후 과제. 신규 `ThemeCatalog.Configured`·`UiFontsConfigured` 의 정적 상태를 컨텍스트 인스턴스로 옮기는 일은 이번 범위 밖이라 UTODO-0065 로 남겼다(D-26).
+- 결과. B13 완료.
+
 ## 2026-11-29 — 별별UI B12 F3 끝 3호스트 회귀·Fold5 재설치·성능 기준판 대비 측정(O4, B12, conv_179586928538)
 - D-5. hosting.desktop·browser·android·data 4 프로젝트에 PublicApiAnalyzers 5.6.0·RS0017/RS0037 오류화와 PublicAPI.Shipped/Unshipped.txt 를 넣고 `gen_api_docs` 가 호스팅·데이터 공개 API 를 명세에 넣게 했다(99_미분류 없음). 진단판 전용 형식은 구성 조건부 txt(`PublicAPI/diagnostics/`)로 분리했다(D-8, 제품판 RS0017 15건 회귀 교정).
 - D-6. `run_desktop_bg.sh` 진단판 기동을 fail-closed 로 바꿨다 — `--data-dir` 미지원·판별 실패면 rc=8 `RESULT=NO_DATADIR`, 옛 상위 폴더 거부, 기준 파일 불일치 때 재기준. 자기시험 `tools/run_desktop_bg_selftest.sh`.

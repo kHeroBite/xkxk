@@ -666,3 +666,46 @@ virtual xkxk.frameworks.ui.shell.Framework.UiWindowViewModel.OnOpenedAsync(Syste
 virtual xkxk.frameworks.ui.shell.Framework.UiWindowViewModel.OnClosed() -> void
 xkxk.frameworks.ui.shell.Framework.UiWindowViewModel.OnPropertyChanged(string! propertyName) -> void
 xkxk.frameworks.ui.shell.Framework.UiWindowViewModel.SetProperty<T>(ref T field, T value, string! propertyName) -> bool
+xkxk.frameworks.ui.shell.Framework.ShellFeature
+xkxk.frameworks.ui.shell.Framework.ShellFeature.Tour = 0 -> xkxk.frameworks.ui.shell.Framework.ShellFeature
+xkxk.frameworks.ui.shell.Framework.ShellFeature.Favorites = 1 -> xkxk.frameworks.ui.shell.Framework.ShellFeature
+xkxk.frameworks.ui.shell.Framework.ShellFeature.Tray = 2 -> xkxk.frameworks.ui.shell.Framework.ShellFeature
+xkxk.frameworks.ui.shell.Framework.ShellFeature.Snap = 3 -> xkxk.frameworks.ui.shell.Framework.ShellFeature
+xkxk.frameworks.ui.shell.Framework.ShellFeature.Motion = 4 -> xkxk.frameworks.ui.shell.Framework.ShellFeature
+xkxk.frameworks.ui.shell.Framework.ShellFeature.AutoSave = 5 -> xkxk.frameworks.ui.shell.Framework.ShellFeature
+xkxk.frameworks.ui.shell.Framework.UiShellFeatures
+xkxk.frameworks.ui.shell.Framework.UiShellFeatures.UiShellFeatures() -> void
+xkxk.frameworks.ui.shell.Framework.UiShellFeatures.Enable(xkxk.frameworks.ui.shell.Framework.ShellFeature feature) -> xkxk.frameworks.ui.shell.Framework.UiShellFeatures!
+xkxk.frameworks.ui.shell.Framework.UiShellFeatures.Disable(xkxk.frameworks.ui.shell.Framework.ShellFeature feature) -> xkxk.frameworks.ui.shell.Framework.UiShellFeatures!
+xkxk.frameworks.ui.shell.Framework.UiShellFeatures.IsEnabled(xkxk.frameworks.ui.shell.Framework.ShellFeature feature) -> bool
+xkxk.frameworks.ui.shell.Framework.UiShellOptions
+xkxk.frameworks.ui.shell.Framework.UiShellOptions.UiShellOptions() -> void
+xkxk.frameworks.ui.shell.Framework.UiShellOptions.Features.get -> xkxk.frameworks.ui.shell.Framework.UiShellFeatures!
+xkxk.frameworks.ui.shell.Framework.UiThemeOptions
+xkxk.frameworks.ui.shell.Framework.UiThemeOptions.UiThemeOptions() -> void
+xkxk.frameworks.ui.shell.Framework.UiThemeOptions.AddTokens(string! resourceUri) -> xkxk.frameworks.ui.shell.Framework.UiThemeOptions!
+xkxk.frameworks.ui.shell.Framework.UiThemeOptions.AddToken(string! key, string! value) -> xkxk.frameworks.ui.shell.Framework.UiThemeOptions!
+xkxk.frameworks.ui.shell.Framework.UiThemeOptions.Tokens.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+xkxk.frameworks.ui.shell.Framework.UiThemeOptions.TokenSources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+xkxk.frameworks.ui.shell.Framework.UiFontOptions
+xkxk.frameworks.ui.shell.Framework.UiFontOptions.UiFontOptions() -> void
+const xkxk.frameworks.ui.shell.Framework.UiFontOptions.MinSize = 10 -> double
+const xkxk.frameworks.ui.shell.Framework.UiFontOptions.MaxSize = 24 -> double
+xkxk.frameworks.ui.shell.Framework.UiFontOptions.AddFamily(string! name, string! source) -> xkxk.frameworks.ui.shell.Framework.UiFontOptions!
+xkxk.frameworks.ui.shell.Framework.UiFontOptions.Shell(double size) -> xkxk.frameworks.ui.shell.Framework.UiFontOptions!
+xkxk.frameworks.ui.shell.Framework.UiFontOptions.Document(double size) -> xkxk.frameworks.ui.shell.Framework.UiFontOptions!
+xkxk.frameworks.ui.shell.Framework.UiFontOptions.Families.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, string!>>!
+xkxk.frameworks.ui.shell.Framework.UiFontOptions.ShellSize.get -> double?
+xkxk.frameworks.ui.shell.Framework.UiFontOptions.DocumentSize.get -> double?
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ThemeTokenKeyEmpty = "XKUI0601" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ThemeTokenDuplicate = "XKUI0602" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.FontFamilyInvalid = "XKUI0603" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.FontSizeOutOfRange = "XKUI0604" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ShellFeatureDisabled = "XKUI0605" -> string!
+xkxk.frameworks.ui.shell.Framework.IUiAppContext.Features.get -> xkxk.frameworks.ui.shell.Framework.UiShellFeatures!
+xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder.ConfigureShell(System.Action<xkxk.frameworks.ui.shell.Framework.UiShellOptions!>! configure) -> xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder!
+xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder.ConfigureTheme(System.Action<xkxk.frameworks.ui.shell.Framework.UiThemeOptions!>! configure) -> xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder!
+xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder.ConfigureFonts(System.Action<xkxk.frameworks.ui.shell.Framework.UiFontOptions!>! configure) -> xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder!
+xkxk.frameworks.ui.shell.Framework.XkxkUiBuilderOptions.Shell.get -> xkxk.frameworks.ui.shell.Framework.UiShellOptions!
+xkxk.frameworks.ui.shell.Framework.XkxkUiBuilderOptions.Theme.get -> xkxk.frameworks.ui.shell.Framework.UiThemeOptions!
+xkxk.frameworks.ui.shell.Framework.XkxkUiBuilderOptions.Fonts.get -> xkxk.frameworks.ui.shell.Framework.UiFontOptions!

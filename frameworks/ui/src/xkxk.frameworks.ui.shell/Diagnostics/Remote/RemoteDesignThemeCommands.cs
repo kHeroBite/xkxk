@@ -1,4 +1,4 @@
-// 디자인 테마 축(REQ-104) 원격 명령 — style.set·get·effect.set·state, overview.open·select·state, depth.probe, motion.probe, gpu.simulateSoftware
+// 디자인 테마 축(REQ-104) 원격 명령 — style.set·get·effect.set·state, resource.get, overview.open·select·state, depth.probe, motion.probe, gpu.simulateSoftware
 #if PD_DIAGNOSTICS // 진단 빌드 전용(PdDiagnostics=true)
 using System;
 using System.Linq;
@@ -25,6 +25,7 @@ internal static class RemoteDesignThemeCommands
         r.Register("style.set", "디자인 테마 선택 id=<ds-*> — 회사 잠금이면 무시(applied=false), 모르는 id 는 오류", a => Set(a.ReqStr("id")));
         r.Register("style.get", "style.state 와 같은 응답(디자인 테마 실효 상태)", _ => State());
         r.Register("style.state", "디자인 테마 상태 → {id,locked,motionLevel,fallbackReason,suggestedColor,glassOpacity,effective,overrides,resources,windows,active,overview}", _ => State());
+        r.Register("resource.get", "앱 리소스 읽기 전용 key=<키> → {key,found,value} (브러시는 #AARRGGBB, 그 밖은 ToString, 없으면 found=false)", a => ResourceGet(a.ReqStr("key")));
         r.Register("style.effect.set", "효과 덮어쓰기 key= value= — value 비면 해제, 허용 목록 밖은 무시(applied=false)", a => EffectSet(a.ReqStr("key"), a.Str("value") ?? ""));
         r.Register("overview.open", "창 전체 보기 열기(창 0개면 opened=false)", _ => OverviewOpen());
         r.Register("overview.select", "전체 보기 카드 선택 index= 또는 x=,y=(카드 중심 좌표) — 선택 창을 활성화하고 닫는다", a => OverviewSelect(a));
@@ -157,6 +158,13 @@ internal static class RemoteDesignThemeCommands
             IBrush b => b.GetType().Name,
             _ => Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture),
         };
+    }
+
+    /// <summary>임의 앱 리소스 키 1건을 읽기 전용으로 돌려준다(현재 테마 변형 기준, 쓰기·상태 변경 없음).</summary>
+    private static JsonNode ResourceGet(string key)
+    {
+        var text = ResourceText(key);
+        return new JsonObject { ["key"] = key, ["found"] = text is not null, ["value"] = text };
     }
 
     private static JsonObject OverviewJson()

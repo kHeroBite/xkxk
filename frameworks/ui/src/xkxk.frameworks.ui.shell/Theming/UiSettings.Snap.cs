@@ -89,7 +89,7 @@ public sealed partial class UiSettings
     }
 
     /// <summary>Snap Assist 를 실제로 쓰는가(전체 끔이면 함께 꺼짐).</summary>
-    public bool EffectiveSnapAssistEnabled => _snapEnabled && _snapAssistEnabled;
+    public bool EffectiveSnapAssistEnabled => SnapOn && _snapAssistEnabled;
 
     /// <summary>가장자리·모서리 스냅 뒤 Snap Assist 를 실제로 쓰는가.</summary>
     public bool EffectiveSnapAssistOnEdge => EffectiveSnapAssistEnabled && _snapAssistOnEdge;
@@ -167,32 +167,45 @@ public sealed partial class UiSettings
         set { if (SetProperty(ref _snapFlyoutDelayMs, NormalizeSnapFlyoutDelayMs(value))) { OnSnapChanged(); } }
     }
 
+    // ShellFeature.Snap 이 꺼지면 저장값(_snapEnabled)은 두고 실효만 끈다. 첫 거절 때 XKUI0605 정보 진단 1회(B13).
+    private bool SnapOn => _snapEnabled && SnapFeatureOn();
+
+    private static bool SnapFeatureOn()
+    {
+        var ctx = xkxk.frameworks.ui.shell.Framework.UiAppContext.Instance;
+        if (ctx.Features.IsEnabled(xkxk.frameworks.ui.shell.Framework.ShellFeature.Snap)) { return true; }
+        const string message = "ShellFeature.Snap is off - window snapping is disabled.";
+        // 첫 거절 때 1회만 — 정적 플래그 대신 이 컨텍스트의 진단 목록에서 같은 진단을 찾는다(정적 가변 상태 금지)
+        if (!System.Linq.Enumerable.Any(ctx.Diagnostics.Entries, e => e.Id == xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ShellFeatureDisabled && e.Message == message)) { ctx.Diagnostics.Report(xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ShellFeatureDisabled, xkxk.frameworks.ui.shell.Framework.UiDiagnosticSeverity.Info, message); }
+        return false;
+    }
+
     // ── 실효값(끄기 조합 반영) — 처리기는 이 값만 본다 ─────────────────────
 
     /// <summary>최대화 단추 팝업을 실제로 쓰는가(전체 끔이면 함께 꺼짐).</summary>
-    public bool EffectiveSnapFlyoutEnabled => _snapEnabled && _snapFlyoutEnabled;
+    public bool EffectiveSnapFlyoutEnabled => SnapOn && _snapFlyoutEnabled;
 
     /// <summary>실제 감지 거리(전체 끔이면 0).</summary>
-    public double EffectiveSnapEdgeDistance => _snapEnabled ? _snapEdgeDistance : 0;
+    public double EffectiveSnapEdgeDistance => SnapOn ? _snapEdgeDistance : 0;
 
     /// <summary>실제로 쓰는 칸 종류(전체 끔이면 없음).</summary>
-    public IReadOnlyList<SnapLayout> EffectiveSnapLayouts => _snapEnabled ? SnapLayoutCatalog.Parse(_snapLayouts) : Array.Empty<SnapLayout>();
+    public IReadOnlyList<SnapLayout> EffectiveSnapLayouts => SnapOn ? SnapLayoutCatalog.Parse(_snapLayouts) : Array.Empty<SnapLayout>();
 
     /// <summary>좌우·모서리를 실제로 쓰는가.</summary>
-    public bool EffectiveSnapEdgeEnabled => _snapEnabled && _snapEdgeEnabled && _snapEdgeDistance > 0;
+    public bool EffectiveSnapEdgeEnabled => SnapOn && _snapEdgeEnabled && _snapEdgeDistance > 0;
 
     /// <summary>위쪽 가장자리 최대화를 실제로 쓰는가.</summary>
-    public bool EffectiveSnapTopEdgeMaximize => _snapEnabled && _snapTopEdgeMaximize && _snapEdgeDistance > 0;
+    public bool EffectiveSnapTopEdgeMaximize => SnapOn && _snapTopEdgeMaximize && _snapEdgeDistance > 0;
 
     /// <summary>앱 단축키를 실제로 쓰는가.</summary>
-    public bool EffectiveSnapKeyboard => _snapEnabled && _snapKeyboard;
+    public bool EffectiveSnapKeyboard => SnapOn && _snapKeyboard;
 
     /// <summary>
     /// 끌기 시작 때 1회 — 현재 옵션으로 판정 문맥을 만든다. area = 기준 영역(DIP), minSize = 창 최소 크기(WindowMinSize.Current 등).
     /// 스냅 끔이면 SnapZoneContext.Disabled.
     /// </summary>
     public SnapZoneContext CreateSnapContext(Rect area, Size minSize) =>
-        _snapEnabled
+        SnapOn
             ? SnapZoneContext.Create(area, EffectiveSnapEdgeDistance, EffectiveSnapLayouts, minSize, EffectiveSnapEdgeEnabled, EffectiveSnapTopEdgeMaximize)
             : SnapZoneContext.Disabled;
 
@@ -209,7 +222,7 @@ public sealed partial class UiSettings
         };
 
     /// <summary>현재 설정 기준 SDI 담당(ResolveSdiOwner 입구).</summary>
-    public SnapSdiOwner EffectiveSdiOwner(bool? osSnapOn) => ResolveSdiOwner(_snapEnabled, _snapSdiMode, osSnapOn);
+    public SnapSdiOwner EffectiveSdiOwner(bool? osSnapOn) => ResolveSdiOwner(SnapOn, _snapSdiMode, osSnapOn);
 
     /// <summary>감지 거리 정규화: 0~48 로 자르고 2 단위로 반올림(자석 범위와 같은 방식).</summary>
     public static int NormalizeSnapEdgeDistance(int value)

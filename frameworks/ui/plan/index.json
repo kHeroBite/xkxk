@@ -132,6 +132,11 @@
       "id": "UADR-0018",
       "topic": "호스팅 라이브러리 3개(desktop·browser·android) 분리·공개 진입점 7형식·실행 프로젝트를 시험대로 이동·정체성 값 host_identity.json 단일화·AppDataFolder.UseSegments·메뉴 8행 시험대 이전",
       "status": "채택"
+    },
+    {
+      "id": "UADR-0019",
+      "topic": "테마 토큰·글꼴·셸 기능 확장점(ConfigureShell·ConfigureTheme·ConfigureFonts, ShellFeature 6종 켬·끔, IUiAppContext.Features, 진단 XKUI0601~0605)",
+      "status": "채택"
     }
   ],
   "documents": {
@@ -187,7 +192,8 @@
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a8_아이콘명령_레지스트리.md",
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a9_메뉴_레지스트리.md",
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a10_창_레지스트리.md",
-      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a11_강타입_창등록.md"
+      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a11_강타입_창등록.md",
+      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a12_테마글꼴기능_확장점.md"
     ],
     "screens": [
       "09_화면설계/01_화면설계_공통원칙.md",

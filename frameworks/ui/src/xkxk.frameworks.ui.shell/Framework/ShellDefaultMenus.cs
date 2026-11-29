@@ -35,7 +35,8 @@ internal static class ShellDefaultMenus
         o.Icon = row.Icon;
         o.AutomationId = row.AutomationId;
         o.Section = row.Section;
-        o.IsVisible = row.VisibleWhen is { } visible ? Visible(visible, row) : null;
+        var inner = row.VisibleWhen is { } visible ? Visible(visible, row) : null;
+        o.IsVisible = FeatureOf(row) is { } feature ? c => c.App.Features.IsEnabled(feature) && (inner is null || inner(c)) : inner; // 꺼진 기능의 메뉴는 숨긴다. 기본(전부 켬)은 inner 와 같다.
         o.ToolTip = row.ToolTipWhen is { } tip ? ToolTip(tip) : null;
 
         var m = row.Mobile;
@@ -61,6 +62,14 @@ internal static class ShellDefaultMenus
             o.Mobile.CoveredAutomationIds.Add(id);
         }
     }
+
+    /// <summary>메뉴 행이 속한 셸 기능. 해당 없으면 null. (둘러보기·트레이·자동저장 메뉴 행은 현재 표에 없다.)</summary>
+    private static ShellFeature? FeatureOf(ShellMenuRow row) => row.Id switch
+    {
+        ShellMenuIds.WindowSnap or ShellMenuIds.WindowSnapCells => ShellFeature.Snap,
+        ShellMenuIds.WindowFavoriteToggle => ShellFeature.Favorites,
+        _ => null,
+    };
 
     private static UiMenuItemKind Kind(ShellMenuRowKind kind) => kind switch
     {

@@ -48,6 +48,7 @@ public sealed partial class UiSettings
         {
             if (SetProperty(ref _shellFontSize, Math.Clamp(Math.Round(value), MinFontSize, MaxFontSize)))
             {
+                if (!IsLoading) { _shellUser = _shellFontSize; } // 사용자 지정 표식(a12) — 복원·시드는 표식을 남기지 않는다
                 using (Op("ui.font.shellSize")) { ApplyAndSave(ApplyParts.Shell); }
             }
         }

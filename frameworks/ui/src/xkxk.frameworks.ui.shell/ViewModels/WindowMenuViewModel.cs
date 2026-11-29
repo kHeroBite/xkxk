@@ -47,7 +47,18 @@ public sealed class WindowMenuViewModel : ObservableObject
     }
 
     /// <summary>종료 저장·기동 복원을 실제로 할지: 설정이 켜져 있고 이번 실행에서 끄지 않았을 때.</summary>
-    public bool ShouldAutoSave => !_suppressAutoSave && Settings.WindowAutoSave;
+    public bool ShouldAutoSave => !_suppressAutoSave && Settings.WindowAutoSave && AutoSaveFeatureOn();
+
+    // ShellFeature.AutoSave 꺼짐이면 자동 저장 실효를 끈다(저장값 무변경, 첫 거절 때 XKUI0605 1회, B13).
+    // 1회 판정은 정적 플래그 대신 이 컨텍스트의 진단 목록에서 같은 진단을 찾는다(정적 가변 상태 금지).
+    private static bool AutoSaveFeatureOn()
+    {
+        var ctx = xkxk.frameworks.ui.shell.Framework.UiAppContext.Instance;
+        if (ctx.Features.IsEnabled(xkxk.frameworks.ui.shell.Framework.ShellFeature.AutoSave)) { return true; }
+        const string message = "ShellFeature.AutoSave is off - automatic layout saving is disabled.";
+        if (!System.Linq.Enumerable.Any(ctx.Diagnostics.Entries, e => e.Id == xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ShellFeatureDisabled && e.Message == message)) { ctx.Diagnostics.Report(xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.ShellFeatureDisabled, xkxk.frameworks.ui.shell.Framework.UiDiagnosticSeverity.Info, message); }
+        return false;
+    }
 
     /// <summary>① 윈도우 자동저장(Mars 윈도우자동저장). 저장되는 설정.</summary>
     public bool AutoSaveOnExit
