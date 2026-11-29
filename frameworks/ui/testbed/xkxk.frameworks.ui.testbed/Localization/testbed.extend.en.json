@@ -1,0 +1,15 @@
+{
+  "testbed.extend.settings.title": "Testbed extension",
+  "testbed.extend.settings.header": "Testbed extension settings",
+  "testbed.extend.settings.desc": "A sample settings page added through an extension point.",
+  "testbed.extend.settings.recording": "Recording store",
+  "testbed.extend.settings.recording.desc": "Testbed records are saved to the recording store in the temporary data folder.",
+  "testbed.extend.settings.recording.path": "Location: {0}",
+  "testbed.extend.settings.recording.count": "Records: {0}",
+  "testbed.extend.settings.enabled": "Enable sample option",
+  "testbed.extend.panel.title": "Extension panel",
+  "testbed.extend.panel.heading": "Sample dock panel",
+  "testbed.extend.panel.body": "This panel was added with IUiDockRegistry.AddPanel.",
+  "testbed.extend.panel.button": "Try it",
+  "testbed.extend.panel.clicked": "Pressed {0} time(s)."
+}

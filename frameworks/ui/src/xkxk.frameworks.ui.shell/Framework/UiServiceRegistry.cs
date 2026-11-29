@@ -143,7 +143,7 @@ public sealed class UiServiceRegistry : IUiServiceProvider
             _diagnostics.Report(new UiDiagnostic(
                 UiDiagnosticIds.ServiceDuplicate,
                 UiDiagnosticSeverity.Warning,
-                $"서비스가 이미 등록되어 첫 등록을 유지합니다: {key.FullName}"));
+                $"서비스가 이미 등록되어 첫 등록을 유지합니다: {key.FullName}")); // i18n-ok 개발자 진단
         }
 
         return this;
@@ -173,7 +173,7 @@ public sealed class UiServiceRegistry : IUiServiceProvider
 
                 var created = ((Func<IUiServiceProvider, object?>)_factory!).Invoke(provider);
                 _instance = created ?? throw new InvalidOperationException(
-                    $"서비스 팩토리가 null 을 돌려주었습니다: {serviceType.FullName}");
+                    $"서비스 팩토리가 null 을 돌려주었습니다: {serviceType.FullName}"); // i18n-ok 개발자 진단
                 return _instance;
             }
         }

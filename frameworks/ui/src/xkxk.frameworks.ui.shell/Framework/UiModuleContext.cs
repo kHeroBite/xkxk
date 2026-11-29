@@ -35,4 +35,15 @@ internal sealed class UiModuleContext : IUiModuleContext
     public IUiMenuRegistry Menus => _menus ??= UiAppContext.Instance.MenuStore.ViewFor(ModuleId, Diagnostics, _session);
 
     public IUiWindowRegistry Windows => _windows ??= UiAppContext.Instance.WindowStore.ViewFor(ModuleId, Diagnostics, _session);
+
+    // 문구 레지스트리 보기는 상태를 공유하는 얇은 객체라 접근마다 만든다. 진단은 Build 중 빌더·Build 뒤 앱으로 간다(T-POLICY P4), 출처는 모듈 ID.
+    public IUiLocalizationRegistry Localization =>
+        UiAppContext.Instance.LocalizationStore.ViewFor(_session.IsCompleted ? UiAppContext.Instance.Diagnostics : Diagnostics, ModuleId);
+
+    // 설정 페이지·독 패널 보기도 상태를 공유하는 얇은 객체라 접근마다 만든다. 진단 경로·등록 주체는 문구 레지스트리와 같다(B14).
+    public IUiSettingsRegistry Settings =>
+        UiAppContext.Instance.SettingsPageStore.ViewFor(_session.IsCompleted ? UiAppContext.Instance.Diagnostics : Diagnostics, ModuleId);
+
+    public IUiDockRegistry Docks =>
+        UiAppContext.Instance.DockPanelStore.ViewFor(_session.IsCompleted ? UiAppContext.Instance.Diagnostics : Diagnostics, ModuleId);
 }

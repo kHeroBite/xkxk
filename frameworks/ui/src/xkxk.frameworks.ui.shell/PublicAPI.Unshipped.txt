@@ -709,3 +709,116 @@ xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder.ConfigureFonts(System.Action<xk
 xkxk.frameworks.ui.shell.Framework.XkxkUiBuilderOptions.Shell.get -> xkxk.frameworks.ui.shell.Framework.UiShellOptions!
 xkxk.frameworks.ui.shell.Framework.XkxkUiBuilderOptions.Theme.get -> xkxk.frameworks.ui.shell.Framework.UiThemeOptions!
 xkxk.frameworks.ui.shell.Framework.XkxkUiBuilderOptions.Fonts.get -> xkxk.frameworks.ui.shell.Framework.UiFontOptions!
+xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry
+xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry.AddJson(string! pattern) -> xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry!
+xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry.AddDictionary(string! language, System.Collections.Generic.IReadOnlyDictionary<string!, string!>! entries) -> xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry!
+xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry.Override(string! language, string! key, string! value) -> xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry!
+xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry.AddLanguage(xkxk.frameworks.ui.shell.Framework.UiLanguage! language) -> xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry!
+xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry.Sources.get -> System.Collections.Generic.IReadOnlyList<string!>!
+xkxk.frameworks.ui.shell.Framework.IUiModuleContext.Localization.get -> xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry!
+xkxk.frameworks.ui.shell.Framework.IUiAppContext.LocalizationRegistry.get -> xkxk.frameworks.ui.shell.Framework.IUiLocalizationRegistry!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.LocalizationSourceInvalid = "XKUI0701" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.LocalizationKeyDuplicate = "XKUI0702" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.LocalizationSourceUnreadable = "XKUI0703" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.LocalizationLanguageMissing = "XKUI0704" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.SettingsPageIdInvalid = "XKUI0801" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.SettingsPageDuplicate = "XKUI0802" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.SettingsCategoryNotFound = "XKUI0803" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.DockPanelIdInvalid = "XKUI0901" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.DockPanelDuplicate = "XKUI0902" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.DockPanelContentFailed = "XKUI0903" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.DockPanelDeferred = "XKUI0904" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.StorageReplaced = "XKUI1001" -> string!
+const xkxk.frameworks.ui.shell.Framework.UiDiagnosticIds.LogSinkDuplicate = "XKUI1002" -> string!
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.UiStorageOptions() -> void
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.LayoutStore.get -> xkxk.frameworks.ui.data.Layout.ILayoutStore?
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.LayoutStore.set -> void
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.SettingsStore.get -> xkxk.frameworks.ui.data.Layout.ILayoutStore?
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.SettingsStore.set -> void
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.LayoutLibraryStore.get -> xkxk.frameworks.ui.data.Layout.IKeyValueStore?
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.LayoutLibraryStore.set -> void
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.AddLogSink(xkxk.frameworks.ui.data.Logging.ILogSink! sink) -> xkxk.frameworks.ui.shell.Framework.UiStorageOptions!
+xkxk.frameworks.ui.shell.Framework.UiStorageOptions.LogSinks.get -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.data.Logging.ILogSink!>!
+xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder.ConfigureStorage(System.Action<xkxk.frameworks.ui.shell.Framework.UiStorageOptions!>! configure) -> xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder!
+xkxk.frameworks.ui.shell.Framework.XkxkUiBuilderOptions.Storage.get -> xkxk.frameworks.ui.shell.Framework.UiStorageOptions!
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry.AddPage(string! id, System.Action<xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions!>! configure) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry.AddPage<TPage>(string! id, System.Action<xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions!>! configure) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry.Hide(string! categoryId) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry.Remove(string! id) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry.TryGet(string! id, out xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition? definition) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry.Definitions.get -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition!>!
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry.CategoryIds.get -> System.Collections.Generic.IReadOnlyList<string!>!
+xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry.Changed -> System.EventHandler<xkxk.frameworks.ui.shell.Framework.UiRegistryChangedEventArgs!>?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions
+const xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.DefaultOrder = 1000 -> int
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.UiSettingsPageOptions() -> void
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.TitleKey.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.TitleKey.set -> void
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.Title.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.Title.set -> void
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.Order.get -> int
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.Order.set -> void
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.CreateContent.get -> System.Func<xkxk.frameworks.ui.shell.Framework.UiSettingsPageContext!, Avalonia.Controls.Control!>?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.CreateContent.set -> void
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.Reset.get -> System.Action?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageOptions.Reset.set -> void
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition.Id.get -> string!
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition.Owner.get -> string!
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition.TitleKey.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition.Title.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition.Order.get -> int
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition.CreateContent.get -> System.Func<xkxk.frameworks.ui.shell.Framework.UiSettingsPageContext!, Avalonia.Controls.Control!>?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition.Reset.get -> System.Action?
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageDefinition.CanReset.get -> bool
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageContext
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageContext.PageId.get -> string!
+xkxk.frameworks.ui.shell.Framework.UiSettingsPageContext.App.get -> xkxk.frameworks.ui.shell.Framework.IUiAppContext?
+xkxk.frameworks.ui.shell.Framework.ShellSettingsIds
+const xkxk.frameworks.ui.shell.Framework.ShellSettingsIds.Appearance = "xkxk.settings.appearance" -> string!
+const xkxk.frameworks.ui.shell.Framework.ShellSettingsIds.Window = "xkxk.settings.window" -> string!
+const xkxk.frameworks.ui.shell.Framework.ShellSettingsIds.Language = "xkxk.settings.language" -> string!
+const xkxk.frameworks.ui.shell.Framework.ShellSettingsIds.Layout = "xkxk.settings.layout" -> string!
+const xkxk.frameworks.ui.shell.Framework.ShellSettingsIds.System = "xkxk.settings.system" -> string!
+static xkxk.frameworks.ui.shell.Framework.ShellSettingsIds.All.get -> System.Collections.Generic.IReadOnlyList<string!>!
+xkxk.frameworks.ui.shell.Framework.IUiDockRegistry
+xkxk.frameworks.ui.shell.Framework.IUiDockRegistry.AddPanel(string! id, System.Action<xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions!>! configure) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiDockRegistry.AddPanel<TViewModel, TView>(string! id, System.Action<xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions!>! configure) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiDockRegistry.Remove(string! id) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiDockRegistry.TryGet(string! id, out xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition? panel) -> bool
+xkxk.frameworks.ui.shell.Framework.IUiDockRegistry.Definitions.get -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition!>!
+xkxk.frameworks.ui.shell.Framework.IUiDockRegistry.Changed -> System.EventHandler<xkxk.frameworks.ui.shell.Framework.UiRegistryChangedEventArgs!>?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.UiDockPanelOptions() -> void
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.TitleKey.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.TitleKey.set -> void
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.Title.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.Title.set -> void
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.Icon.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.Icon.set -> void
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.Side.get -> xkxk.frameworks.ui.shell.Framework.UiDockSide
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.Side.set -> void
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.CreateContent.get -> System.Func<xkxk.frameworks.ui.shell.Framework.UiDockPanelContext!, Avalonia.Controls.Control!>?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelOptions.CreateContent.set -> void
+xkxk.frameworks.ui.shell.Framework.UiDockSide
+xkxk.frameworks.ui.shell.Framework.UiDockSide.Left = 0 -> xkxk.frameworks.ui.shell.Framework.UiDockSide
+xkxk.frameworks.ui.shell.Framework.UiDockSide.Bottom = 1 -> xkxk.frameworks.ui.shell.Framework.UiDockSide
+xkxk.frameworks.ui.shell.Framework.UiDockSide.Right = 2 -> xkxk.frameworks.ui.shell.Framework.UiDockSide
+xkxk.frameworks.ui.shell.Framework.UiDockSide.Top = 3 -> xkxk.frameworks.ui.shell.Framework.UiDockSide
+xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition
+xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition.Id.get -> string!
+xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition.TitleKey.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition.Title.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition.Icon.get -> string?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition.Side.get -> xkxk.frameworks.ui.shell.Framework.UiDockSide
+xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition.CreateContent.get -> System.Func<xkxk.frameworks.ui.shell.Framework.UiDockPanelContext!, Avalonia.Controls.Control!>?
+xkxk.frameworks.ui.shell.Framework.UiDockPanelDefinition.Owner.get -> string!
+xkxk.frameworks.ui.shell.Framework.UiDockPanelContext
+xkxk.frameworks.ui.shell.Framework.UiDockPanelContext.PanelId.get -> string!
+xkxk.frameworks.ui.shell.Framework.UiDockPanelContext.Side.get -> xkxk.frameworks.ui.shell.Framework.UiDockSide
+xkxk.frameworks.ui.shell.Framework.IUiModuleContext.Settings.get -> xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry!
+xkxk.frameworks.ui.shell.Framework.IUiModuleContext.Docks.get -> xkxk.frameworks.ui.shell.Framework.IUiDockRegistry!
+xkxk.frameworks.ui.shell.Framework.IUiAppContext.SettingsPages.get -> xkxk.frameworks.ui.shell.Framework.IUiSettingsRegistry!
+xkxk.frameworks.ui.shell.Framework.IUiAppContext.DockPanels.get -> xkxk.frameworks.ui.shell.Framework.IUiDockRegistry!

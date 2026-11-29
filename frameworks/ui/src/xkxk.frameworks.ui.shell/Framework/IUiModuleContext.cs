@@ -50,4 +50,25 @@ public interface IUiModuleContext
     /// 등록 진단은 Build 중이면 빌더 <see cref="Diagnostics"/>, Build 가 끝난 뒤에는 앱 컨텍스트의 Diagnostics 로 간다(B09).
     /// </remarks>
     IUiWindowRegistry Windows { get; }
+
+    /// <summary>문구 레지스트리(앱 컨텍스트의 <c>LocalizationRegistry</c> 와 같은 저장소).</summary>
+    /// <remarks>
+    /// 사전 병합·키 덮어쓰기·언어 추가를 한다. 등록 주체(출처)는 이 모듈의 ID 다.
+    /// 등록 진단은 Build 중이면 빌더 <see cref="Diagnostics"/>, Build 가 끝난 뒤에는 앱 컨텍스트의 Diagnostics 로 간다(B14).
+    /// </remarks>
+    IUiLocalizationRegistry Localization { get; }
+
+    /// <summary>설정 페이지 레지스트리(앱 컨텍스트의 <c>SettingsPages</c> 와 같은 저장소).</summary>
+    /// <remarks>
+    /// 설정 창에 페이지를 더하거나 내장 범주를 숨긴다. 여기서 등록한 항목의 등록 주체는 이 모듈의 ID 다.
+    /// 등록 진단은 Build 중이면 빌더 <see cref="Diagnostics"/>, Build 가 끝난 뒤에는 앱 컨텍스트의 Diagnostics 로 간다(B14).
+    /// </remarks>
+    IUiSettingsRegistry Settings { get; }
+
+    /// <summary>독 패널 레지스트리(앱 컨텍스트의 <c>DockPanels</c> 와 같은 저장소).</summary>
+    /// <remarks>
+    /// 기존 패널 영역의 탭 끝에 패널을 더한다. 여기서 등록한 항목의 등록 주체는 이 모듈의 ID 다.
+    /// 등록 진단은 Build 중이면 빌더 <see cref="Diagnostics"/>, Build 가 끝난 뒤에는 앱 컨텍스트의 Diagnostics 로 간다(B14).
+    /// </remarks>
+    IUiDockRegistry Docks { get; }
 }

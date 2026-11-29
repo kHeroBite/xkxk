@@ -20,7 +20,11 @@ public sealed class AndroidApp : XkxkAndroidApplication<xkxk.frameworks.ui.views
 
     protected override AndroidHostOptions CreateHostOptions() => new()
     {
-        ConfigureUi = b => b.AddModule<TestbedModule>().ApplyTestbedCustomization([.. b.Options.Args]), // 기동 인자(files/pdargs.txt 경로)에 --testbed-customize 가 있을 때만 적용(B13)
+        ConfigureUi = b =>
+        {
+            string[] args = [.. b.Options.Args]; // 기동 인자(files/pdargs.txt 경로)
+            b.AddModule<TestbedModule>().ApplyTestbedCustomization(args).ApplyTestbedExtensions(args); // --testbed-customize 가 있을 때만 커스터마이즈(B13), --testbed-extend 가 있을 때만 확장점(B14) 적용
+        },
         EmbeddedFontUri = KoreanFont,
         ApplicationId = "xkxk.frameworks.ui.testbed",
         // 시험대 데이터 폴더(옛 xkxk/frameworks/ui 와 분리, UADR-0018)

@@ -40,6 +40,7 @@ internal static class DockLayoutBuilder
         var bottom = NewPanel(f, st, PanelArea.Log, "BottomPane", PocDockFactory.BottomTabsId, Localization.Loc.Tr("panel.log"), log, 0.2, PanelEdge.Bottom);
         var notify = NewPanel(f, st, PanelArea.Notification, PocDockFactory.NotificationPaneId, PocDockFactory.NotificationTabsId, Localization.Loc.Tr("notify.title"), f.Notifications, PocDockFactory.SidePanelProportion, PanelEdge.Right);
         var extra = NewPanel(f, st, PanelArea.Extra, PocDockFactory.ExtraPaneId, PocDockFactory.ExtraTabsId, "", null, PocDockFactory.EdgePanelProportion, PanelEdge.Top);
+        ExtensionPanelTool.AppendRegistered(Framework.XkxkUi.Current.DockPanels, st.HomeTabs, Framework.XkxkUi.Current.Localization, () => f.Root); // B14 D5 확장 독 패널 → 영역 탭 끝(등록 0 이면 무변경)
 
         var host = new ProportionalDock
         {

@@ -13,6 +13,8 @@
     <DataTemplate DataType="vms:LanguagePageViewModel"><pages:LanguagePage /></DataTemplate>
     <DataTemplate DataType="vms:LayoutPageViewModel"><pages:LayoutPage /></DataTemplate>
     <DataTemplate DataType="vms:SystemPageViewModel"><pages:SystemPage /></DataTemplate>
+    <!-- B14 D4: 확장 설정 페이지(IUiSettingsRegistry 등록) — 뷰모델이 만든 내용 Control 을 그대로 보인다 -->
+    <DataTemplate DataType="vms:ExtensionSettingsPageViewModel"><ContentControl Content="{Binding Content}" /></DataTemplate>
   </UserControl.DataTemplates>
   <ui:SettingsShell Categories="{Binding Categories}" SelectedCategory="{Binding SelectedCategory, Mode=TwoWay}"
                     PageContent="{Binding SelectedPage}" SearchText="{Binding SearchText, Mode=TwoWay}"

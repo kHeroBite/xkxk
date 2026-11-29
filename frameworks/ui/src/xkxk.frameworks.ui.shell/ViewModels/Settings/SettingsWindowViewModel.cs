@@ -47,23 +47,46 @@ public abstract class SettingsPageViewModel : ObservableObject, IDisposable
 /// <summary>왼쪽 범주 목록의 항목 1개.</summary>
 public sealed class SettingsCategoryItem : ObservableObject
 {
+    private readonly string? _titleKey;
+    private readonly string? _title;
+
     internal SettingsCategoryItem(SettingsCategoryId id, SettingsPageViewModel page, bool canReset)
     {
         Id = id;
+        Key = SettingsWindowViewModel.BuiltInKey(id);
+        Page = page;
+        CanReset = canReset;
+    }
+
+    /// <summary>확장(등록) 페이지 항목 — Id 는 공통 <see cref="SettingsCategoryId.Extension"/>, 개별 식별은 <see cref="Key"/>(등록 id).</summary>
+    internal SettingsCategoryItem(string key, string? titleKey, string? title, SettingsPageViewModel page, bool canReset)
+    {
+        Id = SettingsCategoryId.Extension;
+        Key = key;
+        _titleKey = titleKey;
+        _title = title;
         Page = page;
         CanReset = canReset;
     }
 
     public SettingsCategoryId Id { get; }
 
+    /// <summary>범주 키 — 내장은 <see cref="ShellSettingsIds"/> 값, 확장은 등록 id.</summary>
+    public string Key { get; }
+
     public SettingsPageViewModel Page { get; }
 
     /// <summary>되돌릴 값이 있는 범주인가(레이아웃은 명령뿐이라 false).</summary>
     public bool CanReset { get; }
 
-    public string Title => Loc.Tr(SettingsInventory.TitleKey(Id));
+    public string Title => Id != SettingsCategoryId.Extension ? Loc.Tr(SettingsInventory.TitleKey(Id))
+        : _titleKey is { } k ? Loc.Tr(k) : _title ?? Key;
 
-    public string AutomationId => "settings.category." + Id.ToString().ToLowerInvariant();
+    public string AutomationId => "settings.category." + (Id != SettingsCategoryId.Extension ? Id.ToString().ToLowerInvariant() : Key);
+
+    /// <summary>검색어에 맞는 범주인가 — 내장은 항목 표, 확장은 제목(같은 비교 규칙).</summary>
+    internal bool Matches(string? search) => Id != SettingsCategoryId.Extension ? SettingsInventory.CategoryMatches(Id, search)
+        : string.IsNullOrWhiteSpace(search) || Title.Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase);
 
     public override string ToString() => Title; // 목록 항목의 접근성·원격 조회 문구
 
@@ -71,7 +94,7 @@ public sealed class SettingsCategoryItem : ObservableObject
 }
 
 /// <summary>설정 창 전체. 창이 열릴 때 만들고 닫힐 때 Dispose 한다(SystemDialogHost 규칙).</summary>
-public sealed class SettingsWindowViewModel : ObservableObject, IDisposable
+public sealed partial class SettingsWindowViewModel : ObservableObject, IDisposable
 {
     /// <summary>SystemDialogHost 창 이름(원격 sys.close name= 값, AutomationId 는 sys.dlg.settings).</summary>
     public const string DialogName = "settings";
@@ -79,6 +102,7 @@ public sealed class SettingsWindowViewModel : ObservableObject, IDisposable
     /// <summary>창 제목 사전 키.</summary>
     public const string WindowTitleKey = "settings.window.title";
 
+    private readonly IReadOnlyList<SettingsCategoryItem> _builtIns;
     private readonly IReadOnlyList<SettingsCategoryItem> _all;
     private SettingsCategoryItem? _selected;
     private string _searchText = "";
@@ -91,7 +115,7 @@ public sealed class SettingsWindowViewModel : ObservableObject, IDisposable
         Language = new LanguagePageViewModel(main);
         Layout = new LayoutPageViewModel(main);
         SystemOptions = new SystemPageViewModel(main);
-        _all = new[]
+        _builtIns = new[]
         {
             new SettingsCategoryItem(SettingsCategoryId.Appearance, Appearance, canReset: true),
             new SettingsCategoryItem(SettingsCategoryId.Window, WindowOptions, canReset: true),
@@ -99,9 +123,10 @@ public sealed class SettingsWindowViewModel : ObservableObject, IDisposable
             new SettingsCategoryItem(SettingsCategoryId.Layout, Layout, canReset: false),
             new SettingsCategoryItem(SettingsCategoryId.System, SystemOptions, canReset: true),
         };
+        _all = ComposeCategories(main, _builtIns); // 등록·숨김이 0 이면 _builtIns 와 같은 5개 같은 순서
         Categories = new ObservableCollection<SettingsCategoryItem>(_all);
-        _selected = _all[0];
-        ResetSelectedCommand = new RelayCommand(() => { if (_selected is { } c) { ResetCategory(c.Id); } }, () => _selected?.CanReset == true);
+        _selected = _all.FirstOrDefault();
+        ResetSelectedCommand = new RelayCommand(() => _selected?.Page.ResetToDefaults(), () => _selected?.CanReset == true);
         ResetAllCommand = new RelayCommand(ResetAll);
         XkxkUi.Current.Localization.LanguageChanged += OnLanguageChanged;
     }
@@ -164,7 +189,11 @@ public sealed class SettingsWindowViewModel : ObservableObject, IDisposable
     public RelayCommand ResetAllCommand { get; }
 
     /// <summary>범주 하나를 기본값으로 되돌린다. 다른 범주의 값은 건드리지 않는다.</summary>
-    public void ResetCategory(SettingsCategoryId id) => _all.First(c => c.Id == id).Page.ResetToDefaults();
+    /// <remarks>숨긴 범주·없는 범주는 무시한다. <see cref="SettingsCategoryId.Extension"/> 은 첫 확장 항목을 고른다.</remarks>
+    public void ResetCategory(SettingsCategoryId id) => _all.FirstOrDefault(c => c.Id == id)?.Page.ResetToDefaults();
+
+    /// <summary>범주 하나를 키(<see cref="SettingsCategoryItem.Key"/>, Ordinal)로 찾아 기본값으로 되돌린다. 숨긴 범주·없는 키는 무시한다.</summary>
+    public void ResetCategory(string key) => _all.FirstOrDefault(c => string.Equals(c.Key, key, StringComparison.Ordinal))?.Page.ResetToDefaults();
 
     /// <summary>모든 범주를 기본값으로 되돌린다.</summary>
     public void ResetAll()
@@ -178,9 +207,9 @@ public sealed class SettingsWindowViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         XkxkUi.Current.Localization.LanguageChanged -= OnLanguageChanged;
-        foreach (var item in _all)
+        foreach (var item in _builtIns.Concat(_extensions))
         {
-            item.Page.Dispose();
+            item.Page.Dispose(); // 숨긴 내장 범주 페이지도 만들었으니 함께 푼다
         }
     }
 
@@ -196,7 +225,7 @@ public sealed class SettingsWindowViewModel : ObservableObject, IDisposable
 
     private void ApplyFilter()
     {
-        var keep = _all.Where(c => SettingsInventory.CategoryMatches(c.Id, _searchText)).ToList();
+        var keep = _all.Where(c => c.Matches(_searchText)).ToList();
         var target = _selected is not null && keep.Contains(_selected) ? _selected : keep.FirstOrDefault();
         _refiltering = true;
         try

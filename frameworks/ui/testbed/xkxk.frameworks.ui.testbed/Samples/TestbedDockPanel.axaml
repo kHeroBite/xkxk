@@ -1,0 +1,12 @@
+<!-- 시험대 표본 독 패널 화면 — testbed-extend 인자일 때 IUiDockRegistry.AddPanel 로 붙는 확장 패널(문구는 testbed.extend.* 사전 키, B14 D5·D9) -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="xkxk.frameworks.ui.testbed.Samples.TestbedDockPanel"
+             AutomationProperties.AutomationId="testbed.extend.panel">
+  <StackPanel Margin="8" Spacing="6">
+    <TextBlock x:Name="HeadingText" AutomationProperties.AutomationId="testbed.extend.panel.heading" FontWeight="{DynamicResource PdFontWeightStrong}" TextWrapping="Wrap" />
+    <TextBlock x:Name="BodyText" AutomationProperties.AutomationId="testbed.extend.panel.body" Foreground="{DynamicResource PdBrushTextMuted}" TextWrapping="Wrap" />
+    <Button x:Name="TryButton" AutomationProperties.AutomationId="testbed.extend.panel.button" Click="OnTry" />
+    <TextBlock x:Name="StatusText" AutomationProperties.AutomationId="testbed.extend.panel.status" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

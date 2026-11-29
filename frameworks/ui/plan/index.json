@@ -1,7 +1,7 @@
 {
   "schema": "plan-index/1",
   "project": "ui",
-  "updated": "2026-11-28",
+  "updated": "2026-11-30",
   "profile": "product",
   "active_docs": [
     "requirements_raw",
@@ -137,6 +137,11 @@
       "id": "UADR-0019",
       "topic": "테마 토큰·글꼴·셸 기능 확장점(ConfigureShell·ConfigureTheme·ConfigureFonts, ShellFeature 6종 켬·끔, IUiAppContext.Features, 진단 XKUI0601~0605)",
       "status": "채택"
+    },
+    {
+      "id": "UADR-0020",
+      "topic": "문구·설정 페이지·독 패널은 모듈 레지스트리로, 저장소 교체는 빌더 옵션(ConfigureStorage)으로 열고 기본값은 바꾸지 않는다(IUiLocalizationRegistry·IUiSettingsRegistry·IUiDockRegistry·UiStorageOptions, 진단 XKUI0701~0704·0801~0803·0901~0904·1001~1002)",
+      "status": "채택"
     }
   ],
   "documents": {
@@ -193,7 +198,8 @@
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a9_메뉴_레지스트리.md",
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a10_창_레지스트리.md",
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a11_강타입_창등록.md",
-      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a12_테마글꼴기능_확장점.md"
+      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a12_테마글꼴기능_확장점.md",
+      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a13_문구설정독저장소_확장점.md"
     ],
     "screens": [
       "09_화면설계/01_화면설계_공통원칙.md",

@@ -70,7 +70,7 @@ public static class TitleDragRestore
     {
         Reset();
 #if PD_DIAGNOSTICS
-        xkxk.frameworks.ui.data.Logging.PdLog.Info("window", $"제목줄 누름 진단 click={e.ClickCount} hit={Hit(window, e)?.GetType().Name} src={(e.Source as Visual)?.GetType().Name} header={IsOnHeader(window, Hit(window, e))} state={WindowCommands.FindDocument(window.DataContext)?.MdiState} handled={e.Handled}");
+        xkxk.frameworks.ui.data.Logging.PdLog.Info("window", $"제목줄 누름 진단 click={e.ClickCount} hit={Hit(window, e)?.GetType().Name} src={(e.Source as Visual)?.GetType().Name} header={IsOnHeader(window, Hit(window, e))} state={WindowCommands.FindDocument(window.DataContext)?.MdiState} handled={e.Handled}"); // i18n-ok 개발자 진단
 #endif
         // 원래 누름 시각을 알면(웹 실제 입력) 그 시각 차만으로 짝을 정한다 — ClickCount 는 처리 시점 기준이라 지연에 따라 끊기기도(첫 누름 처리 지연),
         // 이어지기도(지연된 첫 누름 직후 두 번째) 한다(D-C2-19b). 시각을 모르는 누름(데스크톱·자동화 주입)만 아래 ClickCount·보조 판정을 쓴다.
@@ -92,7 +92,7 @@ public static class TitleDragRestore
         if (rawPair is null && e.ClickCount % 2 == 1 && IsAuxSecond(window, e) && TryToggle(window, e))
         {
 #if PD_DIAGNOSTICS
-            xkxk.frameworks.ui.data.Logging.PdLog.Info("window", $"제목줄 보조 더블클릭 토글 gap={Environment.TickCount64 - s_pairPressAt} idle={(s_pairIdleAt == 0 ? -1 : Environment.TickCount64 - s_pairIdleAt)}");
+            xkxk.frameworks.ui.data.Logging.PdLog.Info("window", $"제목줄 보조 더블클릭 토글 gap={Environment.TickCount64 - s_pairPressAt} idle={(s_pairIdleAt == 0 ? -1 : Environment.TickCount64 - s_pairIdleAt)}"); // i18n-ok 개발자 진단
 #endif
             (s_auxWindow, s_auxToggleAt) = (window, Environment.TickCount64);
             ClearPair();
@@ -229,7 +229,7 @@ public static class TitleDragRestore
             && ReferenceEquals(s_pairWindow, window) && TopLevel.GetTopLevel(window) is { } top
             && Math.Abs(e.GetPosition(top).X - s_pairPoint.X) <= PairSlop && Math.Abs(e.GetPosition(top).Y - s_pairPoint.Y) <= PairSlop;
 #if PD_DIAGNOSTICS
-        xkxk.frameworks.ui.data.Logging.PdLog.Info("window", $"제목줄 원래 시각 판정 click={e.ClickCount} raw={(s_pairRawAt is { } b ? now - b : -1)} pair={pair}");
+        xkxk.frameworks.ui.data.Logging.PdLog.Info("window", $"제목줄 원래 시각 판정 click={e.ClickCount} raw={(s_pairRawAt is { } b ? now - b : -1)} pair={pair}"); // i18n-ok 개발자 진단
 #endif
         return pair;
     }

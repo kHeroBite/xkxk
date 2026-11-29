@@ -172,7 +172,7 @@ public static partial class SnapAssistThumbnail
         }
         catch (Exception ex)
         {
-            PdLog.Info("snap-assist", $"thumb scale failed: {ex.GetType().Name}: {ex.Message} — 원래 크기 사용");
+            PdLog.Info("snap-assist", $"thumb scale failed: {ex.GetType().Name}: {ex.Message} — 원래 크기 사용"); // i18n-ok 개발자 진단
             return copy;
         }
     }

@@ -18,7 +18,7 @@ internal static class Program
         PerfProbe.Current.MarkProcessStart(Process.GetCurrentProcess().StartTime.ToUniversalTime());
         return DesktopHost.Run(args, new DesktopHostOptions
         {
-            ConfigureUi = b => b.AddModule<TestbedModule>().ApplyTestbedCustomization(args), // --testbed-customize 가 있을 때만 시험대 커스터마이즈 적용(B13)
+            ConfigureUi = b => b.AddModule<TestbedModule>().ApplyTestbedCustomization(args).ApplyTestbedExtensions(args), // --testbed-customize 가 있을 때만 시험대 커스터마이즈(B13), --testbed-extend 가 있을 때만 확장점(B14) 적용
             DataFolderSegments = new[] { "xkxk", "frameworks", "ui", "testbed" },
             InstanceName = "xkxk.frameworks.ui.testbed",
         });

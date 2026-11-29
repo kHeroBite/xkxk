@@ -8,6 +8,7 @@
              xmlns:loc="using:xkxk.frameworks.ui.shell.Localization"
              xmlns:views="using:xkxk.frameworks.ui.shell.Platform"
              xmlns:fw="using:xkxk.frameworks.ui.shell.Framework"
+             xmlns:dock="using:xkxk.frameworks.ui.shell.Docking"
              x:Class="xkxk.frameworks.ui.views.PdApp"
              RequestedThemeVariant="Default">
 
@@ -134,6 +135,11 @@
 
     <DataTemplate DataType="vm:LogTool">
       <ListBox ItemsSource="{Binding Shell.LogLines}" FontSize="{DynamicResource PdFontCaption}" />
+    </DataTemplate>
+
+    <!-- B14 D5: 확장 독 패널(IUiDockRegistry 등록) — 도구가 만든 내용 Control 을 그대로 보인다 -->
+    <DataTemplate DataType="dock:ExtensionPanelTool">
+      <ContentControl Content="{Binding Content}" />
     </DataTemplate>
   </Application.DataTemplates>
 

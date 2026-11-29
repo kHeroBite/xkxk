@@ -1,0 +1,15 @@
+<!-- 시험대 표본 설정 페이지 화면 — testbed-extend 인자일 때 IUiSettingsRegistry.AddPage 로 붙는 확장 설정 범주(문구는 testbed.extend.* 사전 키, B14 D4·D9) -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="xkxk.frameworks.ui.testbed.Samples.TestbedSettingsPage"
+             AutomationProperties.AutomationId="testbed.extend.settings">
+  <StackPanel Margin="8" Spacing="8">
+    <TextBlock x:Name="HeaderText" AutomationProperties.AutomationId="testbed.extend.settings.header" FontWeight="{DynamicResource PdFontWeightStrong}" TextWrapping="Wrap" />
+    <TextBlock x:Name="DescText" AutomationProperties.AutomationId="testbed.extend.settings.desc" Foreground="{DynamicResource PdBrushTextMuted}" TextWrapping="Wrap" />
+    <CheckBox x:Name="EnabledCheck" AutomationProperties.AutomationId="testbed.extend.settings.enabled" />
+    <TextBlock x:Name="RecordingText" AutomationProperties.AutomationId="testbed.extend.settings.recording" FontWeight="{DynamicResource PdFontWeightStrong}" TextWrapping="Wrap" />
+    <TextBlock x:Name="RecordingDescText" AutomationProperties.AutomationId="testbed.extend.settings.recording.desc" Foreground="{DynamicResource PdBrushTextMuted}" TextWrapping="Wrap" />
+    <TextBlock x:Name="PathText" AutomationProperties.AutomationId="testbed.extend.settings.recording.path" TextWrapping="Wrap" IsVisible="False" />
+    <TextBlock x:Name="CountText" AutomationProperties.AutomationId="testbed.extend.settings.recording.count" TextWrapping="Wrap" IsVisible="False" />
+  </StackPanel>
+</UserControl>

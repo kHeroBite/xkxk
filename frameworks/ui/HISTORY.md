@@ -4,6 +4,18 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-11-30 — 별별UI B14 F4 문구·설정 페이지·독 패널 확장점과 저장소 교체(O4, B14 batch 1~3, conv_179594258694)
+- 결정(UADR-0020). 소비 모듈이 `ui.Localization`(`IUiLocalizationRegistry` — `AddJson`·`AddDictionary`·`Override`·`AddLanguage`)·`ui.Settings`(`IUiSettingsRegistry` — 설정 페이지 추가·내장 범주 숨김, 내장 ID `ShellSettingsIds`)·`ui.Docks`(`IUiDockRegistry` — 독 패널 추가, `UiDockSide` 4값)로, 빌더가 `ConfigureStorage`(`UiStorageOptions` — 레이아웃·설정·개인 레이아웃 저장소와 로그 싱크 교체)로 확장할 수 있게 했다. 아무것도 등록하지 않으면 B13 과 같다(기본값 불변). 설계 정본은 a13(`plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a13_문구설정독저장소_확장점.md`), 소비자 문서 `docs/06_확장_문구설정독저장소.md`·`docs/api/13_문구설정독저장소.md`.
+- 공개 API. 기존 시그니처 변경 0, PublicAPI.Shipped 무변경(`git diff 239e15f` 0줄, UADR-0009). 새 멤버는 Unshipped 에 적었다. 진단 XKUI0701~0704(문구)·0801~0803(설정 화면)·0901~0904(독 패널)·1001~1002(저장소).
+- 셸 연동. 사전 병합은 `Loc.Merge.cs`(Loc partial), 설정 창은 `SettingsWindowViewModel.Extensions.cs`·`ExtensionSettingsPageViewModel`(열거 끝 `Extension` 1값과 항목 `Key` 추가만), 독은 `ExtensionPanelTool` 을 기존 패널 영역 탭 끝에 넣는다(저장 형식 6 무변경, 언어 전환 때 제목 갱신).
+- 시험대 확장 샘플. `--testbed-extend` 일 때만 `TestbedExtensions` 가 표본 설정 페이지·표본 독 패널·추가 언어(ja)·기록 저장소(`TestbedRecordingStore`)를 등록한다. 시험대 키(`testbed.*`)는 셸 사전에서 `testbed.{ko,en}.json` 으로 옮기기만 했고 확장 전용 키는 `testbed.extend.{ko,en,ja}.json` 에 둔다(UTODO-0052 해소). 진단 빌드 원격 `ext.info` 가 실제 화면 상태(병합 키 수·sha256, 설정 창 Key 목록, 독 Tool Id, 저장소 형식)를 돌려주고 `test/framework/measure/extension_smoke.py` 가 3호스트에서 잰다.
+- i18n. `check_i18n.py` rc=0 — "별별UI" 고유명사 허용, 개발자 진단 문자열 `// i18n-ok` 표시, 도구를 `check_i18n.py`·`check_i18n_scan.py`(148·138줄)로 나눴다(UTODO-0043·0053 해소).
+- 결함 D-31(역라우팅). 모듈 Configure 가 Avalonia 플랫폼 준비 전에 돌아 `avares://` 사전 열기가 IAssetLoader 미등록 예외로 버려졌다(3호스트 ko 1211키, B13 1212키, 빠진 키 `testbed.typed.title`). 플랫폼 준비 전 실패는 보류해 `UseXkxkUi` 의 `AfterPlatformServicesSetup` 에서 적재하고 그 뒤에도 없을 때만 XKUI0703 을 남긴다(`UiLocalizationRegistry.Deferred.cs`, 공개 API 무변경). 수정 뒤 기본 기동 ko 1212키·sha256 이 B13 과 같고(AC-446), 확장 기동은 1225키(AC-441·442). ext.info 래퍼 이름 결함도 함께 고쳤다. 시험대 csproj XML 주석의 `--` 로 MSB4025 빌드 실패가 한 번 났다.
+- AC 판정(근거 `logs/b14/AC-*.json`). 판정기 b14_gate A1~A24 PASS — 계약 시험 C113~C130 추가(passed 121/failed 0), 3호스트 smoke·Fold5 확장 smoke(AC-443), 저장소 교체(AC-449), 층·Shipped diff 0(AC-448), 판정기 전수 회귀 judges=15·새 실패 0.
+- 성능(AC-444). 데스크톱 상대(Work, 기준 b06954b, 정식 도구 perf_baseline 10회) 1705.32 → 1534.71ms(-10.0%), 절대(R2R) 1311.51ms ≤ 2000ms, 웹 4073.8 → 2882.2ms(-29.25%), Fold5 681 → 683ms(+0.29%). 경과: Work 는 load1 8~15 에서 2회 FAIL(+11.38%·+10.48%), 저부하 3회 PASS(+1.27%·-0.62%·-10.0%)라 부하 민감 여부를 확정하지 못했다(D-35). 같은 판 잡음이 60~125ms 라 -10% 는 개선으로 해석하지 않는다. 웹 FAIL 조사(D-34)는 측정 창이 C# Build 이전이라 B14 무관으로 결론냈다. 근거 `logs/b14/AC-444.json`·`AC-444_conditions.json`.
+- 향후 과제. 독 기본 배치 프리셋(UTODO-0066), AC-444 데스크톱 기동 부하 민감 여부 확인(UTODO-0067). D-33(정리 장치가 살아 있는 팀원 측정 임시 폴더를 지움)은 하네스 쪽으로 넘겼다.
+- 결과. B14 완료.
+
 ## 2026-11-29 — 별별UI B13 F4 테마·글꼴·셸 기능 확장점(O4, B13 batch 1~2, conv_179591382319)
 - 결정(UADR-0019). 소비 제품이 `XkxkUiBuilder.ConfigureTheme`·`ConfigureFonts`·`ConfigureShell` 로 토큰·글꼴·셸 기능을 바꿀 수 있게 했다. 아무것도 부르지 않으면 지금과 똑같이 동작한다(기본값 불변). 설계 정본은 a12(`plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a12_테마글꼴기능_확장점.md`).
 - 공개 형식(Avalonia 무의존, shell 층). `UiShellOptions`·`UiThemeOptions`·`UiFontOptions`(빌더 옵션의 get 전용 하위 옵션), `ShellFeature` 열거 6값(Tour·Favorites·Tray·Snap·Motion·AutoSave)과 `UiShellFeatures`(Enable/Disable 체이닝, 정의 밖 값 ArgumentOutOfRangeException). `IUiAppContext.Features` 는 Build 시점 고정 사본이다. 기존 시그니처 변경 0, PublicAPI.Shipped 무변경(UADR-0009).

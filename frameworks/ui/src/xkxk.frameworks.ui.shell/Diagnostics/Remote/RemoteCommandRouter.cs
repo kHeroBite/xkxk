@@ -134,6 +134,7 @@ public sealed class RemoteCommandRouter
         RemoteSnapCommands.Register(r); // 창 배치(스냅) snap.get·set·state·apply(RemoteSnapCommands.cs)
         RemoteSnapAssistCommands.Register(r); // Snap Assist snapassist.state·pick·zone·skip·cancel(RemoteSnapAssistCommands.cs)
         RemoteThemeDesignCommands.Register(r); // 테마 요소별 사용자 지정 themedesign.elements·get·set·reset·resetall·contrast(RemoteThemeDesignCommands.cs)
+        RemoteExtensionCommands.Register(r); // B14 D10 확장점 실제 상태 ext.info(RemoteExtensionCommands.cs)
         RemoteDesignThemeCommands.Register(r); // 디자인 테마 축 style.set·get·state·effect.set, overview.open·select·state, depth.probe, gpu.simulateSoftware(RemoteDesignThemeCommands.cs)
         foreach (var extension in Extensions) { extension(r); } // AddExtension 으로 생성 전에 등록된 확장(등록 순서)
         return r;

@@ -15,6 +15,8 @@ public enum SettingsCategoryId
     Language,
     Layout,
     System,
+    /// <summary>확장 설정 페이지 공통 Id. 등록된 확장 페이지는 모두 이 값을 쓰고, 개별 식별은 항목의 Key 로 한다.</summary>
+    Extension = 100,
 }
 
 /// <summary>설정 항목 1개. Setting 은 UiSettings 속성 이름이며, UiSettings 에 없는 항목(명령·메인 뷰모델 값)은 null 이다.</summary>

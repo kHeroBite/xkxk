@@ -22,7 +22,7 @@ namespace xkxk.frameworks.ui.shell.Localization;
 /// 누락: 현재 언어에 없으면 기본 언어(ko) 값을 쓰고 경고를 1회 남긴다. ko 에도 없으면 빈 문자열(키 문자열은 화면에 내보내지 않는다).
 /// 모든 호출은 UI 스레드에서 한다(언어 변경 통지가 UI 바인딩을 갱신한다).
 /// </summary>
-public sealed class Loc : INotifyPropertyChanged, IUiLocalizer
+public sealed partial class Loc : INotifyPropertyChanged, IUiLocalizer
 {
     /// <summary>기본·대체 언어(사용자 원본 언어).</summary>
     public const string DefaultLanguage = "ko";

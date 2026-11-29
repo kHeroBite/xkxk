@@ -95,4 +95,26 @@ public interface IUiAppContext
     /// <summary>셸 기능 켬·끔 상태. null 이 아니다.</summary>
     /// <remarks>Build 시점의 고정 사본이다. Build 전에는 전부 켬이다. 이후 옵션을 바꿔도 영향이 없다(B13).</remarks>
     UiShellFeatures Features { get; }
+
+    /// <summary>문구 레지스트리(사전 병합·키 덮어쓰기·언어 추가). null 이 아니다.</summary>
+    /// <remarks>
+    /// 처음 접근할 때 만들고, 그 뒤에는 항상 같은 인스턴스를 돌려준다. 문구 서비스 <see cref="Localization"/> 는 그대로이며,
+    /// 아무것도 등록하지 않으면 문구는 지금과 똑같다. 여기서 등록한 항목의 진단은 <see cref="Diagnostics"/> 에 쌓인다(B14).
+    /// </remarks>
+    IUiLocalizationRegistry LocalizationRegistry { get; }
+
+    /// <summary>설정 페이지 레지스트리(페이지 추가·내장 범주 숨김). null 이 아니다.</summary>
+    /// <remarks>
+    /// 처음 접근할 때 만들고, 그 뒤에는 항상 같은 인스턴스를 돌려준다. 내장 범주 ID 는 <see cref="ShellSettingsIds"/> 이며,
+    /// 아무것도 등록·숨기지 않으면 설정 창은 지금과 같은 내장 5범주를 보인다. 여기서 등록한 항목의 등록 주체는 앱이고,
+    /// 등록 진단은 <see cref="Diagnostics"/> 에 쌓인다(B14).
+    /// </remarks>
+    IUiSettingsRegistry SettingsPages { get; }
+
+    /// <summary>독 패널 레지스트리(기존 패널 영역 탭 끝에 패널 추가). null 이 아니다.</summary>
+    /// <remarks>
+    /// 처음 접근할 때 만들고, 그 뒤에는 항상 같은 인스턴스를 돌려준다. 아무것도 등록하지 않으면 빈 목록이고 독 레이아웃은 지금과 같다.
+    /// 여기서 등록한 항목의 등록 주체는 앱이고, 등록 진단은 <see cref="Diagnostics"/> 에 쌓인다(B14).
+    /// </remarks>
+    IUiDockRegistry DockPanels { get; }
 }

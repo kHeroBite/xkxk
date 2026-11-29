@@ -40,10 +40,10 @@ internal static class MdiTabJoinDiag
     internal static void Init()
     {
         Diagnostics.Remote.RemoteCommandRouter.Default.Register("tabjoin.armStats",
-            "MDI 탭 합류 아이콘 켬 카운터(마지막 끌기) → {drags, near, armedAtStart, nearOn, nearOff, peakArmed}",
+            "MDI 탭 합류 아이콘 켬 카운터(마지막 끌기) → {drags, near, armedAtStart, nearOn, nearOff, peakArmed}", // i18n-ok
             _ => ArmStats());
         Diagnostics.Remote.RemoteCommandRouter.Default.Register("tabjoin.drag",
-        "MDI 탭 합류 끌기 source=<문서·묶음 Id> [target=<표적 Id 예 Doc-2#icon>] [dx= dy= target 없을 때 이동량 DIP] [hold=ms 기본 300] [steps=10] → {targets[], start, end, outcome}", async a =>
+        "MDI 탭 합류 끌기 source=<문서·묶음 Id> [target=<표적 Id 예 Doc-2#icon>] [dx= dy= target 없을 때 이동량 DIP] [hold=ms 기본 300] [steps=10] → {targets[], start, end, outcome}", async a => // i18n-ok
         {
             var win = Diagnostics.Remote.RemoteDockAccess.Factory.DockControls.OfType<Control>().SelectMany(c => TabSlotMarker.Descendants(c).OfType<MdiDocumentWindow>())
                 .FirstOrDefault(w => w.DataContext is IDockable d && d.Id == a["source"]?.ToString()) ?? throw new Diagnostics.Remote.RemoteCommandException("source 창 없음");

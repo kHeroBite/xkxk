@@ -27,6 +27,8 @@ public static class XkxkUiAppBuilderExtensions
         ArgumentNullException.ThrowIfNull(builder);
         ArgumentNullException.ThrowIfNull(application);
         App.BindHost(application); // Setup 전에 연결 — App.Initialize(XAML·TrExtension)가 StartupArgs 를 읽는다
-        return builder.AfterSetup(_ => application.IsAttached = true);
+        return builder
+            .AfterPlatformServicesSetup(_ => UiAppContext.Instance.LocalizationStore.FlushDeferred()) // D-31: 자산 로더 준비 직후·App.Initialize 전, 모듈 구성 때 보류한 avares:// 사전 적재(Delegate.Combine 누적, 12.1.4 AppBuilder.cs 확인)
+            .AfterSetup(_ => application.IsAttached = true);
     }
 }

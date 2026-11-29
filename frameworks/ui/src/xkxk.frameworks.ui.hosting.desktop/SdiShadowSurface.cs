@@ -45,7 +45,7 @@ internal sealed class SdiShadowSurface
         }
 
         Hwnd = CreateWindowExW(WsExLayered | WsExTransparent | WsExToolWindow | WsExNoActivate, ClassName, null, WsPopup, 0, 0, 0, 0, IntPtr.Zero, IntPtr.Zero, inst, IntPtr.Zero);
-        LastError = Hwnd == IntPtr.Zero ? $"창 생성 실패 err={Marshal.GetLastWin32Error()}" : "";
+        LastError = Hwnd == IntPtr.Zero ? $"창 생성 실패 err={Marshal.GetLastWin32Error()}" : ""; // i18n-ok 개발자 진단
         return Hwnd != IntPtr.Zero;
     }
 
@@ -62,7 +62,7 @@ internal sealed class SdiShadowSurface
         var cap = PixelCap();
         if (w <= 0 || h <= 0 || pixels > cap || pixels > int.MaxValue)
         {
-            LastError = $"화소 수 범위 밖 size={w}x{h} pixels={pixels} cap={cap}";
+            LastError = $"화소 수 범위 밖 size={w}x{h} pixels={pixels} cap={cap}"; // i18n-ok 개발자 진단
             return false;
         }
 
@@ -77,7 +77,7 @@ internal sealed class SdiShadowSurface
                 ReleaseDC(IntPtr.Zero, screen);
             }
 
-            LastError = screen == IntPtr.Zero ? "화면 DC 0" : "메모리 DC 0";
+            LastError = screen == IntPtr.Zero ? "화면 DC 0" : "메모리 DC 0"; // i18n-ok 개발자 진단
             return false;
         }
 
@@ -87,7 +87,7 @@ internal sealed class SdiShadowSurface
             var bmp = CreateDIBSection(mem, ref bmi, 0, out var bits, IntPtr.Zero, 0);
             if (bmp == IntPtr.Zero || bits == IntPtr.Zero)
             {
-                LastError = $"CreateDIBSection 실패 size={w}x{h}";
+                LastError = $"CreateDIBSection 실패 size={w}x{h}"; // i18n-ok 개발자 진단
                 if (bmp != IntPtr.Zero)
                 {
                     DeleteObject(bmp);
@@ -105,7 +105,7 @@ internal sealed class SdiShadowSurface
                 var src = new Point32();
                 var blend = new Blend { SourceConstantAlpha = 255, AlphaFormat = 1 }; // AC_SRC_OVER, AC_SRC_ALPHA
                 var ok = UpdateLayeredWindow(Hwnd, screen, ref dst, ref size, mem, ref src, 0, ref blend, 2); // ULW_ALPHA
-                LastError = ok ? "" : $"UpdateLayeredWindow 실패 err={Marshal.GetLastWin32Error()} size={w}x{h}";
+                LastError = ok ? "" : $"UpdateLayeredWindow 실패 err={Marshal.GetLastWin32Error()} size={w}x{h}"; // i18n-ok 개발자 진단
                 return ok;
             }
             finally

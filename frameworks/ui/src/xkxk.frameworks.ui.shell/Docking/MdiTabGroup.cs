@@ -272,7 +272,7 @@ internal static class MdiTabGroupDiag
 #pragma warning restore CA2255
     internal static void Init() =>
         Diagnostics.Remote.RemoteCommandRouter.Default.Register("mdigroup.probe",
-            "MDI 탭 묶음 모델 직접 조작 op=join target=<문서·묶음 Id> source=<문서·묶음 Id> | op=detach doc= | op=tidy | op=state → {groups:[{id,title,active,docs,bounds}], mdiChildren, allDocs}", a =>
+            "MDI 탭 묶음 모델 직접 조작 op=join target=<문서·묶음 Id> source=<문서·묶음 Id> | op=detach doc= | op=tidy | op=state → {groups:[{id,title,active,docs,bounds}], mdiChildren, allDocs}", a => // i18n-ok
             {
                 var f = Diagnostics.Remote.RemoteDockAccess.Factory;
                 var mdi = f.Documents ?? throw new InvalidOperationException("레이아웃 미초기화");

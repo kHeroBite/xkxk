@@ -1,0 +1,15 @@
+{
+  "testbed.extend.settings.title": "시험대 확장",
+  "testbed.extend.settings.header": "시험대 확장 설정",
+  "testbed.extend.settings.desc": "확장점으로 더한 표본 설정 페이지입니다.",
+  "testbed.extend.settings.recording": "기록 저장소",
+  "testbed.extend.settings.recording.desc": "이 시험대의 기록은 임시 데이터 폴더의 기록 저장소에 저장됩니다.",
+  "testbed.extend.settings.recording.path": "저장 위치: {0}",
+  "testbed.extend.settings.recording.count": "기록 수: {0}",
+  "testbed.extend.settings.enabled": "표본 옵션 사용",
+  "testbed.extend.panel.title": "확장 패널",
+  "testbed.extend.panel.heading": "표본 독 패널",
+  "testbed.extend.panel.body": "이 패널은 IUiDockRegistry.AddPanel 로 추가되었습니다.",
+  "testbed.extend.panel.button": "눌러 보기",
+  "testbed.extend.panel.clicked": "{0}번 눌렀습니다."
+}

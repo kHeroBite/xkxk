@@ -16,7 +16,7 @@
 
 - Shipped 는 출시된 판에 실린 API 다. 지우거나 서명을 바꾸면 호환이 깨진다.
 - Unshipped 는 다음 판에 실릴 API 다. 사전판(0.x 전) 동안은 전부 Unshipped 이며 바뀔 수 있으니 고정 계약으로 가정하지 않는다.
-- 현재 줄 수: Shipped 0 · Unshipped 1361.
+- 현재 줄 수: Shipped 0 · Unshipped 1474.
 
 ## 호환 규칙 (UADR-0009 8원칙)
 
@@ -87,6 +87,19 @@
 | `XKUI0603` | `UiDiagnosticIds.FontFamilyInvalid` | 기타 | 글꼴 이름이 빈 값이면 Error(등록 안 함), 같은 이름이 중복이면 Warning(뒤가 이김). |
 | `XKUI0604` | `UiDiagnosticIds.FontSizeOutOfRange` | 기타 | 글자 크기가 허용 범위 밖(Warning, 범위 안으로 맞춤). |
 | `XKUI0605` | `UiDiagnosticIds.ShellFeatureDisabled` | 기타 | 꺼진 셸 기능으로 들어온 요청(Information, 무시하고 기록만 함). |
+| `XKUI0701` | `UiDiagnosticIds.LocalizationSourceInvalid` | 기타 | 문구 원본이 잘못됨 — 빈 키·빈 언어·패턴에 {lang} 없음(Error, 그 원본·항목은 등록하지 않음). |
+| `XKUI0702` | `UiDiagnosticIds.LocalizationKeyDuplicate` | 기타 | Add 로 더한 키가 이미 있음(Warning, 먼저 값 유지). 내장 키를 바꾸려면 Override 를 쓴다. |
+| `XKUI0703` | `UiDiagnosticIds.LocalizationSourceUnreadable` | 기타 | 문구 원본을 읽지 못함 — 없는 파일·리소스, JSON 형식 오류(Warning, 그 원본만 건너뛰고 기동 계속). |
+| `XKUI0704` | `UiDiagnosticIds.LocalizationLanguageMissing` | 기타 | 추가 언어에 사전이 없음(Information, 그 언어의 없는 키는 기본 언어 ko 값으로 대체). |
+| `XKUI0801` | `UiDiagnosticIds.SettingsPageIdInvalid` | 기타 | 설정 페이지 ID 가 null·빈 값·공백이거나 예약 접두어(xkxk.)를 씀(Error, 등록 안 함). |
+| `XKUI0802` | `UiDiagnosticIds.SettingsPageDuplicate` | 기타 | 같은 ID 의 설정 페이지를 다시 등록함(Error, 첫 등록 유지). |
+| `XKUI0803` | `UiDiagnosticIds.SettingsCategoryNotFound` | 기타 | 숨기려는 설정 범주가 없음(Warning, 무시). |
+| `XKUI0901` | `UiDiagnosticIds.DockPanelIdInvalid` | 기타 | 독 패널 ID 가 null·빈 값·공백이거나 예약 접두어(xkxk.)를 씀(Error, 등록 안 함). |
+| `XKUI0902` | `UiDiagnosticIds.DockPanelDuplicate` | 기타 | 같은 ID 의 독 패널을 다시 등록함(Error, 첫 등록 유지). |
+| `XKUI0903` | `UiDiagnosticIds.DockPanelContentFailed` | 기타 | 독 패널 CreateContent 가 예외를 던짐(Error, 빈 패널로 대신 표시하고 기동 계속). |
+| `XKUI0904` | `UiDiagnosticIds.DockPanelDeferred` | 기타 | 레이아웃 생성 뒤 독 패널을 등록함(Information, 다음 레이아웃 초기화 때 반영). |
+| `XKUI1001` | `UiDiagnosticIds.StorageReplaced` | 기타 | ConfigureStorage 로 준 저장소가 호스트 기본 저장소를 대신함(Information, 기록만 함). |
+| `XKUI1002` | `UiDiagnosticIds.LogSinkDuplicate` | 기타 | 같은 로그 싱크를 중복 추가했거나 Build 를 반복함(Warning, 로그 싱크는 1회만 등록). |
 
 ## 그룹 파일
 
@@ -104,7 +117,8 @@
 | [10 호스팅](10_호스팅.md) | `DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`AndroidHostOptions`·`XkxkMainActivity`·`Resource`·`XkxkAndroidApplication<TApp>` |
 | [11 데이터](11_데이터.md) · [2](11_데이터_2.md) · [3](11_데이터_3.md) · [4](11_데이터_4.md) | `AppChannel`·`AppDataFolder`·`BackgroundImageLimits`·`BackgroundImageStore`·`BackgroundImportResult`·`BackgroundRejectReason`·`BackupBundle`·`BackupEntry`·`BackupIndex`·`BackupIndexItem`·`BackupJsonContext`·`CmdIconKeys`·`ConsoleLogSink`·`FavoriteAddResult`·`FileKeyValueStore`·`FileLogSink`·`FreshGuardKeyValueStore`·`FreshGuardLayoutStore`·`GpuMode`·`GpuSetting`·`IBlobStore`·`IKeyValueStore`·`ILayoutLibrary`·`ILayoutStore`·`ILogSink`·`IPersonalFavoriteStore`·`ISettingsBackupSource`·`LayoutEntry`·`LayoutEntryKind`·`LayoutSaveResult`·`LayoutSaveStatus`·`LayoutTemplate`·`LocalBlobStore`·`LocalPersonalFavoriteStore`·`LogExport`·`MemoryKeyValueStore`·`MemoryLayoutStore`·`MemoryLogSink`·`MenuIconCatalog`·`NavEntry`·`NavGroup`·`NavMenuCatalog`·`PanelTabsSnapshot`·`PdLog`·`PdLogCategory`·`PdLogEntry`·`PdLogLevel`·`PersonalFavorite`·`ShellMenuMobileRow`·`ShellMenuRow`·`ShellMenuRowKind`·`ShellMenuTable`·`ThemeFileExchange` |
 | [12 테마글꼴기능](12_테마글꼴기능.md) | `UiThemeOptions`·`UiFontOptions`·`UiShellOptions`·`UiShellFeatures`·`ShellFeature` |
+| [13 문구설정독저장소](13_문구설정독저장소.md) | `IUiLocalizationRegistry`·`IUiSettingsRegistry`·`UiSettingsPageOptions`·`UiSettingsPageDefinition`·`UiSettingsPageContext`·`ShellSettingsIds`·`IUiDockRegistry`·`UiDockPanelOptions`·`UiDockPanelDefinition`·`UiDockPanelContext`·`UiDockSide`·`UiStorageOptions` |
 
 ## 통계
 
-- PublicAPI 줄(`#` 줄 제외) 1361 · 형식 123 · 멤버 1237 · 설명 없는 멤버 460.
+- PublicAPI 줄(`#` 줄 제외) 1474 · 형식 135 · 멤버 1338 · 설명 없는 멤버 460.

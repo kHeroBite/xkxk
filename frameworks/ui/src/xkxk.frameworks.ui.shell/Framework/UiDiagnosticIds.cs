@@ -1,8 +1,8 @@
-// 진단 코드 문자열 상수 — 00xx 모듈·01xx 서비스·02xx 아이콘·03xx 명령·04xx 메뉴·05xx 창, 한 번 쓴 번호는 재사용하지 않는다(UADR-0009 원칙 5)
+// 진단 코드 문자열 상수 — 00xx 모듈·01xx 서비스·02xx 아이콘·03xx 명령·04xx 메뉴·05xx 창·06xx 테마·07xx 문구·08xx 설정 화면·09xx 독 패널·10xx 저장소, 한 번 쓴 번호는 재사용하지 않는다(UADR-0009 원칙 5)
 namespace xkxk.frameworks.ui.shell.Framework;
 
 /// <summary>프레임워크 진단 코드.</summary>
-/// <remarks>번호 대역: XKUI00xx 모듈, XKUI01xx 서비스, XKUI02xx 아이콘, XKUI03xx 명령, XKUI04xx 메뉴, XKUI05xx 창, XKUI06xx 테마·글꼴·셸 기능. 한 번 쓴 번호는 폐기되어도 재사용하지 않는다.</remarks>
+/// <remarks>번호 대역: XKUI00xx 모듈, XKUI01xx 서비스, XKUI02xx 아이콘, XKUI03xx 명령, XKUI04xx 메뉴, XKUI05xx 창, XKUI06xx 테마·글꼴·셸 기능, XKUI07xx 문구, XKUI08xx 설정 화면, XKUI09xx 독 패널, XKUI10xx 저장소. 한 번 쓴 번호는 폐기되어도 재사용하지 않는다.</remarks>
 public static class UiDiagnosticIds
 {
     /// <summary>모듈 ID 가 null·공백(Error, 그 모듈은 건너뜀).</summary>
@@ -148,4 +148,43 @@ public static class UiDiagnosticIds
 
     /// <summary>꺼진 셸 기능으로 들어온 요청(Information, 무시하고 기록만 함).</summary>
     public const string ShellFeatureDisabled = "XKUI0605";
+
+    /// <summary>문구 원본이 잘못됨 — 빈 키·빈 언어·패턴에 {lang} 없음(Error, 그 원본·항목은 등록하지 않음).</summary>
+    public const string LocalizationSourceInvalid = "XKUI0701";
+
+    /// <summary>Add 로 더한 키가 이미 있음(Warning, 먼저 값 유지). 내장 키를 바꾸려면 Override 를 쓴다.</summary>
+    public const string LocalizationKeyDuplicate = "XKUI0702";
+
+    /// <summary>문구 원본을 읽지 못함 — 없는 파일·리소스, JSON 형식 오류(Warning, 그 원본만 건너뛰고 기동 계속).</summary>
+    public const string LocalizationSourceUnreadable = "XKUI0703";
+
+    /// <summary>추가 언어에 사전이 없음(Information, 그 언어의 없는 키는 기본 언어 ko 값으로 대체).</summary>
+    public const string LocalizationLanguageMissing = "XKUI0704";
+
+    /// <summary>설정 페이지 ID 가 null·빈 값·공백이거나 예약 접두어(xkxk.)를 씀(Error, 등록 안 함).</summary>
+    public const string SettingsPageIdInvalid = "XKUI0801";
+
+    /// <summary>같은 ID 의 설정 페이지를 다시 등록함(Error, 첫 등록 유지).</summary>
+    public const string SettingsPageDuplicate = "XKUI0802";
+
+    /// <summary>숨기려는 설정 범주가 없음(Warning, 무시).</summary>
+    public const string SettingsCategoryNotFound = "XKUI0803";
+
+    /// <summary>독 패널 ID 가 null·빈 값·공백이거나 예약 접두어(xkxk.)를 씀(Error, 등록 안 함).</summary>
+    public const string DockPanelIdInvalid = "XKUI0901";
+
+    /// <summary>같은 ID 의 독 패널을 다시 등록함(Error, 첫 등록 유지).</summary>
+    public const string DockPanelDuplicate = "XKUI0902";
+
+    /// <summary>독 패널 CreateContent 가 예외를 던짐(Error, 빈 패널로 대신 표시하고 기동 계속).</summary>
+    public const string DockPanelContentFailed = "XKUI0903";
+
+    /// <summary>레이아웃 생성 뒤 독 패널을 등록함(Information, 다음 레이아웃 초기화 때 반영).</summary>
+    public const string DockPanelDeferred = "XKUI0904";
+
+    /// <summary>ConfigureStorage 로 준 저장소가 호스트 기본 저장소를 대신함(Information, 기록만 함).</summary>
+    public const string StorageReplaced = "XKUI1001";
+
+    /// <summary>같은 로그 싱크를 중복 추가했거나 Build 를 반복함(Warning, 로그 싱크는 1회만 등록).</summary>
+    public const string LogSinkDuplicate = "XKUI1002";
 }

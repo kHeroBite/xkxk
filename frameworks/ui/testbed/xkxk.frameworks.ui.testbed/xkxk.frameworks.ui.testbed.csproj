@@ -20,6 +20,11 @@
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.views\xkxk.frameworks.ui.views.csproj" />
   </ItemGroup>
 
+  <!-- 시험대 사전(B14 D9): testbed.{lang}.json(상시)·testbed.extend.{lang}.json(testbed-extend 인자일 때만)을 avares:// 로 읽는다 -->
+  <ItemGroup>
+    <AvaloniaResource Include="Localization\*.json" />
+  </ItemGroup>
+
   <!-- 그리드·차트 벤치. 조건 속성(PdBench·PdDiagnostics·PocCharts·PocXlsx)은 루트 Directory.Build.props 가 정의한다.
        버전 출처: api.nuget.org 레지스트레이션(2026-10-29) — 모두 Avalonia ≥12.x 의존 -->
   <ItemGroup Condition="'$(PdBench)' == 'true' and '$(PdDiagnostics)' == 'true'">

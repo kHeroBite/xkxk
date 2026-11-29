@@ -33,13 +33,13 @@ internal static class ChromeApplyDiag
             string R(string key) => app is not null && app.TryGetResource(key, app.ActualThemeVariant, out var v) ? v?.ToString() ?? "null" : "none";
             var shadow = app is not null && app.TryGetResource("PdMdiShadow", app.ActualThemeVariant, out var s) && s is BoxShadows bs ? bs.Count : -1;
             // log.tail(앱 로그 패널)은 PdLog 가 아니라 MainViewModel.LogLines 를 읽는다 — 시험이 같은 줄을 두 곳에서 볼 수 있게 함께 남긴다(진단 빌드 한정)
-            var text = $"forced={ChromePlatform.ForcedStyle?.ToString() ?? "-"} effective={WindowChromeStyle.EffectiveStyle} sdi={sdis.Length} {string.Join(' ', parts)} | res thickness={R("PdSdiFrameThickness")} padding={R("PdChromeFramePadding")} contentCorner={R("PdChromeContentCorner")} mdiShadow={shadow}겹";
+            var text = $"forced={ChromePlatform.ForcedStyle?.ToString() ?? "-"} effective={WindowChromeStyle.EffectiveStyle} sdi={sdis.Length} {string.Join(' ', parts)} | res thickness={R("PdSdiFrameThickness")} padding={R("PdChromeFramePadding")} contentCorner={R("PdChromeContentCorner")} mdiShadow={shadow}겹"; // i18n-ok 개발자 진단
             PdLog.Info("chrome-apply", text);
             XkxkUi.Current.MainViewModel?.AddLog("[chrome-apply] " + text);
         }
         catch (Exception ex)
         {
-            PdLog.Info("chrome-apply", "진단 실패 " + ex.Message);
+            PdLog.Info("chrome-apply", "진단 실패 " + ex.Message); // i18n-ok 개발자 진단
         }
     }
 }

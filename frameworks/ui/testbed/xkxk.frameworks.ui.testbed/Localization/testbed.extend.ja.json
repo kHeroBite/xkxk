@@ -1,0 +1,16 @@
+{
+  "lang.self": "日本語",
+  "lang.label": "言語",
+  "testbed.extend.settings.title": "テストベッド拡張",
+  "testbed.extend.settings.header": "テストベッド拡張設定",
+  "testbed.extend.settings.desc": "拡張ポイントで追加したサンプル設定ページです。",
+  "testbed.extend.settings.recording": "記録ストア",
+  "testbed.extend.settings.recording.path": "保存場所: {0}",
+  "testbed.extend.settings.recording.count": "記録数: {0}",
+  "testbed.extend.settings.enabled": "サンプルオプションを使用",
+  "testbed.extend.panel.title": "拡張パネル",
+  "testbed.extend.panel.heading": "サンプルドックパネル",
+  "testbed.extend.panel.body": "このパネルは IUiDockRegistry.AddPanel で追加されました。",
+  "testbed.extend.panel.button": "試す",
+  "testbed.extend.panel.clicked": "{0} 回押しました。"
+}

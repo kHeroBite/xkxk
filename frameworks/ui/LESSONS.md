@@ -4,6 +4,13 @@
 > 2026-11-24 에 Pd 저장소(`Pd:LESSONS.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-11-30 — 별별UI B14 사이클 교훈(conv_179594258694, odone)
+
+1. **모듈 Configure 안의 Avalonia 자산 접근은 플랫폼 준비 전이라 예외가 난다(D-31).** 시험대 사전 `testbed.{lang}.json`·`testbed.extend.{lang}.json` 이 원본 목록(Sources)에는 올랐지만 내용은 병합되지 않았다(3호스트 공통 ko 1211키, B13 1212키, 빠진 키 `testbed.typed.title`). `XkxkUiBuilder.Build` 의 모듈 Configure 가 Avalonia `AppBuilder.SetupUnsafe` 보다 먼저 돌아 `AssetLoader.Exists(avares://…)` 가 "Unable to locate 'Avalonia.Platform.IAssetLoader'" 예외를 던졌고, 레지스트리는 XKUI0703 만 남기고 내용을 버렸다. 진단은 앱 로그에 있었는데 아무도 읽지 않았고, 처음에는 웹 자산 로더 시점 문제로 좁혀 추정했다. 플랫폼 준비 전 실패는 보류해 `UseXkxkUi` 의 `AfterPlatformServicesSetup` 콜백(Delegate.Combine 누적)에서 적재하도록 고쳤다. 등록 시점에 Avalonia 서비스(자산·디스패처·플랫폼)를 쓰는 확장점은 "모듈 Configure 는 플랫폼 준비 전" 을 전제로 설계하고, 3호스트 smoke 의 앱 로그에서 XKUI07xx 경고를 먼저 확인한다. 증상이 한 호스트에서 보여도 원인 추정 전에 다른 호스트 값부터 대조한다.
+2. **XML·axaml·csproj 주석 안에 `--` 를 쓰면 빌드가 깨진다(MSB4025).** 시험대 csproj 주석에 명령줄 인자 `--testbed-extend` 를 적었다가 데스크톱 빌드가 "An XML comment cannot contain '--'"(`testbed/xkxk.frameworks.ui.testbed/xkxk.frameworks.ui.testbed.csproj(23,75)`, `logs/build_desktop_20261129_201845.log`)로 프로젝트 로드부터 실패했다. XML 류 파일 주석에서는 `testbed-extend 인자` 처럼 하이픈 둘을 빼고 쓰거나 주석 밖 문서에 적는다. 수정 직후 빌드 전에 `python3 -c "import xml.dom.minidom,sys;xml.dom.minidom.parse(sys.argv[1])" <파일>` 로 파싱을 1회 확인하면 빌드 대기 없이 잡는다.
+3. **측정 임시 폴더가 측정 도중 정리 장치에 지워졌다(D-33).** 살아 있는 팀원의 임시 폴더를 정리 장치가 지워 측정을 다시 했다. 끝나기 전까지 지우면 안 되는 측정·증거 폴더에는 `.harness_keep` 를 둔다. 정리 장치 판정 수정은 하네스 쪽으로 넘겼고 이 저장소 변경은 없다.
+4. **성능 FAIL 때 자체 스크립트의 결론과 정식 도구 결과가 어긋났다(D-34·D-35).** AC-444 데스크톱 Work 는 정식 도구 perf_baseline 으로 load1 8~15 에서 2회 FAIL(+11.38%·+10.48%), 저부하 3회 PASS(odev-37 +1.27%·-0.62%, otest-3 run3 -10.0%)였다. 원인 조사용 자체 4팔 순환 스크립트는 실행 파일 경로·판 md5·실행 위치 메타를 남기지 않아 정식 측정과 조건을 맞대 볼 수 없었고, 같은 판 두 팔(T1·T2) 차이가 60~125ms 로 회귀 폭과 비슷했다. 판정은 정식 도구 결과로만 하고, 자체 스크립트는 원인 가설용으로만 쓰며 조건 메타를 파일에 남긴다. 부하 민감 여부는 미확정이라 고부하 정식 재측정을 UTODO-0067 로 남겼다. 근거 `logs/b14/AC-444.json`·`AC-444_conditions.json`, 세션 `work/odev-36_result.json`·`odev-37_result.json`.
+
 ## 2026-11-29 — 별별UI B13 사이클 교훈(conv_179591382319, odone)
 
 1. **`adb shell` 은 인자를 기기 쪽 셸이 한 번 더 해석한다(D-27).** `customization_smoke.py` 가 `adb shell run-as <패키지> sh -c '<명령>'` 을 목록 인자로 넘겼는데, adb 가 인자를 공백으로 이어 붙여 기기 셸이 다시 쪼개면서 `sh -c` 의 명령 문자열이 깨졌고 `files/pdargs.txt` 가 기록되지 않았다(앱 경로는 정상). 기기 셸에 넘길 문자열은 `shlex.quote` 로 한 번 더 인용한다. 같은 형태의 adb 호출을 새로 만들 때는 기기에서 실제 파일·로그가 생겼는지 한 번 대조한 뒤 도구를 판정에 쓴다.

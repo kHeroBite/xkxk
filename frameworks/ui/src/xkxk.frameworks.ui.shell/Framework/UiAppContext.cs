@@ -51,8 +51,18 @@ internal sealed class UiAppContext : IUiAppContext
     // B09 창 저장소. 셸은 창을 등록하지 않는다(B10, 데모 3종은 시험대 모듈). 생성 연쇄는 WindowStore 를 다시 부르지 않는다.
     private readonly Lazy<UiWindowStore> _windowStore;
 
+    // B14 문구 레지스트리(인스턴스 상태, 정적 가변 상태 없음). Loc 는 처음 등록할 때만 얻는다(등록 0 이면 Loc 무접촉).
+    private readonly Lazy<UiLocalizationRegistry> _localizationRegistry;
+
+    // B14 설정 페이지·독 패널 레지스트리(인스턴스 상태). 생성 연쇄는 다른 저장소를 부르지 않는다.
+    private readonly Lazy<UiSettingsRegistry> _settingsRegistry;
+    private readonly Lazy<UiDockRegistry> _dockRegistry;
+
     private UiAppContext()
     {
+        _localizationRegistry = new(() => new UiLocalizationRegistry(() => CoreLoc, _diagnostics), LazyThreadSafetyMode.ExecutionAndPublication);
+        _settingsRegistry = new(() => new UiSettingsRegistry(_diagnostics), LazyThreadSafetyMode.ExecutionAndPublication);
+        _dockRegistry = new(() => new UiDockRegistry(_diagnostics), LazyThreadSafetyMode.ExecutionAndPublication);
         _iconStore = new(() => new UiIconStore(_diagnostics), LazyThreadSafetyMode.ExecutionAndPublication);
         _commandStore = new(() => new UiCommandStore(this, IconStore, _diagnostics), LazyThreadSafetyMode.ExecutionAndPublication);
         _menuStore = new(() => new UiMenuStore(this, _diagnostics), LazyThreadSafetyMode.ExecutionAndPublication);
@@ -117,6 +127,24 @@ internal sealed class UiAppContext : IUiAppContext
 
     /// <inheritdoc/>
     public UiShellFeatures Features => Volatile.Read(ref _features);
+
+    /// <inheritdoc/>
+    public IUiLocalizationRegistry LocalizationRegistry => LocalizationStore;
+
+    /// <summary>문구 레지스트리 구현(모듈 보기용 내부 경로).</summary>
+    internal UiLocalizationRegistry LocalizationStore => _localizationRegistry.Value;
+
+    /// <inheritdoc/>
+    public IUiSettingsRegistry SettingsPages => SettingsPageStore;
+
+    /// <inheritdoc/>
+    public IUiDockRegistry DockPanels => DockPanelStore;
+
+    /// <summary>설정 페이지 레지스트리 구현(모듈 보기·설정 창용 내부 경로).</summary>
+    internal UiSettingsRegistry SettingsPageStore => _settingsRegistry.Value;
+
+    /// <summary>독 패널 레지스트리 구현(모듈 보기·독 구성용 내부 경로).</summary>
+    internal UiDockRegistry DockPanelStore => _dockRegistry.Value;
 
     /// <summary>아이콘 저장소(모듈 보기·그리기 실패 보고용 내부 경로).</summary>
     internal UiIconStore IconStore => _iconStore.Value;

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using xkxk.frameworks.ui.data.Logging;
 using xkxk.frameworks.ui.shell.Theming;
 
 namespace xkxk.frameworks.ui.shell.Framework;
@@ -95,6 +96,18 @@ public sealed class XkxkUiBuilder
         return this;
     }
 
+    /// <summary>저장소(레이아웃·UI 설정·개인 레이아웃)와 로그 싱크를 구성한다.</summary>
+    /// <remarks>null 로 둔 저장소는 호스트 기본값을 그대로 쓴다. Build 가 비 null 값을 <see cref="XkxkUiBuilderOptions.Host"/> 위에 덮는다.</remarks>
+    /// <param name="configure">구성 동작. null 이면 <see cref="ArgumentNullException"/>.</param>
+    /// <exception cref="InvalidOperationException">이미 Build 된 뒤일 때.</exception>
+    public XkxkUiBuilder ConfigureStorage(Action<UiStorageOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        ThrowIfBuilt();
+        configure(Options.Storage);
+        return this;
+    }
+
     /// <summary>
     /// 모듈을 등록 순서대로 1회씩 구성하고 앱을 만든다. 두 번째 호출은 <see cref="InvalidOperationException"/>.
     /// </summary>
@@ -129,6 +142,9 @@ public sealed class XkxkUiBuilder
         ThemeCatalog.ApplyConfigured(Options.Theme, Diagnostics);
         UiFontsConfigured.Apply(Options.Fonts, Diagnostics);
 
+        // B14: 저장소 교체(비 null 만 Host 위에 덮음)와 로그 싱크 1회 등록. 아무것도 구성하지 않으면 무변화.
+        ApplyStorage();
+
         // return 과 Throw 양쪽 모두 기록이 끝나도록 분기 앞에서 Complete 한다.
         UiModuleTimings.Complete(Stopwatch.GetElapsedTime(buildStart).TotalMilliseconds);
 
@@ -148,7 +164,7 @@ public sealed class XkxkUiBuilder
             Diagnostics.Report(new UiDiagnostic(
                 UiDiagnosticIds.ModuleIdEmpty,
                 UiDiagnosticSeverity.Error,
-                $"모듈 ID 가 비어 있어 건너뜁니다: {module.GetType().FullName}"));
+                $"모듈 ID 가 비어 있어 건너뜁니다: {module.GetType().FullName}")); // i18n-ok 개발자 진단
             return;
         }
 
@@ -157,7 +173,7 @@ public sealed class XkxkUiBuilder
             Diagnostics.Report(new UiDiagnostic(
                 UiDiagnosticIds.ModuleDuplicate,
                 UiDiagnosticSeverity.Error,
-                $"같은 모듈 ID 가 이미 등록되어 뒤 모듈을 건너뜁니다: {id}",
+                $"같은 모듈 ID 가 이미 등록되어 뒤 모듈을 건너뜁니다: {id}", // i18n-ok 개발자 진단
                 id));
             return;
         }
@@ -175,9 +191,56 @@ public sealed class XkxkUiBuilder
             Diagnostics.Report(new UiDiagnostic(
                 UiDiagnosticIds.ModuleConfigureFailed,
                 UiDiagnosticSeverity.Error,
-                $"모듈 구성 중 예외: {ex.GetType().FullName}: {ex.Message}",
+                $"모듈 구성 중 예외: {ex.GetType().FullName}: {ex.Message}", // i18n-ok 개발자 진단
                 id));
         }
+    }
+
+    private void ApplyStorage()
+    {
+        var storage = Options.Storage;
+        var host = Options.Host;
+        if (storage.LayoutStore is { } layout)
+        {
+            host.LayoutStore = layout;
+            ReportStorageReplaced(nameof(UiHostOptions.LayoutStore), layout);
+        }
+
+        if (storage.SettingsStore is { } settings)
+        {
+            host.SettingsStore = settings;
+            ReportStorageReplaced(nameof(UiHostOptions.SettingsStore), settings);
+        }
+
+        if (storage.LayoutLibraryStore is { } library)
+        {
+            host.LayoutLibraryStore = library;
+            ReportStorageReplaced(nameof(UiHostOptions.LayoutLibraryStore), library);
+        }
+
+        // 이 빌더 안의 같은 인스턴스 중복만 XKUI1002 로 판정한다. 프로세스 전체 1회 등록은 PdLog.AddSink 자체의 참조 중복 제거가 보장한다(정적 상태 없음).
+        var attached = new HashSet<ILogSink>(ReferenceEqualityComparer.Instance);
+        foreach (var sink in storage.LogSinks)
+        {
+            if (attached.Add(sink))
+            {
+                PdLog.AddSink(sink);
+                continue;
+            }
+
+            Diagnostics.Report(new UiDiagnostic(
+                UiDiagnosticIds.LogSinkDuplicate,
+                UiDiagnosticSeverity.Warning,
+                $"같은 로그 싱크가 이미 등록되어 다시 붙이지 않습니다: {sink.GetType().FullName}")); // i18n-ok 개발자 진단
+        }
+    }
+
+    private void ReportStorageReplaced(string name, object store)
+    {
+        Diagnostics.Report(new UiDiagnostic(
+            UiDiagnosticIds.StorageReplaced,
+            UiDiagnosticSeverity.Info,
+            $"호스트 기본 저장소를 교체합니다: {name} = {store.GetType().FullName}")); // i18n-ok 개발자 진단
     }
 
     private void ThrowIfBuilt()

@@ -10,12 +10,17 @@ namespace xkxk.frameworks.ui.testbed;
 /// </summary>
 public sealed class TestbedModule : UiModule
 {
+    /// <summary>시험대 기본 사전 패턴이다(<c>{lang}</c> 자리에 언어 코드가 들어간다).</summary>
+    public const string DictionaryPattern = "avares://xkxk.frameworks.ui.testbed/Localization/testbed.{lang}.json";
+
     /// <inheritdoc />
     public override string Id => TestbedIds.ModuleId;
 
     /// <inheritdoc />
     public override void Configure(IUiModuleContext context)
     {
+        // 시험대 기본 사전(셸 사전에서 옮긴 testbed.* 키, UTODO-0052)은 늘 등록한다. 확장 전용 사전은 TestbedExtensions 가 맡는다(D9).
+        context.Localization.AddJson(DictionaryPattern);
         TestbedWindows.Register(context);
         TestbedCommands.Register(context);
         TestbedMenus.Register(context); // 셸 표에서 옮긴 데모·벤치 메뉴 8개(명령 등록 뒤)

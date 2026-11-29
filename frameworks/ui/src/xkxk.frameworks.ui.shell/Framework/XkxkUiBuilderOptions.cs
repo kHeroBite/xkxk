@@ -55,6 +55,9 @@ public sealed class XkxkUiBuilderOptions
     /// <summary>글꼴 구성 옵션. 기본값은 빈 구성이며 대입할 수 없다(B13).</summary>
     public UiFontOptions Fonts { get; } = new();
 
+    /// <summary>저장소·로그 싱크 교체 옵션. 기본값은 빈 구성(모두 null, 싱크 0개 = 호스트 기본 유지)이며 대입할 수 없다(B14).</summary>
+    public UiStorageOptions Storage { get; } = new();
+
     /// <summary>확장용 이름-값 저장소(키 비교 Ordinal). 정식 속성이 생기기 전 값을 둔다.</summary>
     public IDictionary<string, object?> Properties { get; } = new Dictionary<string, object?>(StringComparer.Ordinal);
 }

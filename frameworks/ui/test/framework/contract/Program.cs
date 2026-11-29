@@ -1,4 +1,4 @@
-// 공개 계약 시험 진입점 — C01~C112 를 돌려 PASS/FAIL 을 찍고 --out JSON 을 쓴다(--canary 는 일부러 실패 1건 추가)
+// 공개 계약 시험 진입점 — C01~C130 을 돌려 PASS/FAIL 을 찍고 --out JSON 을 쓴다(--canary 는 일부러 실패 1건 추가)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -103,6 +103,10 @@ internal static class Program
         cases.AddRange(AppContextChecks.All()); // C24~C27 — XkxkUi.Current 는 프로세스 전역·리셋 없음: C25 는 언어를 원복, C26 은 화면 등록 상태를 남기는 마지막 동작 시험(C27 은 리플렉션 구조 검사만)
         cases.AddRange(CustomizationChecks.All()); // C105~C110 — 테마·글꼴 구성(B13): 시험마다 기본 구성으로 다시 Build 해 원복하고, C107 은 UiSettings.FontResolver 를 원복한다
         cases.AddRange(FeatureChecks.All()); // C100~C104·C111·C112 — 셸 기능 켬·끔(B13): 끈 뒤 반드시 기본 Build 로 전부 켬 복귀
+        cases.AddRange(LocalizationChecks.All()); // C113~C118 — 문구 레지스트리(B14): 고유 c11x.* 키만 더하고, 내장 키 Override·언어는 원복한다(추가 언어 ja 는 프로세스에 남는다)
+        cases.AddRange(StorageChecks.All()); // C127~C129 — 저장소·로그 싱크 교체(B14): 빌더별 Host 만 바꾸고, 시험 싱크는 PdLog 에서 떼며 기본 Build 로 복귀
+        cases.AddRange(SettingsChecks.All()); // C119~C122 — 설정 페이지 레지스트리(B14): 고유 c12x.* 페이지는 Remove 로 원복, C121 이 숨긴 System 범주는 프로세스에 남으므로 C122 를 맨 앞(-1)에 돌린다
+        cases.AddRange(DockChecks.All()); // C123~C126·C130 — 독 패널 레지스트리·모듈 컨텍스트 공유(B14): 고유 c12x.*·c130.* 패널은 Remove 로 원복, C125(등록 0)를 맨 앞(-1)에 돌린다
         // 실행 순서: C01~C23 → C28~C72(C53 제외) → C24~C27(C26 이 상태를 남긴다) → C53(셸 메뉴 Owner 를 바꾸므로 C47·C60 뒤) → C73(셸 창 Owner 를 바꾸므로 C69 뒤 맨 끝)
         cases.Sort((a, b) =>
         {
@@ -144,7 +148,7 @@ internal static class Program
 
     /// <summary>실행 순위 — 셸 기본 메뉴를 교체하는 C53·셸 기본 창을 교체하는 C73 은 2(맨 끝), 앱 컨텍스트 묶음(C24~C27)은 1, 나머지 0.</summary>
     private static int RunLast(string id) =>
-        id == "C76" ? -1 : id is "C53" or "C73" ? 2 : string.CompareOrdinal(id, "C24") >= 0 && string.CompareOrdinal(id, "C27") <= 0 ? 1 : 0;
+        id is "C76" or "C122" or "C125" ? -1 : id is "C53" or "C73" ? 2 : string.CompareOrdinal(id, "C24") >= 0 && string.CompareOrdinal(id, "C27") <= 0 ? 1 : 0;
 
     private static void WriteJson(string path, int passed, int failed, List<(ContractCase Case, bool Pass, string Detail)> results)
     {
