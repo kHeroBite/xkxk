@@ -2,7 +2,7 @@
 # 결정기록 (ADR) — ui
 
 - 상태: 작성 중
-- 최종 갱신일: 2026-11-27
+- 최종 갱신일: 2026-11-29
 - 카탈로그 키: `decisions`
 
 ## 작성 규칙
@@ -143,6 +143,7 @@
 - 결과: 프레임워크 안 코드는 `XkxkUi.Current` 만 거치고 옛 접근자는 외부 호환용 위임으로만 남는다. 동작은 불변이다. 계약 시험 C28~C32, 판정기 `test/framework/judge/context_services_check.py`(`verify_framework.sh` 의 `services` 단계), 회귀 묶음 R-F1 이 회귀를 막고, 성능은 `perf_baseline.py`·`perf_regress_judge.py` 로 PC 비움 때 잰다.
 - 영향: `src/xkxk.frameworks.ui.shell/Framework/`(`IUiAppContext`·`UiAppContext`·`UiHostOptions`·`PublicAPI.Unshipped.txt`), `Theming/`(`UiSettings`·`ThemeCatalog`·`DesignThemeState` 신설·`DesignThemeResolver`), `Tour/TourCatalog`, `ViewModels/MonitorMenuViewModel`, `App`, 호출부 87파일, axaml(`PdApp`·`MobileNavView`·`DocumentDockMode`·`WindowMenu`), 데스크톱 호스트(`Program`·`MonitorFitService`·`DesktopMonitorProvider`·`DesktopWindowHost`), 계약 시험 C28~C32, `test/README.md`, `a4_단계별_배치계획.md` B21·B12 행, 부록 `a7_컨텍스트서비스_이전대응.md`(신설).
 - 한계: ① 구체 형식(`UiSettings`·`ThemeCatalog`·`TourCatalogData`·`MonitorMenuViewModel`)이 공개 계약 표면에 들어온다. B16 에서 추상화·동결을 재검토한다(UADR-0011 한계 ①과 같은 줄기). ② `XkxkUi.Current` 는 프로세스 전역이고 리셋이 없어 계약 시험은 투어 소스·모니터 공급자를 바꾼 뒤 반드시 원복한다. ③ `UiSettings` 공개 생성자는 바이너리 호환을 위해 남으며, 소비자가 직접 만든 인스턴스는 컨텍스트와 무관하다. ④ 호스트 내부 `MonitorFitService.Monitors` 는 정적 참조다(전면 제거는 B11). ⑤ `WindowOverviewHost`·`UiSettings.FontResolver`·`PerfProbe.Current`·`LayoutModeGate.Instance`·`RemoteControlServer.Current` 등은 이번 범위 밖이며 인벤토리로만 나열하고 배정 batch 를 a7 에 적는다. ⑥ 판정기는 정의 형식 내부의 한정 없는 `Current` 사용을 잡지 못해 손 수정 담당과 defs 검사가 맡는다. ⑦ 성능 기준판 트리는 Windows `dotnet.exe` 가 Windows 경로를 요구해 `%TEMP%` 아래에 만들고 `perf_baseline.py` 가 `try/finally` 로 지운다(a7 에 /mnt/c 임시 금지의 예외 사유로 기록). ⑧ 웹·Fold5 성능 기준선은 B12 전까지 없다.
+- 추가(2026-11-29 B12, AC-308 사용자 결정): 데스크톱 성능 판정 구성을 둘로 나눈다. 상대 기준(기준판 25c31b6 대비 +5% 이내)은 정식 교대 도구 `perf_baseline.py` 의 Work 구성(Release 최적화·JIT, 두 판을 같은 회차 폴더 복사본에서 기동 — D-19)으로 판정하고, 절대 기준 PERF-01 ≤2000ms 는 배포 구성(ReadyToRun)으로 판정한다. 근거는 Work(JIT)에서는 같은 커밋 기준판도 2000ms 를 넘을 수 있다는 기존 기록(`../04_기술스택/04_판정보고서_부록/a1_RETEST_1.1_1.2.md` — JIT Release 2.07~2.89초, ReadyToRun 0.9~1.4초)과 B12 실측이다. `logs/b12/perf_desktop_r6.json` 은 Work 상대 +4.66% 다(파일의 status FAIL 은 Work 절대값 기준이라 이 결정에 따라 판정에 쓰지 않는다). `logs/b12/perf_desktop_r2r_ref.json` 은 R2R 현재판 중앙 1191.2ms 다. 같은 R2R 측정에서 현재판이 기준판보다 +6.70%(1116.4 → 1191.2ms) 느린 앞단 차이는 상대 판정 대상이 아니며 후속 과제 UTODO-0064 로 넘긴다. 해석 상세는 부록 `a3_시험대_검증계획.md` §6.1 이다. 새 UADR 은 만들지 않는다.
 - 상태: 채택
 
 ## UADR-0013 아이콘·명령을 같은 키 체계의 레지스트리 2종으로 공개하고 기본 생성 공급자·예약 접두어 xkxk.·등록 정책 P1~P4·셸 기본 명령 23개를 확정한다 (REQ-122)
