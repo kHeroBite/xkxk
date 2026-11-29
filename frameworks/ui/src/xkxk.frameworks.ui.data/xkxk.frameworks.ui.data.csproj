@@ -7,6 +7,25 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <RootNamespace>xkxk.frameworks.ui.data</RootNamespace>
+    <!-- 공개 API 고정(UADR-0009) -->
+    <!-- RS0027: 기존 공개 API(NavMenuCatalog.ToJson) 시그니처를 바꾸면 UADR-0009(100% 호환) 위반이라 규칙을 끈다 -->
+    <!-- RS0041: System.Text.Json 소스 생성기 산출물(BackupJsonContext) 한정 사유 — 생성기가 nullable 문맥 없이 공개 멤버를 내보내고 형식을 internal 로 바꾸면 UADR-0009 위반이다. 손으로 쓴 공개 API 의 RS0041 은 0 확인됨(빌드 로그 logs/build_desktop_20261128_231649.log, 9건 전부 BackupJsonContext.*.g.cs) -->
+    <NoWarn>$(NoWarn);RS0027;RS0041</NoWarn>
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0026;RS0036;RS0037</WarningsAsErrors>
   </PropertyGroup>
+
+  <!-- 공개 API 분석기(UADR-0009). 데이터 층 참조 전파 방지를 위해 PrivateAssets=all -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <!-- 진단 빌드 전용 공개 형식(#if PD_DIAGNOSTICS — ProfileStores·GridSeedLegacy·SampleLoadDelay)의 선언은 하위 폴더 txt 에 두고 진단판에서만 넣는다.
+       분석기는 파일 이름(PublicAPI.Unshipped*.txt)으로 AdditionalFiles 를 모두 찾아 한 집합으로 합친다(roslyn PublicApiFile.cs·DeclarePublicApiAnalyzer.cs Flatten).
+       제품판(PdDiagnostics=false)에는 이 형식이 없으므로 넣으면 RS0017 이 난다(logs/build_browser_20261128_234658.log 15건) -->
+  <ItemGroup Condition="'$(PdDiagnostics)' == 'true'">
+    <AdditionalFiles Include="PublicAPI\diagnostics\PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
 </Project>

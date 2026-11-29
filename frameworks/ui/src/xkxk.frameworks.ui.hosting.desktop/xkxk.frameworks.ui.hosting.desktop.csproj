@@ -8,7 +8,16 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>xkxk.frameworks.ui.hosting.desktop</RootNamespace>
     <AssemblyName>xkxk.frameworks.ui.hosting.desktop</AssemblyName>
+    <!-- 공개 API 고정(UADR-0009): 공개 진입점 변경을 오류로 막는다 -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0026;RS0027;RS0036;RS0037</WarningsAsErrors>
   </PropertyGroup>
+
+  <!-- 공개 API 분석기(UADR-0009). 버전은 shell 프로젝트와 동일(5.6.0) -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />

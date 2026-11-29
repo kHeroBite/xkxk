@@ -35,6 +35,12 @@ public static class RemoteCommands
     /// </summary>
     public static Func<IReadOnlyList<string>?>? SdiZOrderProbe { get; set; }
 
+    /// <summary>
+    /// 메뉴 보장 훅(D-17). menu.list 가 논리 트리를 읽기 전에 UI 스레드에서 부른다. 화면 층(MainTitleBar)이 메뉴 자식 상태(제목·보임·활성·단축키)를 지금 맞추도록 채운다.
+    /// 데스크톱은 원격 서버가 첫 프레임보다 먼저 떠서, 첫 프레임 뒤 Background 갱신보다 원격 요청이 먼저 올 수 있다. null 이면 아무것도 하지 않는다.
+    /// </summary>
+    public static Action? MenuMaterialize { get; set; }
+
     // ── 기동 자동 복원 결과 기록(옛 RemoteCommands.RestoreResult — 진단 빌드 전용. MainView·RemoteControlServer 가 이 이름으로 부른다) ──
 
     /// <summary>

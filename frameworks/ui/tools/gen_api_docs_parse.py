@@ -10,7 +10,7 @@
 """
 import os
 import re
-
+from gen_api_docs_parse_record import classify_member
 MODIFIERS = {"abstract", "const", "override", "static", "virtual", "readonly", "sealed", "new", "extern"}
 _TYPE_DECL = re.compile(
     r"^(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|new|file)\s+)*"
@@ -192,7 +192,7 @@ def _inherited(docs, full, name, sig=None, seen=None):
 
 
 def _strip_mods(line):
-    mods, rest = [], line
+    mods, rest = [], line.lstrip("~")
     while True:
         m = re.match(r"(\w+) ", rest)
         if not m or m.group(1) not in MODIFIERS:
@@ -262,7 +262,7 @@ def load_surface(root):
         if rest in (t["full"] for t in types.values()) and " -> " not in rest:
             continue
         owner = next((k for full, k in by_full if rest.startswith(full + ".")), None)
-        got = _classify(mods, re.sub(r"<.*>$", "", owner) if owner else owner, types[owner]["full"], rest[len(types[owner]["full"]) + 1:]) if owner else None
+        got = classify_member(_classify, mods, re.sub(r"<.*>$", "", owner) if owner else owner, types[owner]["full"], rest[len(types[owner]["full"]) + 1:]) if owner else None
         if not got:
             unresolved.append("%s:%d: %s" % (rel, no, line))
             unparsed.append({"file": rel, "line": no, "text": line})

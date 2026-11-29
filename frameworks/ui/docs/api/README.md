@@ -7,16 +7,16 @@
 
 ## 범위
 
-- 공개 계약은 PublicAPI txt 에 실린 형식뿐이다. 현재 네임스페이스: `xkxk.frameworks.ui.shell.Framework`·`xkxk.frameworks.ui.views.Windows`.
+- 공개 계약은 PublicAPI txt 에 실린 형식뿐이다. 현재 네임스페이스: `xkxk.frameworks.ui.data`·`xkxk.frameworks.ui.data.Layout`·`xkxk.frameworks.ui.data.Logging`·`xkxk.frameworks.ui.data.Navigation`·`xkxk.frameworks.ui.data.Rendering`·`xkxk.frameworks.ui.data.Theming`·`xkxk.frameworks.ui.hosting.android`·`xkxk.frameworks.ui.hosting.browser`·`xkxk.frameworks.ui.hosting.desktop`·`xkxk.frameworks.ui.shell.Framework`·`xkxk.frameworks.ui.views.Windows`.
 - 그 밖의 public 형식(셸 내부 public 등)은 공개 계약이 아니며 예고 없이 바뀔 수 있다. 공개 범위는 B16 에서 다른 라이브러리로 넓힌다.
 - 시그니처는 PublicAPI 분석기 표기다. `!` 는 null 아님, `?` 는 null 허용, `-> T` 는 반환·속성 형식이다. 위 네임스페이스 접두는 줄였다.
-- 입력: `src/xkxk.frameworks.ui.shell/PublicAPI.Shipped.txt`·`src/xkxk.frameworks.ui.shell/PublicAPI.Unshipped.txt`. 셸 메뉴 ID 표의 부모·종류·순서·명령 ID 열은 `src/xkxk.frameworks.ui.data/Navigation/ShellMenuTable.cs` 에서 읽는다.
+- 입력: `src/xkxk.frameworks.ui.data/PublicAPI.Shipped.txt`·`src/xkxk.frameworks.ui.data/PublicAPI.Unshipped.txt`·`src/xkxk.frameworks.ui.hosting.android/PublicAPI.Shipped.txt`·`src/xkxk.frameworks.ui.hosting.android/PublicAPI.Unshipped.txt`·`src/xkxk.frameworks.ui.hosting.browser/PublicAPI.Shipped.txt`·`src/xkxk.frameworks.ui.hosting.browser/PublicAPI.Unshipped.txt`·`src/xkxk.frameworks.ui.hosting.desktop/PublicAPI.Shipped.txt`·`src/xkxk.frameworks.ui.hosting.desktop/PublicAPI.Unshipped.txt`·`src/xkxk.frameworks.ui.shell/PublicAPI.Shipped.txt`·`src/xkxk.frameworks.ui.shell/PublicAPI.Unshipped.txt`. 셸 메뉴 ID 표의 부모·종류·순서·명령 ID 열은 `src/xkxk.frameworks.ui.data/Navigation/ShellMenuTable.cs` 에서 읽는다.
 
 ## Shipped 와 Unshipped
 
 - Shipped 는 출시된 판에 실린 API 다. 지우거나 서명을 바꾸면 호환이 깨진다.
 - Unshipped 는 다음 판에 실릴 API 다. 사전판(0.x 전) 동안은 전부 Unshipped 이며 바뀔 수 있으니 고정 계약으로 가정하지 않는다.
-- 현재 줄 수: Shipped 0 · Unshipped 667.
+- 현재 줄 수: Shipped 0 · Unshipped 1318.
 
 ## 호환 규칙 (UADR-0009 8원칙)
 
@@ -96,7 +96,9 @@
 | [07 셸명령ID](07_셸명령ID.md) | `ShellCommandIds` |
 | [08 셸메뉴ID](08_셸메뉴ID.md) | `ShellMenuIds` |
 | [09 창](09_창.md) | `IUiWindowRegistry`·`UiWindowOptions`·`UiWindowDefinition`·`UiWindowPlacement`·`UiWindowOpenOptions`·`UiWindowContentContext`·`IUiWindowContext`·`UiWindowViewModel`·`UiWindowViewModel<TArgs>`·`UiWindowViewRegistration`·`UiWindowPrewarm`·`IWindowOpenTracking` |
+| [10 호스팅](10_호스팅.md) | `DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`AndroidHostOptions`·`XkxkMainActivity`·`Resource`·`XkxkAndroidApplication<TApp>` |
+| [11 데이터](11_데이터.md) · [2](11_데이터_2.md) · [3](11_데이터_3.md) · [4](11_데이터_4.md) | `AppChannel`·`AppDataFolder`·`BackgroundImageLimits`·`BackgroundImageStore`·`BackgroundImportResult`·`BackgroundRejectReason`·`BackupBundle`·`BackupEntry`·`BackupIndex`·`BackupIndexItem`·`BackupJsonContext`·`CmdIconKeys`·`ConsoleLogSink`·`FavoriteAddResult`·`FileKeyValueStore`·`FileLogSink`·`FreshGuardKeyValueStore`·`FreshGuardLayoutStore`·`GpuMode`·`GpuSetting`·`IBlobStore`·`IKeyValueStore`·`ILayoutLibrary`·`ILayoutStore`·`ILogSink`·`IPersonalFavoriteStore`·`ISettingsBackupSource`·`LayoutEntry`·`LayoutEntryKind`·`LayoutSaveResult`·`LayoutSaveStatus`·`LayoutTemplate`·`LocalBlobStore`·`LocalPersonalFavoriteStore`·`LogExport`·`MemoryKeyValueStore`·`MemoryLayoutStore`·`MemoryLogSink`·`MenuIconCatalog`·`NavEntry`·`NavGroup`·`NavMenuCatalog`·`PanelTabsSnapshot`·`PdLog`·`PdLogCategory`·`PdLogEntry`·`PdLogLevel`·`PersonalFavorite`·`ShellMenuMobileRow`·`ShellMenuRow`·`ShellMenuRowKind`·`ShellMenuTable`·`ThemeFileExchange` |
 
 ## 통계
 
-- PublicAPI 줄(`#` 줄 제외) 667 · 형식 57 · 멤버 619 · 설명 없는 멤버 0.
+- PublicAPI 줄(`#` 줄 제외) 1318 · 형식 118 · 멤버 1199 · 설명 없는 멤버 460.

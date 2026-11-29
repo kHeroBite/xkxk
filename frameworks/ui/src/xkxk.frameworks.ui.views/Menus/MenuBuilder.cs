@@ -1,4 +1,4 @@
-// 메뉴 레지스트리 → 제목줄 최상위 MenuItem 생성기 — 최상위를 만들 때 자식·섹션 칸까지 즉시 전부 만들고(D4), 열 때는 상태만 다시 맞춘다(UADR-0014)
+// 메뉴 레지스트리 → 제목줄 최상위 MenuItem 생성기 — 자식·섹션 칸까지 즉시 전부 만들고(D4) 첫 구성은 1회만, 자식 상태는 첫 프레임 뒤·열 때 맞춘다(UADR-0014)
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,14 +26,19 @@ internal sealed class MenuBuilder
     private readonly HashSet<string> _dirty = new(StringComparer.Ordinal);
     private bool _all;
     private bool _syncQueued;
+    private bool _missed; // 떼어 놓은(Detach) 동안 변경을 놓쳤을 수 있다 → 다시 붙을 때 전체 재구성
+    private bool _initial; // 첫 구성 중: 최상위 상태만 맞추고 자식 상태는 화면에 붙은 뒤 RefreshAll·열림 처리가 맞춘다(첫 프레임 전 비용 절감)
 
     internal MenuBuilder(IUiMenuRegistry menus)
     {
         ArgumentNullException.ThrowIfNull(menus);
         _menus = menus;
         var t0 = MenuPerf.Start();
+        _initial = true;
         Rebuild(null);
+        _initial = false;
         MenuPerf.Stop(MenuPerf.Build, t0); // 조작 기록 ui.menu.build(첫 구성)
+        _menus.Changed += OnRegistryChanged; // 만든 직후부터 구독 — 첫 Attach 때 전체를 다시 만들지 않아도 그 사이 변경을 놓치지 않는다
     }
 
     /// <summary>지금 최상위 메뉴(레지스트리 순서). 보이지 않는 최상위도 들어 있다.</summary>
@@ -42,16 +47,18 @@ internal sealed class MenuBuilder
     /// <summary>최상위 목록이나 최상위 MenuItem 이 바뀌었다. 받는 쪽은 <see cref="Tops"/> 로 제목줄을 다시 맞춘다.</summary>
     internal event Action? TopsChanged;
 
-    /// <summary>레지스트리 변경 구독을 켠다. 붙어 있지 않은 동안의 변경을 놓치지 않게 켤 때 전체를 다시 맞춘다.</summary>
+    /// <summary>레지스트리 변경 구독을 켠다. 떼어 놓은 동안의 변경을 놓쳤을 수 있으면 전체를 다시 맞춘다(만든 뒤 첫 Attach 는 생성자 구독이 이어져 재구성하지 않는다).</summary>
     internal void Attach()
     {
         _menus.Changed -= OnRegistryChanged; // 두 번 붙어도 한 번만 구독한다.
         _menus.Changed += OnRegistryChanged;
+        if (!_missed) { return; }
+        _missed = false;
         _all = true;
         QueueSync();
     }
 
-    internal void Detach() => _menus.Changed -= OnRegistryChanged;
+    internal void Detach() { _menus.Changed -= OnRegistryChanged; _missed = true; }
 
     /// <summary>모든 최상위의 상태를 다시 맞춘다(언어 변경·화면에 붙은 직후).</summary>
     internal void RefreshAll()
@@ -136,7 +143,8 @@ internal sealed class MenuBuilder
     private MenuItem BuildTop(UiMenuItemDefinition def)
     {
         var top = (MenuItem)Create(def, def.Id, null)!; // 하위 메뉴면 Create 가 SubmenuOpened 를 구독한다.
-        Refresh(top, true);
+        // 첫 구성은 메뉴 막대에 그릴 최상위 상태만 맞춘다. 자식 AutomationId 는 Create 가 이미 달았다(D4)
+        if (_initial) { Apply(top, def.Id); } else { Refresh(top, true); }
         return top;
     }
 

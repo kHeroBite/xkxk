@@ -17,5 +17,6 @@
   "android.resources_dir": "testbed/xkxk.frameworks.ui.testbed.android/Resources",
   "fonts.dir": "src/xkxk.frameworks.ui.fonts/Assets/Fonts",
   "data.segments": ["xkxk", "frameworks", "ui", "testbed"],
-  "instance.prefix": "xkxk.frameworks.ui.testbed"
+  "instance.prefix": "xkxk.frameworks.ui.testbed",
+  "legacy.android_packages": ["com.pd.poc", "xkxk.frameworks.ui"]
 }

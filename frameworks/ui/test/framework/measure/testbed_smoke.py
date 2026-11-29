@@ -2,7 +2,7 @@
 """
 사용:
   python3 -B testbed_smoke.py --host web [--bundle <진단판 wwwroot>] [--port 5835] [--out logs/b10_testbed_smoke_web.json]
-  python3 -B testbed_smoke.py --host desktop [--conf Release] [--out logs/b10_testbed_smoke_desktop.json]
+  python3 -B testbed_smoke.py --host desktop [--conf Release] [--out logs/b10_testbed_smoke_desktop.json]   |   --self-test(앱 없이 bench_open SKIP·FAIL 경계 5사례)
 웹은 127.0.0.1 정적 서버 + headless Chromium(임시 프로필), 데스크톱은 tools/run_desktop_bg.sh(화면 밖·임시 --data-dir, 자기 PID 만 종료)로
 띄운다(기동부는 perf_menu_open_hosts 재사용, 사용자 포트 5180·5220·5242·5791 거부). 사용자 파일 가드 rc=9 이면 가드를 풀지 않고 WAIT 다.
 단계: 1) registry.dump windows 의 xkxk.demo.* 3종 owner·강타입 표본 owner  2) docs.open 을 창 ID 경로(window=xkxk.demo.gantt)와 kind 경로(kind=grid)로 따로 호출해 열림·내용이 자리표시 아님
@@ -33,6 +33,7 @@ DEMOS = ("xkxk.demo.grid", "xkxk.demo.gantt", "xkxk.demo.form")
 MESSAGE_ID, PARAM = "testbed.typed.message", "hello"
 PLACEHOLDER = "Placeholder"  # 자리표시 보기 형식 이름 일부(XKUI0509 자리표시)
 BENCH_CMD, BENCH_TITLE = "xkxk.bench.open", "Bench · "  # 벤치 열기 명령 ID·벤치 문서 제목 접두(TestbedCommands·TestbedBench)
+UNREGISTERED = "등록되지 않은 명령입니다: %s"  # RemoteRegistryCommands.Run 의 미등록 명령 오류 문구(명령 ID 포함)
 
 
 class Step:
@@ -123,10 +124,20 @@ def perf_modules(s, ctx):
     s.need(bool(mods) and mods[0].get("id") == MODULE, "modules[0].id=%s(기대 %s, UTODO-0037)" % ((mods or [{}])[0].get("id"), MODULE))
 
 
+def unregistered(resp, cmd_id):
+    """command.run 응답이 미등록 명령 오류(RemoteRegistryCommands.Run)인지 — ok=false 이고 오류 문구가 명령 ID 까지 정확히 같을 때만 참."""
+    return isinstance(resp, dict) and resp.get("ok") is False and str(resp.get("error", "")).strip() == UNREGISTERED % cmd_id
+
+
 def bench_open(s, ctx):
     # 벤치는 창 종류가 아니라 폼 문서(제목 접두 BENCH_TITLE)다 — 원격 명령 실행 경로로 열고 문서 목록에서 찾는다
-    ran = s.remote("command_run", "command.run", id=BENCH_CMD)
-    if not (isinstance(ran, dict) and ran.get("canExecute") and ran.get("executed")):
+    s.raw["command_run"] = resp = s._call("command.run", id=BENCH_CMD)
+    if unregistered(resp, BENCH_CMD):  # 벤치 미포함 빌드(예 --conf Release)는 명령 자체가 없다 — 이 응답만 SKIP, 그 밖 오류는 FAIL
+        s.skipped = "%s 미등록(벤치 미포함 빌드) — SKIP 은 PASS 로 세지 않는다" % BENCH_CMD
+        return
+    if not (isinstance(resp, dict) and resp.get("ok")):
+        raise RuntimeError("command.run 실패: %s" % str(resp)[:250])
+    if not (isinstance(ran := resp.get("result"), dict) and ran.get("canExecute") and ran.get("executed")):
         s.skipped = "%s 실행 불가(진단+벤치 구성 아닌 빌드) — SKIP 은 PASS 로 세지 않는다: %s" % (BENCH_CMD, str(ran)[:120])
         return
     time.sleep(ctx["settle"])
@@ -195,7 +206,27 @@ def run_steps(call, log, settle=1.0, steps=None):
     return out
 
 
+def self_test():
+    """앱 없이 bench_open 의 SKIP·FAIL 경계만 본다(D-9). 사례 이름: (command.run 응답, 기대 skipped 여부, 기대 문제 있음)."""
+    fake = lambda resp: lambda cmd, **a: resp if cmd == "command.run" else {"ok": True, "result": [{"title": BENCH_TITLE + "x"}]}  # noqa: E731
+    cases = {"unregistered_skip": ({"ok": False, "error": UNREGISTERED % BENCH_CMD}, True, False),
+        "other_error_fail": ({"ok": False, "error": "내부 오류"}, False, True),
+        "other_cmd_unregistered_fail": ({"ok": False, "error": UNREGISTERED % "xkxk.other"}, False, True),
+        "cannot_execute_skip": ({"ok": True, "result": {"canExecute": False, "executed": False}}, True, False),
+        "executed_pass": ({"ok": True, "result": {"canExecute": True, "executed": True}}, False, False),
+    }
+    bad = 0
+    for name, (resp, want_skip, want_prob) in cases.items():
+        st = run_steps(fake(resp), lambda m: None, settle=0, steps=[bench_open])[0]
+        ok = bool(st["skipped"]) == want_skip and bool(st["problems"]) == want_prob
+        bad += not ok
+        print("SELFTEST %s %s" % ("PASS" if ok else "FAIL", name))
+    return 1 if bad else 0
+
+
 def main(argv=None):
+    if "--self-test" in (sys.argv[1:] if argv is None else argv):
+        return self_test()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--host", choices=["web", "desktop"], required=True)
     ap.add_argument("--bundle", default=BUNDLE, help="웹 진단판 wwwroot")

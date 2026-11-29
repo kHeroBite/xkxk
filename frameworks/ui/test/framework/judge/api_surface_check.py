@@ -4,10 +4,10 @@
   python3 -B api_surface_check.py --self-test
 
 판정
-  - 대상: <root>/src/*/PublicAPI.Shipped.txt·PublicAPI.Unshipped.txt(작업 트리).
+  - 대상: <root>/src/*/PublicAPI.Shipped.txt·PublicAPI.Unshipped.txt(작업 트리)와 구성 조건부 선언 <root>/src/*/PublicAPI/<구성>/PublicAPI.*.txt.
   - 기준선: git show <base>:<경로>. base 에 파일이 없으면 '기준선 없음(첫 도입)' 으로 그 파일 비교는 통과.
   - base 에 있던 줄이 사라지면 FAIL(변경 = 삭제+추가). Shipped 는 --allow-major, Unshipped 는 --allow-unshipped-change 면 WARN.
-  - 두 파일 첫 줄 '#nullable enable', 같은 프로젝트 두 파일 사이 중복 줄 0.
+  - 모든 파일 첫 줄 '#nullable enable', 같은 프로젝트 모든 파일 사이 중복 줄 0(분석기가 합치므로).
   - --log 가 있으면 'warning|error RS0016/17/26/27/36/37' 진단 0건(로그가 없으면 rc=2).
 rc 0=PASS, 1=FAIL, 2=인자·입력 오류.
 """
@@ -58,7 +58,9 @@ def check(root, base="HEAD", allow_major=False, allow_unshipped=False, log=None)
     root = os.path.abspath(root)
     if not os.path.isdir(root):
         raise InputError("영역 루트 없음: %s" % root)
-    files = sorted(glob.glob(os.path.join(root, "src", "*", "PublicAPI.*.txt")))
+    # 구성 조건부 선언(예 PublicAPI/diagnostics/ — 진단판에서만 csproj 가 넣는다)도 같은 규칙으로 본다
+    files = sorted(glob.glob(os.path.join(root, "src", "*", "PublicAPI.*.txt"))
+                   + glob.glob(os.path.join(root, "src", "*", "PublicAPI", "*", "PublicAPI.*.txt")))
     files = [f for f in files if os.path.basename(f) in KINDS]
     if not files:
         raise InputError("PublicAPI txt 없음: %s/src/*/" % root)
@@ -73,7 +75,7 @@ def check(root, base="HEAD", allow_major=False, allow_unshipped=False, log=None)
         rel = os.path.relpath(path, root).replace(os.sep, "/")
         kind = os.path.basename(path)
         cur = read_file(path)
-        by_project[os.path.dirname(rel)][kind] = (rel, cur)
+        by_project["/".join(rel.split("/")[:2])][rel] = cur
         if not cur or cur[0].strip() != HEADER:
             fails += 1
             out.append("FAIL %s 첫줄이_%s_아님 %s" % (rel, HEADER.replace(" ", "_"), cur[0] if cur else "<빈 파일>"))
@@ -94,14 +96,16 @@ def check(root, base="HEAD", allow_major=False, allow_unshipped=False, log=None)
                     fails += 1
                     out.append("FAIL %s 기준선_줄_삭제·변경(허용하려면 %s) %s" % (rel, flag, line))
 
-    for proj, pair in sorted(by_project.items()):
-        if len(pair) < 2:
-            continue
-        ship = set(api_lines(pair[KINDS[0]][1])) - {HEADER}
-        unship = set(api_lines(pair[KINDS[1]][1])) - {HEADER}
-        for line in sorted(ship & unship):
-            fails += 1
-            out.append("FAIL %s Shipped·Unshipped_중복_줄 %s" % (proj, line))
+    # 분석기는 한 프로젝트의 PublicAPI txt 를 모두 합치므로(중복이면 RS0025) 프로젝트 안 모든 파일 사이 중복을 본다
+    for proj, group in sorted(by_project.items()):
+        seen = {}
+        for rel, cur in sorted(group.items()):
+            for line in sorted(set(api_lines(cur)) - {HEADER}):
+                if line in seen:
+                    fails += 1
+                    out.append("FAIL %s Shipped·Unshipped_중복_줄 %s (%s·%s)" % (proj, line, seen[line], rel))
+                else:
+                    seen[line] = rel
 
     if log is not None:
         with open(log, encoding="utf-8", errors="replace") as f:
@@ -182,6 +186,9 @@ def self_test():
         ("add_only_pass", 0, lambda p: _write(os.path.join(p, KINDS[1]), UNSHIP_BASE + ["U.C() -> void"]), {}),
         ("nullable_header_fail", 1, lambda p: _write(os.path.join(p, KINDS[1]), UNSHIP_BASE[1:] + [HEADER]), {}),
         ("duplicate_line_fail", 1, lambda p: _write(os.path.join(p, KINDS[1]), UNSHIP_BASE + ["S.Kept() -> void"]), {}),
+        ("diag_subdir_pass", 0, lambda p: _write(os.path.join(p, "PublicAPI", "diagnostics", KINDS[1]), [HEADER, "D.X() -> void"]), {}),
+        ("diag_subdir_dup_fail", 1, lambda p: _write(os.path.join(p, "PublicAPI", "diagnostics", KINDS[1]), [HEADER, "U.A() -> void"]), {}),
+        ("diag_subdir_header_fail", 1, lambda p: _write(os.path.join(p, "PublicAPI", "diagnostics", KINDS[1]), ["D.X() -> void"]), {}),
     ]
     results = [_case(n, rc, m, **kw) for n, rc, m, kw in cases]
     results.append(_case("base_missing_file", 0, with_api=False, expect_text="기준선 없음"))

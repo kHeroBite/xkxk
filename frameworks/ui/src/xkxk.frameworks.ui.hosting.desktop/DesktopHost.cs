@@ -80,6 +80,9 @@ public static class DesktopHost
             var ui = DesktopUiHost.Build(host.AppArgs, h => ConfigureHost(h, host, store), options.ConfigureUi, Log); // 별별UI 빌더 경유(모듈은 옵션 ConfigureUi, 호스트 값은 Host 옵션 → UseXkxkUi 가 App 에 연결). BuildAvaloniaApp 자체는 디자이너용이라 그대로 둔다
             var builder = HostRenderOptions.Apply(BuildAvaloniaApp().UseXkxkUi(ui), host.Get("--render"), host.Get("--composition"), gpu,
                 overlayPopups: placement is not null, settingsJson: settingsJson); // 화면 밖 시험: 팝업을 별도 창으로 띄우지 않는다(사용자 화면 노출 방지). settingsJson = 시작 옵션 RenderDirtyRegions
+#if PD_DIAGNOSTICS // C 구간 분해(B12): 플랫폼 초기화(런타임·렌더링·창 계층) 끝, 프로세스 시작 기준 누적 ms — 제품판에는 없다
+            builder = builder.AfterPlatformServicesSetup(_ => PerfProbe.Current.SetMetric("host_platform_ms", PerfProbe.Current.NowMs));
+#endif
             PerfProbe.Current.SetMetric("host_lifetime_start_ms", PerfProbe.Current.NowMs);
             // UI-08 원격 제어(--remote-control[=port]) — 원본 args 기준, 꺼져 있으면 null. 명령은 UI 스레드로 전달된다.
             using var remote = xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteControlServer.StartFromArgs(args);

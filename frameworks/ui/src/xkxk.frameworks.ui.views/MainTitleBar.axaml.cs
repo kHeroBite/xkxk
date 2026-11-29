@@ -64,10 +64,14 @@ public partial class MainTitleBar : UserControl
         XkxkUi.Current.Localization.LanguageChanged += OnLanguageChanged; // 메뉴 문구·길이가 바뀐다
         CaptionLayout.Applied += UpdateCaption; // 크롬 스타일 전환(macOS 네이티브 신호등 사용 여부)
         _menus.Attach();
+#if PD_DIAGNOSTICS // D-17 메뉴 보장 훅: 원격 menu.list 가 읽기 전에 자식 상태를 맞춘다
+        xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.MenuMaterialize = _menus.RefreshAll;
+#endif
         UpdateCaption();
         UpdateActiveState();
         QueueReflow();
-        // 화면에 붙은 뒤(배치 끝, 데스크톱은 메인 창 등록 뒤) 사유 툴팁·종료 항목 등 표시 상태를 다시 계산한다 — 붙기 전 값이 남지 않게(옛 FileMenu·WindowMenu 와 같다)
+        // 화면에 붙은 뒤(배치 끝, 데스크톱은 메인 창 등록 뒤) 사유 툴팁·종료 항목 등 표시 상태를 다시 계산한다 — 붙기 전 값이 남지 않게(옛 FileMenu·WindowMenu 와 같다).
+        // MenuBuilder 첫 구성은 최상위 상태만 맞추므로 자식 항목의 제목·아이콘·단축키 표시도 여기서 처음 맞춰진다(첫 프레임 전 비용 절감)
         Dispatcher.UIThread.Post(() =>
         {
             XkxkUi.Current.MainViewModel?.WindowMenu.RefreshTips();
@@ -117,6 +121,12 @@ public partial class MainTitleBar : UserControl
         XkxkUi.Current.Localization.LanguageChanged -= OnLanguageChanged;
         CaptionLayout.Applied -= UpdateCaption;
         _menus.Detach();
+#if PD_DIAGNOSTICS // 다른 제목줄이 맡은 훅은 지우지 않는다(같은 builder 의 RefreshAll 일 때만)
+        if (xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.MenuMaterialize is { } hook && ReferenceEquals(hook.Target, _menus))
+        {
+            xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.MenuMaterialize = null;
+        }
+#endif
         _window = null;
         _top = null;
         base.OnDetachedFromVisualTree(e);

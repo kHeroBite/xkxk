@@ -1,0 +1,12 @@
+#nullable enable
+static xkxk.frameworks.ui.hosting.desktop.DesktopHost.Run(string![]! args) -> int
+static xkxk.frameworks.ui.hosting.desktop.DesktopHost.Run(string![]! args, xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions! options) -> int
+xkxk.frameworks.ui.hosting.desktop.DesktopHost
+xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions
+xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions.ConfigureUi.get -> System.Action<xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder!>?
+xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions.ConfigureUi.init -> void
+xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions.DataFolderSegments.get -> string![]?
+xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions.DataFolderSegments.init -> void
+xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions.DesktopHostOptions() -> void
+xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions.InstanceName.get -> string?
+xkxk.frameworks.ui.hosting.desktop.DesktopHostOptions.InstanceName.init -> void

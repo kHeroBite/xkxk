@@ -1,4 +1,5 @@
 // 명령 아이콘 키 상수(상단 메뉴 실행 항목과 그 메뉴로 연 창이 같이 쓴다) — plan/_build/menu_icons.py 생성물(손으로 고치지 말고 menu_icon_data.py CMD 를 고친 뒤 다시 만든다)
+#nullable enable
 using System.Collections.Generic;
 
 namespace xkxk.frameworks.ui.data.Navigation;

@@ -11,12 +11,27 @@
     <RootNamespace>xkxk.frameworks.ui.hosting.android</RootNamespace>
     <AssemblyName>xkxk.frameworks.ui.hosting.android</AssemblyName>
     <IsPackable>false</IsPackable>
+    <!-- 공개 API 고정(UADR-0009): 공개 진입점 변경을 오류로 막는다 -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0026;RS0027;RS0036;RS0037</WarningsAsErrors>
     <!-- SDK·JDK 경로: 실행 프로젝트와 같은 규칙(환경변수 PD_ANDROID_SDK·PD_JAVA_SDK, 없으면 이 PC 실측 경로) -->
     <AndroidSdkDirectory Condition="'$(PD_ANDROID_SDK)' != ''">$(PD_ANDROID_SDK)</AndroidSdkDirectory>
     <AndroidSdkDirectory Condition="'$(PD_ANDROID_SDK)' == '' and Exists('C:\Program Files (x86)\Android\android-sdk')">C:\Program Files (x86)\Android\android-sdk</AndroidSdkDirectory>
     <JavaSdkDirectory Condition="'$(PD_JAVA_SDK)' != ''">$(PD_JAVA_SDK)</JavaSdkDirectory>
     <JavaSdkDirectory Condition="'$(PD_JAVA_SDK)' == '' and Exists('C:\Program Files\Android\openjdk\jdk-21.0.8')">C:\Program Files\Android\openjdk\jdk-21.0.8</JavaSdkDirectory>
   </PropertyGroup>
+
+  <!-- 공개 API 분석기(UADR-0009). 버전은 shell 프로젝트와 동일(5.6.0) -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <!-- 진단 빌드 전용 공개 멤버(#if PD_DIAGNOSTICS — XkxkMainActivity.IsSecure)의 선언은 하위 폴더 txt 에 두고 진단판에서만 넣는다.
+       분석기는 파일 이름으로 AdditionalFiles 를 모두 찾아 한 집합으로 합친다. 제품판에 넣으면 RS0017 이 난다 -->
+  <ItemGroup Condition="'$(PdDiagnostics)' == 'true'">
+    <AdditionalFiles Include="PublicAPI\diagnostics\PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.1.4" />

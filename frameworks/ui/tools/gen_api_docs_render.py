@@ -5,6 +5,7 @@ HEADER = "<!-- 생성물 — tools/gen_api_docs.py 가 만든다. 손으로 고�
 LIMIT = 300
 OUT_DIR = "docs/api"
 UNCLASSIFIED = "99_미분류"
+OPERATOR_NOTE = "연산자(record 형식은 컴파일러가 만든다)"  # 설명이 없는 operator 멤버의 기본 설명
 MENU_TABLE = "src/xkxk.frameworks.ui.data/Navigation/ShellMenuTable.cs"  # 08 셸 메뉴 ID 표의 입력(load_menu_rows)
 
 # 그룹 표 — design_contract groups 와 같은 순서. 새 공개 형식은 여기 넣지 않으면 99_미분류 로 간다.
@@ -26,6 +27,14 @@ GROUPS = [
     ("09_창", ["IUiWindowRegistry", "UiWindowOptions", "UiWindowDefinition", "UiWindowPlacement", "UiWindowOpenOptions",
              "UiWindowContentContext", "IUiWindowContext", "UiWindowViewModel", "UiWindowViewModel<TArgs>",
              "UiWindowViewRegistration", "UiWindowPrewarm", "IWindowOpenTracking"]),
+    ("10_호스팅", ["DesktopHost", "DesktopHostOptions", "BrowserHost", "BrowserHostOptions", "AndroidHostOptions",
+                "XkxkAndroidApplication", "XkxkMainActivity", "Resource"]),
+]
+
+# 이름 목록에 없는 형식을 네임스페이스 접두로 묶는 그룹(GROUPS 뒤에 적용) — 새 호스팅·데이터 형식이 99_미분류 로 새지 않게 한다.
+PREFIX_GROUPS = [
+    ("10_호스팅", "xkxk.frameworks.ui.hosting."),
+    ("11_데이터", "xkxk.frameworks.ui.data"),
 ]
 
 # UADR-0009 8원칙 제목 — 출처 /docs/standards/02_공개API_호환원칙.md §3(저장소 루트 기준). 원칙이 바뀌면 함께 고친다.
@@ -117,12 +126,12 @@ def _type_section(name, t, namespaces, pager, menu_rows=None, testbed_names=()):
     if t["remarks"]:
         head += ["> " + _esc(p) for p in t["remarks"].split("\n")] + [""]
     consts = [m for m in t["members"] if m["member_kind"] == "const"]
-    others = [m for m in t["members"] if m["member_kind"] != "const"]
-    if not t["members"]:
+    others = [m for m in t["members"] if m["member_kind"] not in ("const", "generated")]  # generated = <Clone>$ 등 컴파일러 생성
+    if not others and not consts:
         head += ["공개 멤버 없음.", ""]
     pager.block(head)
     def desc(m):
-        return _cell(m.get("summary") or t["member_docs"].get(m["name"]) or "(설명 없음)")
+        return _cell(m.get("summary") or t["member_docs"].get(m["name"]) or OPERATOR_NOTE * (m["member_kind"] == "operator") or "(설명 없음)")
     if consts and menu_rows and name == "ShellMenuIds":
         rows = []  # 메뉴 표 순서(트리 깊이 우선)로 싣고, 표에 없는 값(섹션 이름)은 끝에 둔다
         same = {}
@@ -212,9 +221,10 @@ def _readme(surface, group_files, stats):
 
 def stats_of(surface):
     types = surface["types"]
-    members = sum(len(t["members"]) for t in types.values())
-    undoc = sum(1 for t in types.values() for m in t["members"]
-                if not (m.get("summary") or t["member_docs"].get(m["name"])))
+    shown = [(t, m) for t in types.values() for m in t["members"] if m["member_kind"] != "generated"]
+    members = len(shown)
+    undoc = sum(1 for t, m in shown if m["member_kind"] != "operator"
+                and not (m.get("summary") or t["member_docs"].get(m["name"])))
     return {"types": len(types), "members": members, "undocumented": undoc}
 
 
@@ -227,6 +237,16 @@ def render(surface):
         grouped.update(present)
         if present:
             plan.append((name, present))
+    for gname, prefix in PREFIX_GROUPS:
+        extra = sorted(k for k in types if k not in grouped and types[k]["full"].startswith(prefix))
+        if extra:
+            grouped.update(extra)
+            hit = next((p for p in plan if p[0] == gname), None)
+            if hit:
+                plan[plan.index(hit)] = (gname, hit[1] + extra)
+            else:
+                plan.append((gname, extra))
+    plan.sort(key=lambda p: p[0])
     rest = sorted(k for k in types if k not in grouped)
     if rest:
         plan.append((UNCLASSIFIED, rest))

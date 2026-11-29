@@ -77,6 +77,9 @@ public class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+#if PD_DIAGNOSTICS // C 구간 분해(B12) app_* 마크: 프로세스 시작 기준 누적 ms — 제품판에는 없다
+        PerfProbe.Current.SetMetric("app_fic_begin_ms", PerfProbe.Current.NowMs);
+#endif
         // 시작 인자 해석(--fresh·임시 설정·자동 저장 억제). Android 는 이 시점 뒤에 MainActivity 가 pdargs 를 넣으므로
         // MainView 가 기동 복원을 판단하기 직전에 ApplyStartupArgs 를 한 번 더 부른다(같은 인자면 결과 동일).
         ParseStartupArgs();
@@ -103,8 +106,14 @@ public class App : Application
 
         // 테마·글자 크기·폰트를 화면 생성 전에 반영하고 Ctrl+휠/Ctrl+0 전역 처리를 등록한다.
         Input.SettingsInput.Install(XkxkUi.Current.Settings, this, SettingsStore); // 설정 시작 순서·전역 입력 처리기(컨트롤 계층)
+#if PD_DIAGNOSTICS
+        PerfProbe.Current.SetMetric("app_settings_ms", PerfProbe.Current.NowMs); // 설정 로드·테마·글자 크기·글꼴 적용 끝
+#endif
 
         var vm = new MainViewModel(LayoutStore);
+#if PD_DIAGNOSTICS
+        PerfProbe.Current.SetMetric("app_vm_ms", PerfProbe.Current.NowMs); // 메인 뷰모델(Dock 팩토리 등) 생성 끝
+#endif
         UiAppContext.Instance.SetMain(vm);
         ApplyStartupArgs();
         UiAppContext.Instance.SetShell(vm.Commands);
@@ -117,6 +126,9 @@ public class App : Application
         AutoSaver = new LayoutAutoSaver(vm.Commands, vm.Factory, LayoutStore, () => vm.WindowMenu.ShouldAutoSave, vm.AddLog);
         Input.SettingsInput.WindowZoomHandler = vm.Commands.HandleZoomInput; // Ctrl+휠 창 확대 모드(UI-06)
         var view = XkxkUi.Current.Views.CreateMainView(vm);
+#if PD_DIAGNOSTICS
+        PerfProbe.Current.SetMetric("app_view_ms", PerfProbe.Current.NowMs); // 메인 화면(MainView·제목줄 메뉴 첫 구성 포함) 생성 끝
+#endif
 
         switch (ApplicationLifetime)
         {

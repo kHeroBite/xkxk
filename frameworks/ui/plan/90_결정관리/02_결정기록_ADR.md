@@ -107,6 +107,7 @@
 - 대안: 기본값 파라미터를 허용하는 안은 호출부에 기본값이 컴파일되어 들어가고 시그니처가 바뀌면 이전 어셈블리가 `MissingMethodException` 을 내므로 기각했다. 자체 스크립트만으로 검출하는 안은 PublicAPI 분석기를 쓸 수 있어 보조 수단(`api_surface_check.py`)으로만 쓴다. 쓰이지 않을 기능까지 미리 구현하는 안은 미사용 API 도 바꾸기 어려운 고정 부담이 되어 기각했다.
 - 영향: `/mnt/c/DATA/Project/xkxk/docs/standards/02_공개API_호환원칙.md`(신설), `../05_아키텍처/02_별별UI_프레임워크화_계획.md` §4.2·§6, 부록 `a3_시험대_검증계획.md`·`a4_단계별_배치계획.md`, `src/xkxk.frameworks.ui.shell/` 의 `Framework/`·`PublicAPI.*.txt`·`.editorconfig`·csproj(RS0017·RS0037 WarningsAsErrors).
 - 한계: "모든 경우의 수" 는 확장 자리를 미리 만든다는 뜻이며 기능을 미리 다 만드는 것이 아니다. 검출 한계도 있다. B02~B20 은 계약이 모두 Unshipped 라서 삭제·변경은 PublicAPI txt 수정과 명시 허용 플래그로 드러나는 수준이고, base=HEAD 비교는 커밋 전 작업 트리 변경만 잡는다. Shipped baseline 기준 차단은 B21 에서 Shipped 로 확정한 뒤, 패키지 바이너리 비교는 B17 첫 pack 뒤에 성립한다. 분석기 저장소(roslyn-analyzers)가 2026-11-12 보관된 사실이 확인되어 후속 위치는 확인 필요다.
+- 추가(2026-11-28 B12, D-5): hosting·data 의 PublicAPI 분석기는 B12 에서 먼저 적용하고, B16 은 나머지(ui·views·fonts)로 확대한다. 원인은 `tools/gen_api_docs.py` 가 PublicAPI txt 가 있는 shell 프로젝트만 읽어서 hosting 3개·data 의 공개 API 가 명세에서 빠졌다는 점이다.
 - 상태: 채택
 
 ## UADR-0010 호스트 주입은 빌더 옵션 UiHostOptions 로 바꾸고 App 정적 setter 는 B16 에 예고·B21 에 제거한다 (REQ-122)

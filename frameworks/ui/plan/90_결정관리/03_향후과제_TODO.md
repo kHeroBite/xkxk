@@ -1,6 +1,6 @@
 # 향후과제 TODO — ui
 
-> 상태: 작성 중 · 최종 갱신일: 2026-11-27
+> 상태: 작성 중 · 최종 갱신일: 2026-11-29
 > 2026-11-24 K14 처리 내역과 사용자 결정 목록은 `이전기록_2026-11-24_UTODO처리보고.md` 에 있다.
 > 역할: 지금 하지 않지만 잊으면 안 되는 과제를 모은다. 확정 결정은 `02_결정기록_ADR.md`, 미결 질문은 `01_결정대기_질문목록.md` 에 둔다.
 > 갱신: odone_docs 가 사이클 마무리 때 추가·상태 변경한다. 감사 경고(판 사본·고아·대체됨 미정리)도 여기에 정리 항목으로 올린다.
@@ -70,6 +70,7 @@
 | UTODO-0061 | hosting 라이브러리를 소비하는 쪽이 `wwwroot`(index.html·main.js 등)·JSExport 형식·Android `[Application]`/`[Activity]` 선언·아이콘을 직접 복사해야 하는 한계를 푼다. B11 은 이 플랫폼 진입 자산을 실행 프로젝트(시험대)에 두고 hosting 에는 C# 만 둔다(D2) | 2026-11-28 B11 계획(conv_179579520011, D2) | F5(패키지화) | 열림 |
 | UTODO-0062 | Fold5 의 옛 `xkxk.frameworks.ui` 패키지를 제거할지 사용자에게 묻는다. B11-3 은 새 `xkxk.frameworks.ui.testbed` 를 나란히 설치만 하고 옛 패키지는 두었다. 제거하면 그 앱의 기기 데이터가 지워지는 파괴적 작업이다(D9) | 2026-11-28 B11 계획(conv_179579520011, D9) · a3 §3.2 | B11 마무리 사후 질문 | 열림 |
 | UTODO-0063 | hosting 라이브러리 3개(`xkxk.frameworks.ui.hosting.desktop`·`.browser`·`.android`)를 공개 API 분석기(PublicAPI)와 공개 API 생성 명세(`docs/api/`, `tools/gen_api_docs.py`)에 편입한다. B11 은 공개 형식을 진입점 7개로 제한하는 데까지만 했다 | 2026-11-28 B11 계획(conv_179579520011) · UADR-0018 | B16 | 열림 |
+| UTODO-0064 | 데스크톱 R2R 기동 앞단 +6.70% 최적화. R2R 참고 측정에서 현재판이 기준판 25c31b6 보다 중앙 1116.4 → 1191.2ms(+6.70%) 느리고, 차이는 pre(프로세스 시작 → host_main, 123.7 → 151.0ms)·A(host_main → 수명주기 시작, 74.9 → 116.8ms)에서 나온다(B 이후 같은 수준, Work 에서도 A 만 +59ms). A 는 레지스트리 생성과 셸 기본 등록(명령 23·메뉴 61행)이 시험대 모듈 첫 접근 때 도는 비용, pre 는 hosting.desktop 어셈블리 로드·`AppDataFolder.UseSegments` 로 추정한다. 후보 ① 셸 기본 등록 고속 경로 — 검증된 고정 표를 내부 일괄 경로로 넣고 표의 규칙 통과는 계약 시험으로 강제(모듈·소비자 등록의 규칙 검사·Build 시점 오류 정책은 유지, `UiCommandRegistry.cs` 298줄이라 분할 필요) ② R2R 복합(PublishReadyToRunComposite)·제네릭 인스턴스 사전 생성 — JIT 몫 확인 뒤 검토 ③ 먼저 진단판 전용 세분 마크로 몫을 가른다: Program Main 진입 `main_entry_ms`·어셈블리 수·`System.Runtime.JitInfo` 계수, DesktopHost `host_prep_done_ms`·`host_ui_built_ms`, UiAppContext 저장소 4개 생성 시간 `store_*_dur`, XkxkUiBuilder `ui_build_dur`·`ui_modules_configure_dur`. 공개 API 100% 호환(UADR-0009) 조건 | 2026-11-29 B12 odone(conv_179586928538) · `logs/b12/perf_desktop_r2r_ref.json`·`logs/b12/AC-308.json` · a3 §6.1 | 다음 성능 batch(B20 예산 판정 전) | 열림 |
 
 상태 값은 `열림`·`진행`·`완료(YYYY-MM-DD)`·`취소(사유)`·`결정됨(YYYY-MM-DD, 사유)` 중 하나다. `결정됨` 은 사용자가 지금은 하지 않기로 정한 항목이며 다시 검토할 조건을 재검토 시점 칸에 남긴다.
 완료·취소 행은 지우지 않고 상태만 바꾼다. 행이 많아지면 `03_향후과제_TODO_부록/` 으로 옮기고 이 표에는 열린 항목만 남긴다.

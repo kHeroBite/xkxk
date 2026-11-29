@@ -24,6 +24,7 @@ hi_req HOSTING_DLL_NAME desktop.hosting_dll # 호스트 인자 해석(HostArgs �
 DATA_SEGS_RAW="$(python3 -B "$TOOLS/host_identity.py" get data.segments 2>/dev/null)" && [ -n "$DATA_SEGS_RAW" ] || { echo "host_identity 조회 실패: data.segments" >&2; exit 2; }
 DATA_REL="${DATA_SEGS_RAW//$'\n'//}"
 DATA_WINPAT="${DATA_REL//\//\\\\}"
+PARENT_REL="${DATA_REL%/*}"; PARENT_WINPAT="${PARENT_REL//\//\\\\}" # 옛 상위 폴더(testbed 이전 데이터 폴더)도 거부 대상
 CONF="Release"
 KILL=check
 while [ $# -gt 0 ]; do
@@ -67,12 +68,19 @@ USER_PD="$(wslpath "$(cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')
 # + 사용자 폴더 전체의 파일·폴더 이름 목록(logs\ 하위 포함, lead 10:4x — 새 파일·폴더가 생기면 불일치). remote-control.json 은 목록에서도 제외
 #   일자 로그 logs/pd-YYYYMMDD.log(숫자 정확히 8자리)도 목록에서 제외(사용자 결정 Q2, 2026-11-24 — 앱이 매일 새로 만드는 파일이라 거짓 불일치). settings.json·layout.json md5 대조는 유지
 uf_md5() { [ -d "$USER_PD" ] && (cd "$USER_PD" && find . -maxdepth 2 -type f \( -name layout.json -o -name settings.json -o -path './layouts/*' \) | sort | xargs -r md5sum; find . -mindepth 1 ! -name remote-control.json ! -path './logs/pd-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].log' -printf 'entry %P\n' | sort) ; }
-if [ -z "$DRY" ] && [ -f "$UF_DIR/pending" ] && [ "$(proc_count)" -eq 0 ]; then
+# 점검 모드 전용 대조 기준 폴더 주입(자기시험 ③ — 임시 폴더만 쓰고 사용자 폴더·실행 중 검사를 건너뜀). 주입 없으면 기본 동작 그대로
+UF_INJ=""; [ -n "$DRY" ] && [ -n "${PD_DRYRUN_UFDIR+x}" ] && { UF_INJ=1; UF_DIR="$PD_DRYRUN_UFDIR"; USER_PD="$PD_DRYRUN_UFDIR/user_pd"; }
+if { [ -z "$DRY" ] || [ -n "$UF_INJ" ]; } && [ -f "$UF_DIR/pending" ] && { [ -n "$UF_INJ" ] || [ "$(proc_count)" -eq 0 ]; }; then
   PREV_TS="$(cat "$UF_DIR/pending")"
   BASE="$UF_DIR/$PREV_TS.md5"
   # 이름 목록(entry) 도입 전 기준 파일이면 md5 줄만 대조한다(형식 호환)
   # 기준 쪽에서도 일자 로그 entry 줄을 뺀다(이 제외 도입 전에 만든 기준 파일과 형식 호환)
-  if diff -q <( if grep -q '^entry ' "$BASE"; then uf_md5; else uf_md5 | grep -v '^entry '; fi ) <(grep -vE '^entry logs/pd-[0-9]{8}\.log$' "$BASE") >/dev/null; then
+  BASE_UP="$(sed -n '1s/^# user_pd //p' "$BASE")"
+  if [ "$BASE_UP" != "$USER_PD" ]; then # 정체성 전환 등으로 기준이 다른 폴더 것이면 낡은 기준을 보관하고 재기준(상시 rc=9 해소)
+    mv -f "$BASE" "$BASE.stale"; rm -f "$UF_DIR/pending"
+    echo "사용자 파일 대조 기준($PREV_TS)이 다른 폴더(${BASE_UP:-표시 없음}) 것 — .stale 보관 후 재기준(현재 $USER_PD)"
+    echo "$(date '+%Y-%m-%d %H:%M:%S') stale 재기준 base=$PREV_TS old_user_pd=${BASE_UP:-없음} new_user_pd=$USER_PD" >> "$UF_DIR/skipped_compare.log" 2>/dev/null
+  elif diff -q <( if grep -q '^entry ' "$BASE"; then uf_md5; else uf_md5 | grep -v '^entry '; fi ) <(grep -vE '^(# user_pd |entry logs/pd-[0-9]{8}\.log$)' "$BASE") >/dev/null; then
     echo "사용자 파일 대조 OK(직전 제품판 $PREV_TS)"; rm -f "$UF_DIR/pending"
   else
     echo "사용자 파일 변경 감지 — 직전 제품판 기동($PREV_TS) 전후 md5 불일치. 백업: $UF_DIR/$PREV_TS/ — 확인·복구 후 $UF_DIR/pending 삭제."
@@ -160,7 +168,9 @@ case "$CONF" in *product*) IS_PRODUCT=1 ;; esac
 # 진단판도 --data-dir 를 지원하는 판(i1023b~)이면 똑같이 임시 데이터 폴더를 붙인다(lead 10:4x — 새 로그 기능이 사용자 폴더 logs\ 를 만들었다).
 # 지원하지 않는 옛 진단판은 로그 기능도 없어 그대로 기동한다. 옛 제품판은 거부(rc=8).
 HAS_DD="$(has_u16 "$DLL" "--data-dir")"
-[ "$IS_PRODUCT" -eq 1 ] && [ "$HAS_DD" != "1" ] && { echo "제품판($CONF)이 데이터 폴더 재지정(--data-dir)을 지원하지 않음 — 사용자 파일 보호로 기동 거부."; echo "RESULT=PRODUCT_NO_DATADIR"; exit 8; }
+[ -n "$DRY" ] && [ -n "${PD_DRYRUN_HASDD+x}" ] && HAS_DD="$PD_DRYRUN_HASDD" # 점검 모드 전용 판별 결과 주입(자기시험 — 빈 값=판별 실패)
+# 판별 실패 포함 HAS_DD≠1 이면 진단판도 기동하지 않는다(fail-closed — 사용자 데이터 폴더 보호)
+[ "$HAS_DD" != "1" ] && { echo "$CONF 판이 데이터 폴더 재지정(--data-dir) 지원을 확인하지 못함(HAS_DD='$HAS_DD') — 사용자 파일 보호로 기동 거부."; echo "RESULT=NO_DATADIR"; exit 8; }
 if [ "$HAS_DD" = "1" ]; then
   DD=""; PREV=""
   for a in "${ARGS[@]}"; do [ "$PREV" = "--data-dir" ] && DD="$a"; PREV="$a"; done
@@ -169,17 +179,17 @@ if [ "$HAS_DD" = "1" ]; then
     [ -n "$DRY" ] && rmdir "$DDW" 2>/dev/null # 점검 모드는 빈 폴더를 남기지 않는다
   fi
   case "$(printf '%s' "$DD" | tr 'A-Z' 'a-z' | tr '/' '\\')" in
-    *appdata\\local\\$DATA_WINPAT|*appdata\\local\\$DATA_WINPAT\\) echo "--data-dir 가 사용자 폴더($DD) — 기동 거부."; echo "RESULT=PRODUCT_USER_DATADIR"; exit 8 ;;
+    *appdata\\local\\$DATA_WINPAT|*appdata\\local\\$DATA_WINPAT\\|*appdata\\local\\$PARENT_WINPAT|*appdata\\local\\$PARENT_WINPAT\\) echo "--data-dir 가 사용자 폴더($DD) — 기동 거부."; echo "RESULT=PRODUCT_USER_DATADIR"; exit 8 ;;
   esac
   echo "임시 데이터 폴더: $DD"
   if [ -z "$DRY" ]; then # 기동 전 사용자 파일 백업·md5(다음 기동 때 자동 대조)
-    mkdir -p "$UF_DIR/$TS"; uf_md5 > "$UF_DIR/$TS.md5"; cp -p "$USER_PD"/layout.json "$USER_PD"/settings.json "$UF_DIR/$TS/" 2>/dev/null; [ -d "$USER_PD/layouts" ] && cp -rp "$USER_PD/layouts" "$UF_DIR/$TS/" 2>/dev/null
+    mkdir -p "$UF_DIR/$TS"; { echo "# user_pd $USER_PD"; uf_md5; } > "$UF_DIR/$TS.md5"; cp -p "$USER_PD"/layout.json "$USER_PD"/settings.json "$UF_DIR/$TS/" 2>/dev/null; [ -d "$USER_PD/layouts" ] && cp -rp "$USER_PD/layouts" "$UF_DIR/$TS/" 2>/dev/null
     # --multi-instance 는 사용자 Pd 와 함께 도는 기동이라 대조 기준(pending)을 덮지 않는다 — 실행 중 저장과 시험 변경을 구분할 수 없고 앞선 기준을 잃는다(team-lead 16:2x)
     #      단 pending 이 아직 없으면 --multi-instance 기동도 기준을 기록한다(없을 때만 — 있으면 덮지 않는다). 기준이 비어 대조 자체가 안 되는 빈틈을 막는다.
     PEND_STATE="유지"
     if [ "$HAS_MULTI" -eq 0 ]; then echo "$TS" > "$UF_DIR/pending"; PEND_STATE="갱신"
     elif [ ! -f "$UF_DIR/pending" ]; then echo "$TS" > "$UF_DIR/pending"; PEND_STATE="신규(없어서 기록)"; fi
-    echo "사용자 파일 백업: $UF_DIR/$TS/ ($(wc -l < "$UF_DIR/$TS.md5")개) pending=$PEND_STATE"
+    echo "사용자 파일 백업: $UF_DIR/$TS/ ($(($(wc -l < "$UF_DIR/$TS.md5")-1))개) pending=$PEND_STATE"
     # 자기 PID 외 Pd 가 떠 있는데 --data-dir 격리 없이 기동하면 사용자 폴더를 같이 쓰므로 경고한다(경고만, 동작 불변). 이 분기는 --data-dir 지원판만 들어온다.
     [ "$HAS_MULTI" -eq 1 ] && [ "$(proc_count)" -gt 0 ] && echo "경고: 다른 $IMAGE 가 실행 중인 상태의 --multi-instance 기동 — 사용자 폴더 변경은 이후 대조(pending=$(cat "$UF_DIR/pending" 2>/dev/null))에서 검출된다."
   fi

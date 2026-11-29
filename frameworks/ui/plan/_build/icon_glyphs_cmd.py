@@ -132,7 +132,7 @@ def cmdkeys_text(cmd):
     """CmdIconKeys.Generated.cs 본문. 상수 값은 리소스 키 문자열 그대로라 x:Static 으로 쓸 수 있다."""
     return "\n".join([
         "// 명령 아이콘 키 상수(상단 메뉴 실행 항목과 그 메뉴로 연 창이 같이 쓴다) — plan/_build/menu_icons.py 생성물(손으로 고치지 말고 menu_icon_data.py CMD 를 고친 뒤 다시 만든다)",
-        "using System.Collections.Generic;", "", "namespace xkxk.frameworks.ui.data.Navigation;", "",
+        "#nullable enable", "using System.Collections.Generic;", "", "namespace xkxk.frameworks.ui.data.Navigation;", "",
         "/// <summary>명령 아이콘 리소스 키 = xkxk.frameworks.ui.views/Themes/MenuIcons.axaml 의 StreamGeometry 키 PdCmdIcon&lt;이름&gt;. UI 비의존 문자열만 둔다(22 설계 §2.1).</summary>",
         "public static class CmdIconKeys", "{",
         f'    public const string KeyPrefix = "{KEY_PREFIX}";', f"    public const int Count = {len(cmd)};", "",

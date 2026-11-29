@@ -92,7 +92,7 @@ def cs_text():
     shell = ", ".join(f'"{n}"' for n in D.SHELL)
     return "\n".join([
         "// 화면 ID → 메뉴 ID·아이콘 키 대응표 — plan/_build/menu_icons.py 생성물(손으로 고치지 말고 menu_data.py·menu_icon_data.py 를 고친 뒤 다시 만든다)",
-        "using System;", "using System.Collections.Generic;", "", "namespace xkxk.frameworks.ui.data.Navigation;", "",
+        "#nullable enable", "using System;", "using System.Collections.Generic;", "", "namespace xkxk.frameworks.ui.data.Navigation;", "",
         "/// <summary>메뉴 아이콘 카탈로그의 생성 부분. 아이콘 키는 xkxk.frameworks.ui.views/Themes/MenuIcons.axaml 의 StreamGeometry 키다(UI 비의존 문자열만 둔다).</summary>",
         "public static partial class MenuIconCatalog", "{",
         '    public const string MenuIconKeyPrefix = "PdMenuIcon";', '    public const string ShellIconKeyPrefix = "PdShellIcon";',

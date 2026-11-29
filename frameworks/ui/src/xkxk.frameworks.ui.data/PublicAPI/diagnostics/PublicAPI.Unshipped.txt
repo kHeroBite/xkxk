@@ -1,0 +1,16 @@
+#nullable enable
+const xkxk.frameworks.ui.data.Layout.ProfileStores.ArgName = "--profile-dir" -> string!
+static xkxk.frameworks.ui.data.Layout.ProfileStores.Directory.get -> string?
+static xkxk.frameworks.ui.data.Layout.ProfileStores.Layout.get -> xkxk.frameworks.ui.data.Layout.ILayoutStore?
+static xkxk.frameworks.ui.data.Layout.ProfileStores.Library.get -> xkxk.frameworks.ui.data.Layout.IKeyValueStore?
+static xkxk.frameworks.ui.data.Layout.ProfileStores.Settings.get -> xkxk.frameworks.ui.data.Layout.ILayoutStore?
+static xkxk.frameworks.ui.data.Layout.ProfileStores.Take(System.Collections.Generic.IReadOnlyList<string!>! args) -> System.Collections.Generic.IReadOnlyList<string!>!
+static xkxk.frameworks.ui.data.Samples.GridSeedLegacy.Hash(int rowCount) -> string!
+static xkxk.frameworks.ui.data.Samples.SampleLoadDelay.BlockMs.get -> int
+static xkxk.frameworks.ui.data.Samples.SampleLoadDelay.BlockMs.set -> void
+static xkxk.frameworks.ui.data.Samples.SampleLoadDelay.DelayMs.get -> int
+static xkxk.frameworks.ui.data.Samples.SampleLoadDelay.DelayMs.set -> void
+static xkxk.frameworks.ui.data.Samples.SampleLoadDelay.WaitAsync() -> System.Threading.Tasks.Task!
+xkxk.frameworks.ui.data.Layout.ProfileStores
+xkxk.frameworks.ui.data.Samples.GridSeedLegacy
+xkxk.frameworks.ui.data.Samples.SampleLoadDelay

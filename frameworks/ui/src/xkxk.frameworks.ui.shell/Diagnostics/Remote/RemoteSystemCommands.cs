@@ -125,6 +125,7 @@ internal static class RemoteSystemCommands
     /// </summary>
     private static JsonNode? MenuList(JsonObject a)
     {
+        RemoteCommands.MenuMaterialize?.Invoke(); // D-17: 메뉴 자식 상태를 읽기 전에 맞춘다(첫 프레임 뒤 갱신보다 먼저 와도 기본값이 나가지 않게)
         var id = a.ReqStr("id");
         var maxDepth = a.Int("depth") ?? 0;
         var root = VisualTreeInspector.TopLevels()

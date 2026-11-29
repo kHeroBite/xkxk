@@ -1,0 +1,2 @@
+#nullable enable
+static xkxk.frameworks.ui.hosting.android.XkxkMainActivity.IsSecure(Android.App.Activity! a) -> bool

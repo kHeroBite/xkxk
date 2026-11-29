@@ -1,4 +1,5 @@
 // 화면 ID → 메뉴 ID·아이콘 키 대응표 — plan/_build/menu_icons.py 생성물(손으로 고치지 말고 menu_data.py·menu_icon_data.py 를 고친 뒤 다시 만든다)
+#nullable enable
 using System;
 using System.Collections.Generic;
 
