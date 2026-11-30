@@ -42,7 +42,7 @@ internal static partial class RemotePlacementCommands
         {
             foreach (var g in MdiTabGroup.Groups(mdi))
             {
-                list.Add(new JsonObject
+                list.Add((JsonNode)new JsonObject
                 {
                     ["id"] = g.Id,
                     ["mdi"] = mdi.Id,
@@ -179,7 +179,7 @@ internal static partial class RemotePlacementCommands
         {
             foreach (var t in MdiTabJoinDrag.CollectTargets(w).Where(t => seen.Add(t.Id)))
             {
-                mdi.Add(new JsonObject
+                mdi.Add((JsonNode)new JsonObject
                 {
                     ["id"] = t.Id,
                     ["kind"] = t.Kind == TabJoinKind.Icon ? "icon" : "strip",
@@ -197,14 +197,14 @@ internal static partial class RemotePlacementCommands
             foreach (var (k, element, local) in s.TargetElements())
             {
                 var p = s.Frame is { } frame ? element.TranslatePoint(local.TopLeft, frame) : null;
-                targets.Add(new JsonObject
+                targets.Add((JsonNode)new JsonObject
                 {
                     ["kind"] = k == TabJoinKind.Icon ? "icon" : "strip",
                     ["rect"] = p is { } q ? RectJson(new Rect(q, local.Size)) : null,
                 });
             }
 
-            sdi.Add(new JsonObject
+            sdi.Add((JsonNode)new JsonObject
             {
                 ["key"] = s.Key,
                 ["docs"] = new JsonArray((s.Root is { } r ? Leaves(r).OfType<PocDocument>() : Enumerable.Empty<PocDocument>()).Select(d => (JsonNode?)d.Id).ToArray()),

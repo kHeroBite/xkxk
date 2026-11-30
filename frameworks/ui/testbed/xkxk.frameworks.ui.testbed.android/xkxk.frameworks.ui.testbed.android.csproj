@@ -32,6 +32,24 @@
     <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
   </PropertyGroup>
 
+  <!-- B16 D5: Android SDK 는 트리밍 분석 경고를 기본으로 숨길 수 있어 Release 에서 명시로 켠다(경고 0 을 정직하게 측정, 억제로 0 을 만들지 않는다) -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
+  </PropertyGroup>
+
+  <!-- B16 D8: Android SDK 기본 TrimMode 는 partial 이다(Microsoft.Android.Sdk.DefaultProperties.targets 37.2.31 113줄). partial 에서는 IsTrimmable 표식이 없는 어셈블리를 통째로 남기고
+       그 안의 모든 코드를 분석하므로, 표식이 없는 서드파티 4개(Avalonia.DesignerSupport·Dock.Avalonia·Dock.MarkupExtension·Avalonia.Controls.DataGrid)가 쓰지 않는 코드까지 IL2104 로 냈다.
+       웹(TrimMode=full)은 같은 판의 네 어셈블리를 이미 트리밍해 동작 중이므로, Android 도 이 네 개만 트리밍 대상(TrimmableAssembly, ILLink.targets 11.0.0 PrepareForILLink)으로 두어 앱에 남는 코드만 분석하게 한다.
+       경고를 숨기는 억제가 아니다. 쓰는 경로에서 나는 경고는 그대로 남는다 -->
+  <ItemGroup Condition="'$(Configuration)' == 'Release'">
+    <TrimmableAssembly Include="Avalonia.DesignerSupport" />
+    <TrimmableAssembly Include="Dock.Avalonia" />
+    <TrimmableAssembly Include="Dock.MarkupExtension" />
+    <TrimmableAssembly Include="Avalonia.Controls.DataGrid" />
+    <!-- 남는 DataGrid 내부 경고(웹 진단 로그 기준 10줄·메서드 7개, 등록부 7건)는 웹과 같은 억제 파일을 쓴다(SDK 내부 항목 _ILLinkSuppressions, 등록부 aot-3p-datagrid, a15 §5 한계) -->
+    <_ILLinkSuppressions Include="$(MSBuildThisFileDirectory)..\xkxk.frameworks.ui.testbed.browser\ILLink.Suppressions.DataGrid.xml" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.1.4" />
   </ItemGroup>

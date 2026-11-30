@@ -141,7 +141,7 @@ internal static partial class RemoteBusyCommands
         var scopes = new JsonArray();
         foreach (var s in service.Snapshot())
         {
-            scopes.Add(new JsonObject
+            scopes.Add((JsonNode)new JsonObject
             {
                 ["scope"] = s.Scope,
                 ["count"] = s.Count,
@@ -261,7 +261,7 @@ internal static partial class RemoteBusyCommands
                     }
                 }
 
-                bars.Add(new JsonObject { ["bar"] = bar, ["painted"] = painted, ["startX"] = first, ["endX"] = last, ["progress"] = GanttSpinner.BarProgress(bar, t) });
+                bars.Add((JsonNode)new JsonObject { ["bar"] = bar, ["painted"] = painted, ["startX"] = first, ["endX"] = last, ["progress"] = GanttSpinner.BarProgress(bar, t) });
             }
 
             return new JsonObject { ["t"] = t, ["size"] = size, ["bars"] = bars };

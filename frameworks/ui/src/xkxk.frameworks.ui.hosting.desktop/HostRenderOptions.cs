@@ -1,5 +1,6 @@
 // 데스크톱 호스트 렌더링 옵션(GPU 가속모드·--render·--composition) 적용과 실제 활성 렌더 경로 진단 로그
 using xkxk.frameworks.ui.data.Rendering;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Avalonia;
@@ -67,8 +68,8 @@ internal static class HostRenderOptions
     /// <summary>주 창이 열린 뒤 호출 — 활성 그래픽·렌더 루프 형식을 로그와 perf JSON(text)에 남긴다.</summary>
     public static void LogActive(Window main, Action<string> log)
     {
-        var graphics = TypeName(Locate("Avalonia.Platform.IPlatformGraphics, Avalonia.Base"));
-        var loop = Locate("Avalonia.Rendering.IRenderLoop, Avalonia.Base");
+        var graphics = TypeName(Locate(Type.GetType("Avalonia.Platform.IPlatformGraphics, Avalonia.Base")));
+        var loop = Locate(Type.GetType("Avalonia.Rendering.IRenderLoop, Avalonia.Base"));
         var timer = loop is null ? null : FieldsOfInterest(loop);
         log($"render graphics={graphics} loop={TypeName(loop)} timer={timer ?? "?"} scaling={main.DesktopScaling}");
         PerfProbe.Current.SetText("render_graphics", graphics);
@@ -117,15 +118,16 @@ internal static class HostRenderOptions
     };
 
     // AvaloniaLocator 는 공개 안정 API 가 아니므로 리플렉션으로만 조회한다(실패 시 null).
-    private static object? Locate(string serviceType)
+    // 형식 이름은 호출부의 Type.GetType(상수 문자열)로 받아 트리머가 대상을 알 수 있게 한다(B16 IL2057).
+    // GetService 는 실행 형식 대신 상수 이름으로 얻은 AvaloniaLocator 형식에서 찾는다(B16 IL2075, Current 의 실제 형식도 AvaloniaLocator).
+    private static object? Locate(Type? type)
     {
         try
         {
             var locator = Type.GetType("Avalonia.AvaloniaLocator, Avalonia.Base");
             var current = locator?.GetProperty("Current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
-            var type = Type.GetType(serviceType);
-            var get = current?.GetType().GetMethod("GetService", [typeof(Type)]);
-            return type is null || get is null ? null : get.Invoke(current, [type]);
+            var get = locator?.GetMethod("GetService", [typeof(Type)]);
+            return type is null || current is null || get is null ? null : get.Invoke(current, [type]);
         }
         catch (Exception)
         {
@@ -134,6 +136,8 @@ internal static class HostRenderOptions
     }
 
     // 렌더 루프 내부의 타이머 필드 형식(예: WinUiCompositorConnection) — 컴포지션 모드 판별용
+    // 실행 중 렌더 루프의 실제 형식을 들여다보는 진단이라 정적 주석으로 대상을 고정할 수 없다. 필드가 잘려도 null → "?" 로 남을 뿐 동작은 그대로다(aot_suppressions.json S-HOST-1, a15).
+    [UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "진단 로그 전용: 렌더 루프 실제 형식의 필드를 읽고, 트리밍으로 필드가 없으면 '?' 로 기록할 뿐 동작에 영향이 없다.")] // i18n-ok 트리밍 억제 근거(개발자용)
     private static string? FieldsOfInterest(object loop)
     {
         var names = loop.GetType()

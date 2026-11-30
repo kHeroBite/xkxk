@@ -1,0 +1,2 @@
+#nullable enable
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteControlServer.RemoteControlServer() -> void

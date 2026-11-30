@@ -2,7 +2,7 @@
 # 별별UI 소비자 문서
 
 - 상태: 사전판(0.x 이전). 공개 API 는 전부 미출시(Unshipped) 표면이라 다음 판에서 바뀔 수 있다.
-- 최종 갱신일: 2026-11-29
+- 최종 갱신일: 2026-11-30
 - 대상: 별별UI(XKXK 제품군 공용 UI 프레임워크, Avalonia 기반)를 자기 솔루션에 넣어 쓰는 개발자와 그 솔루션에서 일하는 AI 에이전트.
 
 이 폴더는 별별UI 를 **쓰는 쪽**을 위한 문서다. 별별UI 자체를 고치는 사람의 설계 문서는 영역의 `plan/` 에 있으며, 쓰는 쪽은 그 문서를 읽지 않아도 된다.
@@ -28,17 +28,19 @@
 
 ## 공개 범위
 
-- 공개 계약은 네임스페이스 `xkxk.frameworks.ui.shell.Framework` 의 형식 중 공개 API 목록 파일(`PublicAPI.Unshipped.txt`·`PublicAPI.Shipped.txt`)에 실린 것뿐이다. 명세 [api/README.md](api/README.md) 에 나오는 형식이 그 전부다.
-- 같은 어셈블리의 다른 public 형식(예 셸 내부 뷰모델·도킹·테마 형식)은 공개 계약이 아니다. 컴파일은 되더라도 예고 없이 바뀌거나 사라질 수 있으므로 쓰지 않는다.
-- 공개 계약 형식의 속성이 공개 계약이 아닌 형식을 돌려주는 경우가 있다(예 `IUiAppContext.Settings`·`IUiAppContext.Themes`). 그 반환 형식의 멤버도 계약이 아니다.
+- 권장 진입점은 네임스페이스 `xkxk.frameworks.ui.shell.Framework` 의 확장점이다. 빌더의 `ConfigureTheme`·`ConfigureFonts`·`ConfigureShell`·`ConfigureStorage`, 모듈과 아이콘·명령·메뉴·창·문구·설정·독 레지스트리가 여기에 든다. 새 기능도 이 확장점으로 연다.
+- 라이브러리의 public 형식은 전부 공개 API 목록 파일(`PublicAPI.Unshipped.txt`·`PublicAPI.Shipped.txt`)로 고정돼 있고, 명세 [api/README.md](api/README.md) 에 실린다. 목록 밖 공개 표면 변경은 빌드 오류가 되므로(RS0016·RS0017) 호환이 보장된다.
+- 셸 뷰모델·도킹·테마 등 확장점 밖 public 형식은 고급·내부 구현용이다. 호환은 보장되지만 직접 의존은 권하지 않는다. 확장점 형식이 이런 형식을 돌려주는 경우(예 `IUiAppContext.Settings`·`IUiAppContext.Themes`)도 같다.
+- 진단판 전용 형식(`PublicAPI/diagnostics/` 목록, `PD_DIAGNOSTICS` 빌드에만 있음)은 제품판에 없으므로 의존하지 않는다. 명세(api/)에도 싣지 않는다.
 
 ## 현재 상태
 
 - 판: 사전판(0.x 이전). 출시(Shipped) 표면은 아직 없다. 미출시 표면은 바뀔 수 있지만, 별별UI 는 공개 API 를 바꿀 때 **추가만** 하는 원칙(아래 호환 규칙)을 지금부터 지킨다.
-- 공개 표면은 지금 셸 층(`xkxk.frameworks.ui.shell`) 한 곳이다. 다른 층(`xkxk.frameworks.ui`·`xkxk.frameworks.ui.data`·`xkxk.frameworks.ui.views`)은 아직 공개 계약 대상이 아니다.
-- 예외는 화면 층의 강타입 창 등록 클래스 `UiWindowViewRegistration` 하나다. 공개 API 목록 추적 밖이라 명세(api/)에 없고, 서명의 정본은 [04_확장_창.md](04_확장_창.md) 3절이다. 생성 명세에 싣는 일은 뒤 판에서 한다.
-- 호스팅 라이브러리(`xkxk.frameworks.ui.hosting.desktop`·`.browser`·`.android`)의 공개 형식 7개(`DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`XkxkAndroidApplication<TApp>`·`XkxkMainActivity`·`AndroidHostOptions`)도 공개 API 목록 추적 밖이라 명세(api/)에 없다. 사용법과 서명은 [01_시작하기.md](01_시작하기.md) 6.1절과 소스가 정본이며 명세 편입은 뒤 판(B16 확대)에서 한다.
+- 공개 표면은 공개 API 목록 파일(`PublicAPI.Unshipped.txt`)이 있는 프로젝트 전부다. 순수 UI(`xkxk.frameworks.ui`)·데이터(`xkxk.frameworks.ui.data`)·글꼴(`xkxk.frameworks.ui.fonts`)·셸(`xkxk.frameworks.ui.shell`)·화면 조립(`xkxk.frameworks.ui.views`)·호스팅(`xkxk.frameworks.ui.hosting.desktop`·`.browser`·`.android`)이 여기에 든다(B16 확대). 명세(api/)는 이 목록에서 만든다.
+- 화면 층의 강타입 창 등록 클래스 `UiWindowViewRegistration` 은 명세 [api/README.md](api/README.md) 의 창 장에 실려 있다. 사용 예는 [04_확장_창.md](04_확장_창.md) 3절에 있다.
+- 호스팅 라이브러리의 공개 진입점 7형식(`DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`XkxkAndroidApplication<TApp>`·`XkxkMainActivity`·`AndroidHostOptions`)도 명세의 호스팅 장에 실려 있다. 사용법은 [01_시작하기.md](01_시작하기.md) 6.1절에 있다.
 - 데모 창·데모 열기 명령은 셸이 아니라 저장소의 시험대 모듈이 등록한다. 소비 앱에는 없다([04_확장_창.md](04_확장_창.md) 변경 알림).
+- AOT 호환: 프레임워크·호스팅 프로젝트는 `IsAotCompatible` 을 켜며, 트리밍·AOT 경고는 0 이다(B16 실측 — 웹·Android 진단판·제품판 Release 4판 warning IL 0). 공개 API 고정: PublicAPI 분석기 경고(RS0016·RS0017 등)를 오류로 올려 목록 파일에 없는 공개 표면 변경은 빌드가 실패한다(B16).
 - 대상 런타임은 .NET 11(`net11.0`), UI 는 Avalonia 12.1.4·Dock.Avalonia 12.1 이다. 호스트는 데스크톱·브라우저(WebAssembly)·Android 세 가지가 있다.
 
 ## 얻는 방법

@@ -8,10 +8,30 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>xkxk.frameworks.ui</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- 트리밍·AOT·단일 파일 분석기를 켠다(B16 D1, a15). 공통 패키지 메타는 src/Directory.Build.props -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>xkxk.frameworks.ui</PackageId>
+    <Description>별별UI 순수 UI 층 — Avalonia 만 참조하는 재사용 컨트롤·스타일·애니메이션·문자열 훅 라이브러리입니다.</Description>
+    <!-- 공개 API 고정(UADR-0009, B16 D9): 선언을 PublicAPI.Unshipped.txt 에 생성한 뒤 오류로 올린다(batch 2) -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0026;RS0036;RS0037</WarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.4" />
+  </ItemGroup>
+
+  <!-- 공개 API 분석기(UADR-0009, B16 D9). batch 1 은 경고 수준으로 미선언 수(RS0016)를 쟀고, batch 2 에서 선언 생성 뒤
+       RS0016·RS0017·RS0026·RS0036·RS0037 을 오류로 올렸다(위 WarningsAsErrors). 데이터 층 참조 전파 방지를 위해 PrivateAssets=all -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <!-- 진단 빌드 전용 공개 멤버(#if PD_DIAGNOSTICS — PanelCornerProximity.HoldExitForTest)의 선언은 하위 폴더 txt 에 두고 진단판에서만 넣는다(B12 D-8, 데이터 층과 같은 방식).
+       제품판(PdDiagnostics=false)에는 이 멤버가 없으므로 넣으면 RS0017 이 난다 -->
+  <ItemGroup Condition="'$(PdDiagnostics)' == 'true'">
+    <AdditionalFiles Include="PublicAPI\diagnostics\PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
 </Project>

@@ -147,6 +147,11 @@
       "id": "UADR-0021",
       "topic": "시험대 시나리오 JSON(xkxk.testbed.scenario/1, 소스 생성 ScenarioJsonContext)·진단 원격 명령 scenario.list·apply·dump·reset·--testbed-panel 인자로 켜는 설정 패널 testbed.panel·scenario_judge.py 3호스트 판정, 프레임워크 무변경·기본값 불변",
       "status": "채택"
+    },
+    {
+      "id": "UADR-0022",
+      "topic": "라이브러리 8개 패키지 메타(src/Directory.Build.props·PackageId·Description·PackageVersion)·IsAotCompatible·웹·Android Release 트리밍/AOT 경고 코드로 0(억제는 aot_suppressions.json 등록만)·PublicAPI 분석기 ui·views·fonts·셸 전체 확대·DI 는 자체 등록부 유지 방향 재검토",
+      "status": "채택"
     }
   ],
   "documents": {
@@ -205,7 +210,8 @@
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a11_강타입_창등록.md",
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a12_테마글꼴기능_확장점.md",
       "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a13_문구설정독저장소_확장점.md",
-      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a14_시험대_설정패널_시나리오.md"
+      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a14_시험대_설정패널_시나리오.md",
+      "05_아키텍처/02_별별UI_프레임워크화_계획_부록/a15_패키지메타_AOT_공개API고정.md"
     ],
     "screens": [
       "09_화면설계/01_화면설계_공통원칙.md",
@@ -270,5 +276,5 @@
     "tools_root": "tools"
   },
   "archived": [],
-  "note": "2026-11-24 Pd 에서 옮긴 UI 문서를 Pd 번호 체계 그대로 등재했다. 추가 키는 analysis·tech_stack·architecture·screens·decisions_appendix·pending_appendix·requirements_raw_appendix·migration_record 다. 결정 기록 정본은 decisions 이고 UADR-0001 이 있다. 2026-11-25 architecture_appendix 키(프레임워크화 계획 부록)를 추가했다. requirements·decisions 배열은 이 날부터 새로 생긴 항목만 짧게 색인한다(그 전 항목은 본문 문서가 정본). 2026-11-26 architecture_appendix 에 a3(시험대 검증계획)·a4(단계별 배치계획)를 더하고 REQ-121·UADR-0007·UADR-0008 을 색인했다. 2026-11-26 REQ-122·UADR-0009(공개 API 호환 8원칙)를 색인했다. 2026-11-26 B03 로 architecture_appendix 에 a5(호스트 기동단계)를 더하고 UADR-0010(호스트 값 빌더 옵션 연결)을 색인했다. 2026-11-26 B04 로 architecture_appendix 에 a6(앱 컨텍스트 이전 대응)을 더하고 UADR-0011(앱 컨텍스트 이전·IUiLocalizer 최소 표면)을 색인했다. 2026-11-26 B05 로 architecture_appendix 에 a7(컨텍스트 서비스 이전 대응)을 더하고 UADR-0012(설정·테마·투어·모니터 컨텍스트 이전·정적 조회 함수 예외·성능 기준선 B12 이관)를 색인했다. 2026-11-26 B06 으로 architecture_appendix 에 a8(아이콘·명령 레지스트리)을 더하고 UADR-0013(아이콘·명령 레지스트리 공개·예약 접두어 xkxk.·등록 정책 P1~P4)을 색인했다. 2026-11-26 B07 로 architecture_appendix 에 a9(메뉴 레지스트리)를 더하고 UADR-0014(메뉴 레지스트리 공개·셸 4메뉴 이관·모바일 메뉴 단일 출처)를 색인했다. 2026-11-26 B07b 로 consumer_docs·api_reference 키(plan 밖 영역 docs/, 경로는 plan 기준 ../)를 더하고 REQ-123·UADR-0015(소비자 문서·API 명세 생성·불일치 검사)를 색인했다. 2026-11-27 B09 로 architecture_appendix 에 a10(창 레지스트리)을 더하고 UADR-0016(창 레지스트리 공개·문서 종류 문자열 ID·저장 형식 6)을 색인했다. 2026-11-27 B10 로 architecture_appendix 에 a11(강타입 창 등록)을 더하고 UADR-0017(시험대 모듈·강타입 창 등록)을 색인했다. 2026-11-28 B11 로 UADR-0018(호스팅 라이브러리 분리·시험대 실행 프로젝트·정체성 전환·메뉴 이전)을 색인했고 a3·a4·a5·a10·03_향후과제_TODO·02_소스구조_분할규칙·01_XKXK_저장소구조 를 갱신했다. 2026-11-29 B12 로 a3(§6.1 데스크톱 판정 구성 해석·§7 perf_alt_hosts 행)·a4·03_향후과제_TODO(UTODO-0064)를 갱신했다. 데스크톱 AC-308 판정 구성은 사용자 결정(상대=Work 정식 도구, 절대=R2R)이다. 새 결정(UADR)은 없다. 2026-11-30 B15 로 architecture_appendix 에 a14(시험대 설정 패널·시나리오)를 더하고 UADR-0021(시나리오 JSON·원격 명령 scenario.*·설정 패널·시나리오 판정)을 색인했으며 a3 §4·§7 을 갱신했다."
+  "note": "2026-11-24 Pd 에서 옮긴 UI 문서를 Pd 번호 체계 그대로 등재했다. 추가 키는 analysis·tech_stack·architecture·screens·decisions_appendix·pending_appendix·requirements_raw_appendix·migration_record 다. 결정 기록 정본은 decisions 이고 UADR-0001 이 있다. 2026-11-25 architecture_appendix 키(프레임워크화 계획 부록)를 추가했다. requirements·decisions 배열은 이 날부터 새로 생긴 항목만 짧게 색인한다(그 전 항목은 본문 문서가 정본). 2026-11-26 architecture_appendix 에 a3(시험대 검증계획)·a4(단계별 배치계획)를 더하고 REQ-121·UADR-0007·UADR-0008 을 색인했다. 2026-11-26 REQ-122·UADR-0009(공개 API 호환 8원칙)를 색인했다. 2026-11-26 B03 로 architecture_appendix 에 a5(호스트 기동단계)를 더하고 UADR-0010(호스트 값 빌더 옵션 연결)을 색인했다. 2026-11-26 B04 로 architecture_appendix 에 a6(앱 컨텍스트 이전 대응)을 더하고 UADR-0011(앱 컨텍스트 이전·IUiLocalizer 최소 표면)을 색인했다. 2026-11-26 B05 로 architecture_appendix 에 a7(컨텍스트 서비스 이전 대응)을 더하고 UADR-0012(설정·테마·투어·모니터 컨텍스트 이전·정적 조회 함수 예외·성능 기준선 B12 이관)를 색인했다. 2026-11-26 B06 으로 architecture_appendix 에 a8(아이콘·명령 레지스트리)을 더하고 UADR-0013(아이콘·명령 레지스트리 공개·예약 접두어 xkxk.·등록 정책 P1~P4)을 색인했다. 2026-11-26 B07 로 architecture_appendix 에 a9(메뉴 레지스트리)를 더하고 UADR-0014(메뉴 레지스트리 공개·셸 4메뉴 이관·모바일 메뉴 단일 출처)를 색인했다. 2026-11-26 B07b 로 consumer_docs·api_reference 키(plan 밖 영역 docs/, 경로는 plan 기준 ../)를 더하고 REQ-123·UADR-0015(소비자 문서·API 명세 생성·불일치 검사)를 색인했다. 2026-11-27 B09 로 architecture_appendix 에 a10(창 레지스트리)을 더하고 UADR-0016(창 레지스트리 공개·문서 종류 문자열 ID·저장 형식 6)을 색인했다. 2026-11-27 B10 로 architecture_appendix 에 a11(강타입 창 등록)을 더하고 UADR-0017(시험대 모듈·강타입 창 등록)을 색인했다. 2026-11-28 B11 로 UADR-0018(호스팅 라이브러리 분리·시험대 실행 프로젝트·정체성 전환·메뉴 이전)을 색인했고 a3·a4·a5·a10·03_향후과제_TODO·02_소스구조_분할규칙·01_XKXK_저장소구조 를 갱신했다. 2026-11-29 B12 로 a3(§6.1 데스크톱 판정 구성 해석·§7 perf_alt_hosts 행)·a4·03_향후과제_TODO(UTODO-0064)를 갱신했다. 데스크톱 AC-308 판정 구성은 사용자 결정(상대=Work 정식 도구, 절대=R2R)이다. 새 결정(UADR)은 없다. 2026-11-30 B15 로 architecture_appendix 에 a14(시험대 설정 패널·시나리오)를 더하고 UADR-0021(시나리오 JSON·원격 명령 scenario.*·설정 패널·시나리오 판정)을 색인했으며 a3 §4·§7 을 갱신했다. 2026-11-30 B16 으로 architecture_appendix 에 a15(패키지 메타·AOT 경고 0·공개 API 고정·DI 재검토)를 더하고 UADR-0022 를 색인했으며 a3 §6·§7(aot_warnings_check·default_invariance_check 행)을 갱신했다. B16 마무리(odone)로 a4 B16 진척을 완료로 바꾸고 03_향후과제_TODO 에 UTODO-0072~0080 을 더했으며 UTODO-0063·0070·0071 을 닫았다."
 }

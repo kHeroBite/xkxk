@@ -1,0 +1,19 @@
+<!-- 별별UI 라이브러리(src/ 아래 8개) 공통 NuGet 패키지 메타(B16 D2) — 영역 루트 Directory.Build.props 를 먼저 그대로 잇는다 -->
+<Project>
+  <!-- MSBuild 는 가장 가까운 Directory.Build.props 하나만 자동으로 읽는다. 영역 루트 props(PdDiagnostics·PdChannel 등)를 잃지 않도록 위 폴더 props 를 명시로 가져온다 -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- 패키지 공통 메타(a15). 개별 PackageId·Description 은 각 csproj 가 가진다.
+       Version·AssemblyVersion 은 건드리지 않고 PackageVersion 만 둔다(어셈블리 정체성·정보 창 표시·저장 경로 무변경, B16 D3).
+       라이선스 식·RepositoryUrl 은 사내 피드·GitLab 이전(UTODO-0026, B18) 때 정한다(사내 비공개 패키지). -->
+  <PropertyGroup>
+    <Authors>xkxk</Authors>
+    <Company>xkxk</Company>
+    <Product>별별UI</Product>
+    <Copyright>Copyright (c) xkxk</Copyright>
+    <PackageVersion>0.1.0-alpha.0</PackageVersion>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>xkxk;별별UI;avalonia;ui;framework</PackageTags>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+  </PropertyGroup>
+</Project>

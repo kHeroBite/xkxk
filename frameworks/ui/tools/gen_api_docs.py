@@ -17,9 +17,11 @@ import tempfile
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from gen_api_docs_extra import add_extra  # noqa: E402
+from gen_api_docs_extra import add_extra, extend_prefix_groups  # noqa: E402
 from gen_api_docs_parse import load_surface  # noqa: E402
-from gen_api_docs_render import OUT_DIR, render, stats_of  # noqa: E402
+from gen_api_docs_render import OUT_DIR, PREFIX_GROUPS, render, stats_of  # noqa: E402
+
+extend_prefix_groups(PREFIX_GROUPS)  # B16 이름공간 그룹(14~19)을 렌더러 접두 그룹 표 뒤에 붙인다
 
 DEFAULT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -241,6 +243,14 @@ def self_test():
         bad = _make_tree(os.path.join(tmp, "c"), _TXT + "Ns.Fw.Foo.Weird stuff -> int\nNo.Such.Type.X.get -> int\n")
         ok("미해석 줄 rc=2", len(load_surface(bad)["unresolved"]) == 2 and run(bad, check=True) == 2)
         ok("txt 없음 rc=2", run(os.path.join(tmp, "none"), check=True) == 2)
+        clash = _make_tree(os.path.join(tmp, "d"))  # 짧은 이름 충돌(Fw.Foo·Other.Foo) — 순서 무관 '<이름공간 끝>.<이름>'
+        _write(os.path.join(clash, "src", "other.proj", "PublicAPI.Unshipped.txt"),
+               "Ns.Other.Foo\nNs.Other.Foo.Foo() -> void\nstatic Ns.Other.Foo.Size.get -> int\n")
+        ct = load_surface(clash)
+        ok("짧은 이름 충돌 키·미해석 0·생성자", not ct["unresolved"] and "Foo" not in ct["types"]
+           and ct["types"]["Fw.Foo"]["full"] == "Ns.Fw.Foo" and ct["types"]["Other.Foo"]["full"] == "Ns.Other.Foo"
+           and [m["member_kind"] for m in ct["types"]["Other.Foo"]["members"]] == ["ctor", "property"]
+           and "IFoo" in ct["types"] and run(clash) == 0)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     passed = sum(results)

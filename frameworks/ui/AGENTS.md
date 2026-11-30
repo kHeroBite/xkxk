@@ -42,6 +42,7 @@
 | `xkxk.frameworks.ui`(순수 UI) | Avalonia 패키지만 | 그 밖 전부, Dock |
 | `xkxk.frameworks.ui.data`(데이터) | 비 UI 패키지 | Avalonia, 나머지 층 |
 
+- 빌드 전용 분석기(`PackageReference` 의 PrivateAssets=all, 예 `Microsoft.CodeAnalysis.PublicApiAnalyzers`)는 산출물·소비자에게 전달되지 않아 위 표의 참조 제한 대상이 아니다. PrivateAssets=all 이 아닌 참조는 그대로 제한한다(정본 §11.1, B16 D-42).
 - 층 정의의 정본은 `plan/04_기술스택/02_소스구조_분할규칙.md` §11 이다. 시험대(`testbed/xkxk.frameworks.ui.testbed`)는 프레임워크 공개 형식만 참조하고, 프레임워크 층과 호스팅 라이브러리는 시험대를 참조하지 못한다.
 - 검사는 `python3 -B tools/check_layers.py`(규칙 `tools/check_layers_rules.json`, 자체 확인 `--self-test`)와 `python3 -B tools/classify_layers.py --check`(LAYERS.md 대조)다.
 - 층 파일은 300줄 이하에 첫 줄 한국어 헤더 주석을 둔다.

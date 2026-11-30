@@ -100,14 +100,14 @@ internal static class RemoteSimActiveCommands
         foreach (var top in tops)
         {
             var frame = top.GetVisualDescendants().OfType<Border>().FirstOrDefault(b => b.Classes.Contains("pdSdiFrame"));
-            windows.Add(new JsonObject { ["title"] = top.Title, ["sdi"] = top is HostWindow, ["isActive"] = top.IsActive, ["frameActive"] = frame?.Classes.Contains("active") });
+            windows.Add((JsonNode?)new JsonObject { ["title"] = top.Title, ["sdi"] = top is HostWindow, ["isActive"] = top.IsActive, ["frameActive"] = frame?.Classes.Contains("active") });
         }
 
         var mdi = new JsonArray();
         // 웹은 TopLevel 이 Window 가 아니고 관리형 분리 창도 MdiDocumentWindow 라 모든 TopLevel 에서 찾는다(w13 U1·U2)
         foreach (var window in VisualTreeInspector.TopLevels().SelectMany(t => t.GetVisualDescendants().OfType<MdiDocumentWindow>()))
         {
-            mdi.Add(new JsonObject
+            mdi.Add((JsonNode?)new JsonObject
             {
                 ["id"] = (window.DataContext as IDockable)?.Id, ["title"] = (window.DataContext as IDockable)?.Title, ["managed"] = window.DataContext is ManagedDockWindowDocument,
                 ["isActive"] = window.IsActive, ["state"] = (window.DataContext as PocDocument)?.MdiState.ToString(),

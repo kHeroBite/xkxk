@@ -61,7 +61,7 @@ internal static class RemoteRegistryCommands
                 System.Diagnostics.Debug.WriteLine($"[경고][레지스트리] 공급자 '{p.Id}' 키 목록 예외 {ex.GetType().Name}");
             }
 
-            providerArr.Add(new JsonObject { ["id"] = p.Id, ["count"] = count });
+            providerArr.Add((JsonNode)new JsonObject { ["id"] = p.Id, ["count"] = count });
         }
 
         // 명시 등록 키는 저장소의 내부 목록을 그대로 쓴다(B07 — 해석 Owner 로 빼던 추정 계산 제거, a8 한계 e)
@@ -85,7 +85,7 @@ internal static class RemoteRegistryCommands
             bool? iconFound = c.Icon is not { Length: > 0 } icon ? null
                 : app is null ? false
                 : UiIconGeometry.Find(app, app.ActualThemeVariant, icon) is not null; // 화면과 같은 해석
-            arr.Add(new JsonObject
+            arr.Add((JsonNode)new JsonObject
             {
                 ["id"] = c.Id,
                 ["titleKey"] = c.TitleKey,
@@ -119,7 +119,7 @@ internal static class RemoteRegistryCommands
                 System.Diagnostics.Debug.WriteLine($"[경고][레지스트리] 메뉴 상태 예외 {m.Id}: {ex.GetType().Name}");
             }
 
-            arr.Add(new JsonObject
+            arr.Add((JsonNode)new JsonObject
             {
                 ["id"] = m.Id,
                 ["parent"] = m.Parent,

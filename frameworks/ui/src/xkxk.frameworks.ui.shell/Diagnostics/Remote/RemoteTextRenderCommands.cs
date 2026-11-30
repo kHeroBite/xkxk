@@ -118,7 +118,7 @@ internal static class RemoteTextRenderCommands
         for (var i = 0; i < tops.Count; i++)
         {
             var t = tops[i];
-            arr.Add(new JsonObject
+            arr.Add((JsonNode?)new JsonObject
             {
                 ["index"] = i, ["type"] = t.GetType().Name, ["textOptions"] = OptionsJson(TextOptions.GetTextOptions(t)),
                 ["transparency"] = t.ActualTransparencyLevel.ToString(), ["scaling"] = t.RenderScaling,

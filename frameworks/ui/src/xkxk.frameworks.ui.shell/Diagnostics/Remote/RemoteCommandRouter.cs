@@ -145,7 +145,7 @@ public sealed class RemoteCommandRouter
         var arr = new JsonArray();
         foreach (var (name, entry) in _commands.OrderBy(k => k.Key, StringComparer.Ordinal))
         {
-            arr.Add(new JsonObject { ["cmd"] = name, ["help"] = entry.Help });
+            arr.Add((JsonNode)new JsonObject { ["cmd"] = name, ["help"] = entry.Help });
         }
 
         return arr;

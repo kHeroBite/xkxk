@@ -236,7 +236,7 @@ public static partial class MdiDragFrameDiag
             for (var i = 0; i < s_count; i++)
             {
                 var r = s_rows[i];
-                rows.Add(new JsonArray(r.Drag, R(r.T), R(r.Interval), r.Moves, r.Gc0, r.Gc1, r.Gc2, r.AllocBytes, R(r.LayoutMs), r.LayoutPasses, r.QueuedMeasure, r.QueuedArrange,
+                rows.Add((JsonNode)new JsonArray(r.Drag, R(r.T), R(r.Interval), r.Moves, r.Gc0, r.Gc1, r.Gc2, r.AllocBytes, R(r.LayoutMs), r.LayoutPasses, r.QueuedMeasure, r.QueuedArrange,
                     r.Commits, R(r.UiSpanMs), R(r.DispatchMs), (int)r.Flags, R(r.DownMs), R(r.MoveMs), R(r.MoveMaxMs), R(r.TjBeginMs), R(r.FlushStartedMs),
                     R(r.RelTotalMs), R(r.RelCapLostMs), R(r.RelTabJoinMs), R(r.RelTabJoinResetMs), R(r.RelSnapMs), R(r.RelSnapResetMs), R(r.RelSnapLogMs), R(r.ApplyMs)));
             }

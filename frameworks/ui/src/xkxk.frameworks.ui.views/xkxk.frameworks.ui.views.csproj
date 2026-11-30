@@ -8,7 +8,28 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>xkxk.frameworks.ui.views</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- B16 D1: 트리밍·AOT·단일 파일 분석기를 켜 라이브러리 경고를 빌드에서 드러낸다(억제는 aot_suppressions.json 등록분만) -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- B16 D2: 패키지 개별 메타. 공통 메타(버전·저자 등)는 src/Directory.Build.props 가 준다 -->
+    <PackageId>xkxk.frameworks.ui.views</PackageId>
+    <Description>별별UI 화면 조립 층 라이브러리입니다. 셸 컨트롤과 순수 UI 층 위에서 axaml 화면·테마·문서 뷰를 조립하며 호스팅 라이브러리가 이 층을 참조합니다.</Description>
+    <!-- B16 D9: 공개 API 고정(UADR-0009). 선언을 PublicAPI.Unshipped.txt 에 생성한 뒤 오류로 올린다(batch 2) -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0026;RS0036;RS0037</WarningsAsErrors>
   </PropertyGroup>
+
+  <!-- B16 D9: 공개 API 분석기(UADR-0009). 버전은 shell 프로젝트와 같다(5.6.0).
+       batch 1 은 경고 수준으로 RS0016 인벤토리를 쟀고, batch 2 에서 선언 생성 뒤 오류로 올렸다(위 WarningsAsErrors) -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <!-- 진단 빌드 전용 공개 형식(#if PD_DIAGNOSTICS — ControlGallery·GalleryView 등)의 선언은 하위 폴더 txt 에 두고 진단판에서만 넣는다(B12 D-8, 데이터 층과 같은 방식).
+       제품판(PdDiagnostics=false)에는 이 형식이 없으므로 넣으면 RS0017 이 난다 -->
+  <ItemGroup Condition="'$(PdDiagnostics)' == 'true'">
+    <AdditionalFiles Include="PublicAPI\diagnostics\PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.4" />

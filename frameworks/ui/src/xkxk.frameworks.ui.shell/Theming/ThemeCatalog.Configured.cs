@@ -133,6 +133,8 @@ public sealed partial class ThemeCatalog
         return value;
     }
 
+    // AOT 억제(a15): 토큰 사전 URI 는 실행 중에만 알 수 있어 ResourceInclude(RUC) 외 수단이 없다. 실패해도 아래 catch 가 진단만 남긴다.
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "avares:// 로 컴파일된 사전은 그 어셈블리의 CompiledAvaloniaXaml.!XamlLoader 로 로드된다. 웹 Release(TrimMode=full)에서 소비자가 그 로더를 DynamicDependency 로 보존하면 토큰이 적용됨을 실측(B13 AC-202, 시험대). 보존하지 않거나 비컴파일 URI 면 로드 실패를 진단(XKUI0601)으로 남기고 기동은 계속(a15 한계)")] // i18n-ok 트리밍 억제 근거(개발자용)
     private static void LoadSource(string? uri, Dictionary<string, object> merged, UiDiagnostics? sink)
     {
         try

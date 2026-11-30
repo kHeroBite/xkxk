@@ -69,7 +69,7 @@ internal static class RemoteTitleMenuCommands
     private static JsonObject SelfTest()
     {
         var cases = new JsonArray();
-        void Case(string name, bool pass, string detail) => cases.Add(new JsonObject { ["name"] = name, ["pass"] = pass, ["detail"] = detail });
+        void Case(string name, bool pass, string detail) => cases.Add((JsonNode?)new JsonObject { ["name"] = name, ["pass"] = pass, ["detail"] = detail });
 
         var normal = WindowMenuRules.Compute(WindowMenuShowState.Normal, true, true);
         Case("normal", !normal.Restore && normal.Minimize && normal.Maximize && normal.Move && normal.Close, normal.ToString());

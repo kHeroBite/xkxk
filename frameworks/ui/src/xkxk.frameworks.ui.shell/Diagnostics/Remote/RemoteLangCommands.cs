@@ -67,7 +67,7 @@ internal static class RemoteLangCommands
             {
                 var d = VisualTreeInspector.Describe(c);
                 d.Remove("enabled");
-                hits.Add(d);
+                hits.Add((JsonNode)d);
             }
         }
 

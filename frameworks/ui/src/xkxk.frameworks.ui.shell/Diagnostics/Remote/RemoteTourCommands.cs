@@ -45,7 +45,7 @@ internal static class RemoteTourCommands
         var rows = new JsonArray();
         foreach (var (site, latency, at) in xkxk.frameworks.ui.shell.Platform.UiDeferred.Records)
         {
-            rows.Add(new JsonObject { ["site"] = site, ["latencyMs"] = System.Math.Round(latency, 1), ["atMs"] = System.Math.Round(at, 1) });
+            rows.Add((JsonNode?)new JsonObject { ["site"] = site, ["latencyMs"] = System.Math.Round(latency, 1), ["atMs"] = System.Math.Round(at, 1) });
         }
 
         if (a.Bool("clear"))
@@ -128,7 +128,7 @@ internal static class RemoteTourCommands
         {
             if (TourController.SessionOf(tops[i]) is { } s)
             {
-                list.Add(new JsonObject
+                list.Add((JsonNode?)new JsonObject
                 {
                     ["window"] = i,
                     ["scope"] = s.Scope.ToString(),

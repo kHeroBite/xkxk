@@ -100,7 +100,7 @@ internal static class ContextMenuInspector
         {
             if (child is Separator)
             {
-                items.Add(new JsonObject { ["separator"] = true, ["depth"] = depth });
+                items.Add((JsonNode)new JsonObject { ["separator"] = true, ["depth"] = depth });
                 continue;
             }
 
@@ -110,7 +110,7 @@ internal static class ContextMenuInspector
             }
 
             var headerCtl = m.Header as Control;
-            items.Add(new JsonObject
+            items.Add((JsonNode)new JsonObject
             {
                 ["id"] = AutomationProperties.GetAutomationId(m),
                 ["header"] = headerCtl is null ? MenuHeaderText.Of(m.Header) : null,

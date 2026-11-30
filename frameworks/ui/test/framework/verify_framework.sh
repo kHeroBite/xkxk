@@ -1,6 +1,6 @@
 #!/bin/bash
-# 별별UI 프레임워크 검증 일괄 실행기 — contract(계약 시험+카나리아)·layers(레이어 검사)·api(공개 API 표면 검사)·inject·context·services·registry·menus·docs(소비자 문서·API 명세 불일치)·windows(창 레지스트리)·testbed(시험대 이동)·scenario(시나리오 판정기 자체 시험·형식 검사) 단계를 돌려 요약 JSON 을 남긴다
-# 사용: verify_framework.sh [--stage contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario] [--ci] [--help]
+# 별별UI 프레임워크 검증 일괄 실행기 — contract(계약 시험+카나리아)·layers(레이어 검사)·api(공개 API 표면 검사)·inject·context·services·registry·menus·docs(소비자 문서·API 명세 불일치)·windows(창 레지스트리)·testbed(시험대 이동)·scenario(시나리오 판정기 자체 시험·형식 검사)·aot(AOT·트리밍 경고 판정) 단계를 돌려 요약 JSON 을 남긴다
+# 사용: verify_framework.sh [--stage contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot] [--ci] [--help]
 #   contract : 빌드 잠금(Release) 안에서 dotnet.exe run 으로 ContractCheck 를 돌린다 → logs/contract_check.json(rc 0 이어야 함)
 #              이어서 --canary 로 한 번 더 돌린다 → logs/contract_check_canary.json(rc 1·failed>=1 이어야 함, 시험 장치 거짓 PASS 방지)
 #   layers   : tools/check_layers.py, 같은 파일 --self-test, tools/classify_layers.py --check
@@ -15,6 +15,7 @@
 #   windows  : window_registry_selftest.py, 이어서 window_registry_check.py --root(B09 — src 의 DocumentKind 식별자·enum 선언 0, 창 공개 형식 파일의 Avalonia 토큰 0, 검사한 .cs 0개면 rc=2)
 #   testbed  : testbed_move_selftest.py, 이어서 testbed_move_check.py --root(B10 — views 차트·엑셀·벤치 참조 0, 셸 기본 창·이관 3명령 등록 0, 시험대 모듈 연결·별칭 0, 끝 줄 testbed_move … result=PASS)
 #   scenario : scenario_judge.py --self-test, 이어서 --check(B15 — 시나리오 형식·name=파일명·섹션 안 ID 중복 0(invalid 시나리오는 면제)·op/cmd/select 유효·D9 규칙·8섹션 합집합, 앱 없음)
+#   aot      : aot_warnings_check.py --self-test, 이어서 --audit(B16 D7 — 소스·csproj 억제가 aot_suppressions.json 에 전부 등록됐는지), 이어서 최신 logs/build_browser_*.log·logs/build_android_*.log 를 로그 인자로 넘긴 본 검사(Release 로그의 IL2xxx·IL3xxx 경고 0건, 로그가 하나도 없으면 rc=2)
 #   --ci     : 예약(지금은 동작 동일)
 # 결과: logs/verify_framework_summary.json {"stages":{"<단계>":{"rc":n},...},"rc":n} (고정 경로 덮어쓰기), 종료코드 0=전부 PASS
 #       contract 단계의 빌드·실행 출력은 logs/verify_framework_contract.log (고정 경로 덮어쓰기)
@@ -25,11 +26,11 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 DOTNET="${DOTNET_EXE:-/mnt/c/Program Files/dotnet/dotnet.exe}"
 LOGS="$ROOT/logs"
 SUMMARY="$LOGS/verify_framework_summary.json"
-STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario"
+STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot"
 MENU_BASE="${MENU_BASE:-e8950ea}"  # B07 메뉴 이관 기준 커밋(옛 4메뉴 axaml·NavMenuCatalog 자체 행이 있는 마지막 커밋)
 
 usage() {
-  sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
@@ -45,7 +46,7 @@ done
 IFS=',' read -r -a LIST <<<"$STAGES"
 [ "${#LIST[@]}" -gt 0 ] || { echo "단계가 비었습니다" >&2; exit 2; }
 for s in "${LIST[@]}"; do
-  case "$s" in contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario) ;; *) echo "알 수 없는 단계: $s (contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario)" >&2; exit 2 ;; esac
+  case "$s" in contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot) ;; *) echo "알 수 없는 단계: $s (contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot)" >&2; exit 2 ;; esac
 done
 
 mkdir -p "$LOGS"
@@ -148,6 +149,21 @@ stage_testbed() {
 stage_scenario() {
   python3 -B "$ROOT/test/framework/judge/scenario_judge.py" --self-test || return 1
   python3 -B "$ROOT/test/framework/judge/scenario_judge.py" --check
+}
+
+stage_aot() {
+  local tool="$ROOT/test/framework/judge/aot_warnings_check.py" logs=() f
+  python3 -B "$tool" --self-test || return 1
+  python3 -B "$tool" --audit || return 1
+  for f in "$(ls -t "$LOGS"/build_browser_*.log 2>/dev/null | head -1)" "$(ls -t "$LOGS"/build_android_*.log 2>/dev/null | head -1)"; do
+    [ -n "$f" ] && logs+=("$f")
+  done
+  if [ "${#logs[@]}" -eq 0 ]; then
+    echo "  aot: 웹·Android 빌드 로그(logs/build_browser_*.log·build_android_*.log)가 없습니다 — 부재는 통과가 아님"
+    return 2
+  fi
+  echo "  aot: 빌드 로그 ${logs[*]}"
+  python3 -B "$tool" "${logs[@]}"
 }
 
 TOTAL=0

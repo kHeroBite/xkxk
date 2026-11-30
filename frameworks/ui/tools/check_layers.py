@@ -22,7 +22,7 @@ XML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.S)
 LINE_COMMENT = re.compile(r"(?<!:)//[^\n]*")
 PROJECT_REF = re.compile(r"<ProjectReference\s+Include=\"([^\"]+)\"")
-PACKAGE_REF = re.compile(r"<PackageReference\s+Include=\"([^\"]+)\"(?:\s+Version=\"([^\"]*)\")?")
+PACKAGE_REF = re.compile(r"<PackageReference\s+Include=\"([^\"]+)\"(?:\s+Version=\"([^\"]*)\")?([^>]*)")
 CODE_EXTS = (".cs", ".axaml")
 
 
@@ -61,9 +61,10 @@ def check_csproj(rel, code, layer, rule):
         at = f"{rel}:{line_of(code, m.start())}"
         if any(re.search(p, name) for p in rule.get("forbid_packages", [])):
             found.append(f"{at} {layer} 는 패키지 {name} 를 참조할 수 없다")
-        if allow is not None and name not in allow:
+        build = re.search(r'PrivateAssets="all"', m.group(3), re.I) and ("analyzers" in m.group(3).lower() or name.endswith("Analyzers"))  # 빌드 전용 분석기는 소비자에 전달되지 않아 허용 목록 밖이어도 통과(D-42)
+        if allow is not None and name not in allow and not build:
             found.append(f"{at} {layer} 허용 패키지가 아니다: {name}")
-        elif allow is not None and allow[name] != version:
+        elif allow is not None and allow.get(name, version) != version:
             found.append(f"{at} {layer} 패키지 {name} 버전은 {allow[name]} 이어야 한다(실제 {version})")
     return found
 
@@ -204,6 +205,8 @@ def self_test(rules):
         ("주석 안 언급은 통과", {src + "xkxk.frameworks.ui/A.cs": "// 헤더 xkxk.frameworks.ui.shell\nint a; // xkxk.frameworks.ui.views\n/* xkxk.frameworks.ui.data */\n"}, 0),
         ("Ui→Shell 프로젝트", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /><ProjectReference Include="..\\xkxk.frameworks.ui.shell\\xkxk.frameworks.ui.shell.csproj" /></Project>\n'}, 1),
         ("Ui 허용 밖 패키지", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /><PackageReference Include="Dock.Avalonia" Version="1" /></Project>\n'}, 1),
+        ("Ui 빌드 전용 분석기 허용", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /><PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; analyzers" /></Project>\n'}, 0),
+        ("Ui PrivateAssets 없는 분석기 거부", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /><PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" /></Project>\n'}, 1),
         ("Ui 패키지 버전 불일치", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.0.0" /></Project>\n'}, 1),
         ("Shell→Views 프로젝트", {src + "xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj": '<!-- 헤더 -->\n<Project><ProjectReference Include="../xkxk.frameworks.ui.views/xkxk.frameworks.ui.views.csproj" /></Project>\n'}, 1),
         ("Shell→Views 코드", {src + "xkxk.frameworks.ui.shell/A.cs": "using xkxk.frameworks.ui.views;\n"}, 1),

@@ -52,8 +52,9 @@ public static class SystemInfo
         {
             try
             {
-                var path = typeof(App).Assembly.Location;
-                return string.IsNullOrEmpty(path) ? null : new DateTimeOffset(System.IO.File.GetLastWriteTimeUtc(path), TimeSpan.Zero).ToLocalTime();
+                // Assembly.Location 은 단일 파일·AOT 에서 빈 값(IL3000)이라 실행 폴더의 같은 이름 dll 을 본다 — 일반 배포는 같은 파일, 파일이 없으면(웹·단일 파일) 예전처럼 null
+                var path = System.IO.Path.Combine(AppContext.BaseDirectory, typeof(App).Assembly.GetName().Name + ".dll");
+                return !System.IO.File.Exists(path) ? null : new DateTimeOffset(System.IO.File.GetLastWriteTimeUtc(path), TimeSpan.Zero).ToLocalTime();
             }
             catch (Exception)
             {

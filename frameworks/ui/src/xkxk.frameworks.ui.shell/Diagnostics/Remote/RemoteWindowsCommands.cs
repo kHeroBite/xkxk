@@ -227,7 +227,7 @@ internal static partial class RemoteWindowsCommands
             o["docs"] = new JsonArray(Shell.Documents.Where(d => ReferenceEquals(VisualTreeInspector.TopLevelOf(d), t)
                     && !(IsFloating(d, i) && global::Dock.Settings.DockSettings.UseManagedWindows))
                 .Select(d => (JsonNode?)JsonValue.Create(d.Id)).ToArray());
-            arr.Add(o);
+            arr.Add((JsonNode)o); // 비제네릭 Add(JsonNode) — 제네릭 Add<T> 는 트리밍 경고
         }
 
         // 관리형 창(브라우저·Android SDI): OS 창이 없어 TopLevel 목록에 없으므로 Dock 창(IDockWindow)별로 덧붙인다. index 없음(screenshot 은 doc= 로).
@@ -238,7 +238,7 @@ internal static partial class RemoteWindowsCommands
             var docs = g.ToList();
             var d = docs.FirstOrDefault(x => VisualTreeInspector.TopLevelOf(x) is not null); // 화면에 그려진 활성 탭(경계·제목 기준)
             if (d is null || !ReferenceEquals(VisualTreeInspector.TopLevelOf(d), tops.FirstOrDefault())) { continue; }
-            arr.Add(new JsonObject
+            arr.Add((JsonNode)new JsonObject
             {
                 ["index"] = null, ["main"] = false, ["type"] = "ManagedWindow", ["managed"] = true, ["bounds"] = ManagedBounds(d), // 메인 창 DIP
                 ["title"] = d.Title, ["active"] = docs.Any(x => ReferenceEquals(x, Shell.ActiveDocument)), ["dockWindow"] = DockWindowJson(d),

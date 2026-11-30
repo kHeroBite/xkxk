@@ -31,10 +31,10 @@ internal static class RemoteUiCommands
 
     // Scope·Target 은 RemoteUiTargets 로 옮겼다(W2 S 단계). 아래 본문은 이 파일 위의 private 전달자를 거쳐 부른다.
 
-    /// <summary>
-    /// 이름으로 Avalonia 속성 값 읽기(등록 속성 → 없으면 CLR 속성). 값은 ToString(브러시는 #AARRGGBB 등), 없으면 null,
+    /// <summary>이름으로 Avalonia 속성 값 읽기(등록 속성 → 없으면 CLR 속성). 값은 ToString(브러시는 #AARRGGBB 등), 없으면 null,
     /// 값의 출처(Style·LocalValue 등) 판별은 하지 않는다. 쉼표로 여러 개.
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2075", Justification = "진단판 전용 원격 명령이 임의 런타임 컨트롤 형식의 CLR 속성을 원격 인자 이름으로 읽어 정적 분석이 불가하다. 트리밍으로 제거된 속성은 GetProperty 가 null 을 돌려 '(속성 없음)' 으로 응답한다(예외 없음). B16 a15 억제 표 등재.")]
     private static JsonObject PropsJson(Control c, string names)
     {
         var o = new JsonObject();
@@ -218,24 +218,15 @@ internal static class RemoteUiCommands
     }
 
     /// <summary>
-    /// MainViewModel 과 그 하위 뷰모델(MainViewModel 의 공개 속성 중 형식 이름이 ViewModel 로 끝나는 것 — Compact·Extras·SettingsPanel·SystemMenu·WindowMenu)의
+    /// MainViewModel 과 그 하위 뷰모델(공개 속성 중 형식 이름이 ViewModel 로 끝나는 것 — Compact·Extras·SettingsPanel·SystemMenu·WindowMenu·TitleStrip·FavoriteBar)의
     /// ICommand 속성 실행(W3 R1 — 1단계만 탐색). 이름이 겹치면 MainViewModel 것이 먼저다. RelayCommand&lt;PocDocument&gt; 는 doc 인자(생략 시 활성 문서)를 넘긴다.
     /// </summary>
     private static JsonNode? Invoke(JsonObject a)
     {
         var vm = xkxk.frameworks.ui.shell.Framework.XkxkUi.Current.MainViewModel ?? throw new RemoteNotReadyException("no-viewmodel", "뷰모델이 아직 없습니다.");
-        var owners = new List<object> { vm };
-        owners.AddRange(vm.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)
-            .Where(p => p.PropertyType.Name.EndsWith("ViewModel", StringComparison.Ordinal) && p.GetIndexParameters().Length == 0)
-            .Select(p => p.GetValue(vm)).OfType<object>());
-        var props = new List<(object Owner, PropertyInfo Prop)>();
-        foreach (var owner in owners)
-        {
-            foreach (var p in owner.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
-            {
-                if (typeof(ICommand).IsAssignableFrom(p.PropertyType) && !props.Any(x => x.Prop.Name == p.Name)) { props.Add((owner, p)); }
-            }
-        }
+        var props = new List<(object Owner, PropertyInfo Prop)>(); // 하위 뷰모델은 형식 직접 참조(선언 순서, 모두 sealed) — GetType().GetProperties 는 IL2075(B16 D6④)
+        CommandsOf(vm, props); CommandsOf(vm.Compact, props); CommandsOf(vm.Extras, props); CommandsOf(vm.SettingsPanel, props);
+        CommandsOf(vm.SystemMenu, props); CommandsOf(vm.WindowMenu, props); CommandsOf(vm.TitleStrip, props); CommandsOf(vm.FavoriteBar, props);
 
         var name = a.Str("command");
         if (string.IsNullOrEmpty(name))
@@ -252,6 +243,15 @@ internal static class RemoteUiCommands
         if (!cmd.CanExecute(param)) { throw new RemoteCommandException(prop.Name + " 실행 불가(CanExecute=false)."); }
         cmd.Execute(param);
         return JsonValue.Create(prop.Name);
+    }
+
+    /// <summary>owner 형식의 공개 ICommand 속성을 이름이 겹치지 않게 덧붙인다(T 정적 형식 — 트리머가 공개 속성을 보존).</summary>
+    private static void CommandsOf<[System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)] T>(T? owner, List<(object Owner, PropertyInfo Prop)> props) where T : class
+    {
+        foreach (var p in owner is null ? Array.Empty<PropertyInfo>() : typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
+        {
+            if (typeof(ICommand).IsAssignableFrom(p.PropertyType) && !props.Any(x => x.Prop.Name == p.Name)) { props.Add((owner!, p)); }
+        }
     }
 
     /// <summary>조건을 100ms 간격으로 확인(UI 스레드를 막지 않는 await). 시간 초과는 오류.</summary>

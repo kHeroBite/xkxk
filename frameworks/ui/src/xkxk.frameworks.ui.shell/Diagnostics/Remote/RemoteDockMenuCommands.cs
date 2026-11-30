@@ -124,7 +124,7 @@ internal static class RemoteDockMenuCommands
         {
             if (item is not MenuItem mi)
             {
-                if (item is Separator) { list.Add(new JsonObject { ["depth"] = depth, ["header"] = "-", ["resolved_via"] = "separator" }); }
+                if (item is Separator) { list.Add((JsonNode)new JsonObject { ["depth"] = depth, ["header"] = "-", ["resolved_via"] = "separator" }); }
                 continue;
             }
 
@@ -160,7 +160,7 @@ internal static class RemoteDockMenuCommands
                 entry["header"] = key is not null && host.TryFindResource(key, host.ActualThemeVariant, out var v) ? MenuHeaderText.Of(v) : null;
             }
 
-            list.Add(entry);
+            list.Add((JsonNode)entry);
             if (mi.Items.Count > 0) { Collect(host, mi.Items, depth + 1, list, map, ref ordinal); }
         }
     }

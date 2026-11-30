@@ -13,6 +13,11 @@
     <AssemblyName>xkxk.frameworks.ui.hosting.browser</AssemblyName>
     <!-- 공개 API 고정(UADR-0009): 선언·삭제·nullable 추적 위반을 오류로 만든다 -->
     <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0026;RS0027;RS0036;RS0037</WarningsAsErrors>
+    <!-- B16 D1: 트리밍·AOT·단일 파일 분석기를 켜 라이브러리 경고를 빌드에서 드러낸다(억제는 aot_suppressions.json 등록분만) -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- B16 D2: 패키지 개별 메타. 공통 메타(버전·저자 등)는 src/Directory.Build.props 가 준다 -->
+    <PackageId>xkxk.frameworks.ui.hosting.browser</PackageId>
+    <Description>별별UI 브라우저(WASM) 호스팅 라이브러리입니다. 셸·화면 조립 층을 브라우저에 올리는 진입점 BrowserHost·BrowserHostOptions 만 공개합니다.</Description>
   </PropertyGroup>
 
   <!-- 공개 API 분석기(UADR-0009). 버전은 shell 프로젝트와 같다(5.6.0) -->

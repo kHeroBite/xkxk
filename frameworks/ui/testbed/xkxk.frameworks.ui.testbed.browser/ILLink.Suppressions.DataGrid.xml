@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부의 트리밍 경고 9개 지점만 메서드 단위로 억제하는 ILLink 속성 파일(B16 D8, a15 §5, 등록부 aot-3p-datagrid-*) -->
+<!-- 근거: TrimmerSingleWarn=false 진단 빌드(logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log)에서 펼친 지점이 전부 라이브러리 내부이고 우리 코드 지점은 0 이다.
+     형식은 dotnet/runtime 의 ILLink.Suppressions.LibraryBuild.xml 과 같다(어셈블리 수준 UnconditionalSuppressMessage, Scope=member, Target=M:문서 ID).
+     억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. 그리드는 AutoGenerateColumns=False 와 명시 열(PdTextColumn)만 쓴다.
+     DataGrid 판이 바뀌면 진단 빌드로 지점을 다시 펼쳐 이 목록을 맞춘다. 목록에 없는 새 경고는 IL2104 로 다시 드러난다. -->
+<linker>
+  <assembly fullname="Avalonia.Controls.DataGrid">
+    <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+      <argument>ILLink</argument>
+      <argument>IL2026</argument>
+      <property name="Scope">member</property>
+      <property name="Target">M:Avalonia.Controls.DataGrid.GenerateColumn(System.Type,System.String,System.String)</property>
+      <property name="Justification">열 자동 생성 경로. 별별UI 그리드는 AutoGenerateColumns=False 와 명시 열만 쓴다.</property>
+    </attribute>
+    <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+      <argument>ILLink</argument>
+      <argument>IL2026</argument>
+      <property name="Scope">member</property>
+      <property name="Target">M:Avalonia.Controls.DataGridValueConverter.Convert(System.Object,System.Type,System.Object,System.Globalization.CultureInfo)</property>
+      <property name="Justification">라이브러리 내부 기본 값 변환기(DefaultValueConverter) 사용. 우리 코드로 피할 수 없는 경로다.</property>
+    </attribute>
+    <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+      <argument>ILLink</argument>
+      <argument>IL2026</argument>
+      <property name="Scope">member</property>
+      <property name="Target">M:Avalonia.Controls.DataGridValueConverter.ConvertBack(System.Object,System.Type,System.Object,System.Globalization.CultureInfo)</property>
+      <property name="Justification">라이브러리 내부 기본 값 변환기(DefaultValueConverter) 사용. 우리 코드로 피할 수 없는 경로다.</property>
+    </attribute>
+    <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+      <argument>ILLink</argument>
+      <argument>IL2070</argument>
+      <property name="Scope">member</property>
+      <property name="Target">M:Avalonia.Controls.Utils.TypeHelper.FindGenericType(System.Type,System.Type)</property>
+      <property name="Justification">라이브러리 내부 형식 도우미의 인터페이스 조회. 주석이 없는 서드파티 코드다.</property>
+    </attribute>
+    <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+      <argument>ILLink</argument>
+      <argument>IL2070</argument>
+      <property name="Scope">member</property>
+      <property name="Target">M:Avalonia.Controls.Utils.TypeHelper.GetPropertyOrIndexer(System.Type,System.String,System.Object[]@)</property>
+      <property name="Justification">라이브러리 내부 속성 경로 해석(GetProperty·GetInterfaces·GetDefaultMembers). 주석이 없는 서드파티 코드다.</property>
+    </attribute>
+    <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+      <argument>ILLink</argument>
+      <argument>IL2075</argument>
+      <property name="Scope">member</property>
+      <property name="Target">M:Avalonia.Collections.DataGridCollectionView.GetItemType(System.Boolean)</property>
+      <property name="Justification">라이브러리 내부 항목 형식 추론(GetInterfaces). 주석이 없는 서드파티 코드다.</property>
+    </attribute>
+    <attribute fullname="System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessageAttribute">
+      <argument>ILLink</argument>
+      <argument>IL2075</argument>
+      <property name="Scope">member</property>
+      <property name="Target">M:Avalonia.Controls.DataGridDataConnection.UpdateDataProperties</property>
+      <property name="Justification">라이브러리 내부 데이터 속성 목록 조회(GetProperties). 주석이 없는 서드파티 코드다.</property>
+    </attribute>
+  </assembly>
+</linker>

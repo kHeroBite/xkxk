@@ -7,6 +7,10 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <RootNamespace>xkxk.frameworks.ui.data</RootNamespace>
+    <!-- 트리밍·AOT·단일 파일 분석기를 켠다(B16 D1, a15). 공통 패키지 메타는 src/Directory.Build.props -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>xkxk.frameworks.ui.data</PackageId>
+    <Description>별별UI 데이터 층 — UI 프레임워크를 모르는 DTO·저장소·직렬화·로깅·카탈로그 라이브러리입니다.</Description>
     <!-- 공개 API 고정(UADR-0009) -->
     <!-- RS0027: 기존 공개 API(NavMenuCatalog.ToJson) 시그니처를 바꾸면 UADR-0009(100% 호환) 위반이라 규칙을 끈다 -->
     <!-- RS0041: System.Text.Json 소스 생성기 산출물(BackupJsonContext) 한정 사유 — 생성기가 nullable 문맥 없이 공개 멤버를 내보내고 형식을 internal 로 바꾸면 UADR-0009 위반이다. 손으로 쓴 공개 API 의 RS0041 은 0 확인됨(빌드 로그 logs/build_desktop_20261128_231649.log, 9건 전부 BackupJsonContext.*.g.cs) -->

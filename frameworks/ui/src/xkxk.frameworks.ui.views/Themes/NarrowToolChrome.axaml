@@ -5,6 +5,7 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:Dock.Avalonia.Controls"
+        xmlns:core="using:Dock.Model.Core"
         xmlns:views="using:xkxk.frameworks.ui.views"
         xmlns:ui="clr-namespace:xkxk.frameworks.ui.Controls;assembly=xkxk.frameworks.ui">
   <Style Selector="controls|ToolChromeControl">
@@ -28,7 +29,7 @@
        ① PART_Title 의 ActiveDockable.Title 이 활성 탭 제목이 되어 탭 줄을 숨긴 1탭 패널에도 탭 정보가 보인다(사용자 요구 10-30).
        ② 드롭 대상의 DataContext 가 탭 영역이라 합류가 허용되고, IsDockTarget 이 아니므로 숨긴 탭 줄처럼 안내 없이 합류한다(Q15 ①)
        ③ 끌기 원본도 탭 영역이다. 바깥 ToolDock 을 끌면 Dock 이 안쪽 탭 영역을 나누려다 거부해(디컴파일 DockDockIntoDock·SplitDockable) 안내 가장자리 판정이 항상 거짓이다. 실행은 PanelDropService 가 가로챈다 -->
-  <Style Selector="controls|ToolChromeControl.pdSidePanel /template/ Grid#PART_Grip > Grid > Panel" x:CompileBindings="False">
+  <Style Selector="controls|ToolChromeControl.pdSidePanel /template/ Grid#PART_Grip > Grid > Panel" x:DataType="core:IDock"><!-- B16: 컴파일 바인딩 — pdSidePanel 은 DataContext 가 IDock 일 때만 붙는다(NarrowToolChrome.Update) -->
     <Setter Property="DataContext" Value="{Binding ActiveDockable}" />
     <Setter Property="(DockProperties.IsDropArea)" Value="True" />
     <Setter Property="(DockProperties.IsDragArea)" Value="True" />

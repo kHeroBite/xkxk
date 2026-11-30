@@ -24,7 +24,7 @@ internal static class RemoteDockTraceCommands
             {
                 var top = VisualTreeInspector.Main();
                 var frames = System.Math.Clamp(a.Int("frames") ?? 8, 1, 60);
-                var shots = new JsonArray { Snapshot(top, -1) };
+                var shots = new JsonArray { (JsonNode)Snapshot(top, -1) };
                 var action = (a.Str("action") ?? "theme-next").ToLowerInvariant();
                 if (action == "theme-next")
                 {
@@ -33,11 +33,11 @@ internal static class RemoteDockTraceCommands
 
                 for (var i = 0; i < frames; i++)
                 {
-                    shots.Add(Snapshot(top, i)); // 동기 직후(i=0)부터 프레임마다
+                    shots.Add((JsonNode)Snapshot(top, i)); // 동기 직후(i=0)부터 프레임마다
                     await AutomationBridge.WaitFramesAsync(top, 1);
                 }
 
-                shots.Add(Snapshot(top, frames));
+                shots.Add((JsonNode)Snapshot(top, frames));
                 return new JsonObject { ["action"] = action, ["shots"] = shots };
             });
 
@@ -59,7 +59,7 @@ internal static class RemoteDockTraceCommands
                 var calls = new JsonArray();
                 foreach (var c in all.Take(System.Math.Clamp(a.Int("limit") ?? 120, 0, 400)))
                 {
-                    calls.Add(new JsonObject
+                    calls.Add((JsonNode)new JsonObject
                     {
                         ["seq"] = c.Seq, ["pass"] = c.Pass, ["inPass"] = c.InPass, ["t"] = R(System.Math.Round(c.TimeMs, 2)),
                         ["raw"] = $"{R(c.RawW)}x{R(c.RawH)}", ["stack"] = c.Stack, ["chain"] = c.Chain,
@@ -71,7 +71,7 @@ internal static class RemoteDockTraceCommands
                 var byStack = new JsonArray();
                 foreach (var g in all.GroupBy(c => (W: R(c.RawW), c.Stack)).OrderByDescending(g => g.Count()))
                 {
-                    byStack.Add(new JsonObject { ["w"] = g.Key.W, ["count"] = g.Count(), ["stack"] = g.Key.Stack, ["chain"] = g.First().Chain });
+                    byStack.Add((JsonNode)new JsonObject { ["w"] = g.Key.W, ["count"] = g.Count(), ["stack"] = g.Key.Stack, ["chain"] = g.First().Chain });
                 }
 
                 return new JsonObject
@@ -93,7 +93,7 @@ internal static class RemoteDockTraceCommands
             var children = new JsonArray();
             foreach (var c in p.Children.OfType<Control>())
             {
-                children.Add(new JsonObject
+                children.Add((JsonNode)new JsonObject
                 {
                     ["id"] = (c.DataContext as Dock.Model.Core.IDockable)?.Id,
                     ["type"] = c.GetType().Name,
@@ -103,7 +103,7 @@ internal static class RemoteDockTraceCommands
                 });
             }
 
-            panels.Add(new JsonObject
+            panels.Add((JsonNode)new JsonObject
             {
                 ["orientation"] = p.Orientation.ToString(),
                 ["w"] = R(p.Bounds.Width),
@@ -116,7 +116,7 @@ internal static class RemoteDockTraceCommands
         foreach (var g in top.GetVisualDescendants().Where(v => v is IGridDocumentDiagnostics))
         {
             var given = ((IGridDocumentDiagnostics)g).DiagLastMeasureGiven;
-            grids.Add(new JsonObject
+            grids.Add((JsonNode)new JsonObject
             {
                 ["w"] = R(g.Bounds.Width),
                 ["h"] = R(g.Bounds.Height),

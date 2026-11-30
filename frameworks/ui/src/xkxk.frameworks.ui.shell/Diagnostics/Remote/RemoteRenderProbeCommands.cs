@@ -209,7 +209,7 @@ internal static class RemoteRenderProbeCommands
         var panels = new JsonArray();
         foreach (var panel in VisualTreeInspector.Main().GetVisualDescendants().OfType<MdiLayoutPanel>())
         {
-            panels.Add(ProbePanel(panel));
+            panels.Add((JsonNode)ProbePanel(panel));
         }
 
         return new JsonObject { ["render"] = RenderInfo.DisplayText(), ["panels"] = panels, ["switches"] = SwitchJson() };
@@ -225,7 +225,7 @@ internal static class RemoteRenderProbeCommands
         {
             var win = c as MdiDocumentWindow ?? c.GetVisualDescendants().OfType<MdiDocumentWindow>().FirstOrDefault();
             var doc = c.DataContext as IMdiDocument;
-            children.Add(new JsonObject
+            children.Add((JsonNode)new JsonObject
             {
                 ["title"] = (c.DataContext as Dock.Model.Core.IDockable)?.Title,
                 ["type"] = c.GetType().Name,
@@ -282,7 +282,7 @@ internal static class RemoteRenderProbeCommands
                     mismatch++;
                     if (samples.Count < 10)
                     {
-                        samples.Add($"{p.X:0},{p.Y:0} 기대={Title(owner)} 실제={Title(actual)}");
+                        samples.Add((JsonNode?)JsonValue.Create($"{p.X:0},{p.Y:0} 기대={Title(owner)} 실제={Title(actual)}"));
                     }
                 }
             }

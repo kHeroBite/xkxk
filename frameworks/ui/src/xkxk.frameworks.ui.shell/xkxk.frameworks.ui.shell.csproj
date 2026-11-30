@@ -8,17 +8,33 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>xkxk.frameworks.ui.shell</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <!-- 트리밍·AOT·단일 파일 분석기를 켠다(B16 D1, a15). 공통 패키지 메타는 src/Directory.Build.props -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>xkxk.frameworks.ui.shell</PackageId>
+    <Description>별별UI 컨트롤 층 — Dock 기반 MDI·도킹·탐색 셸과 문서·테마·설정·계측을 제공하는 라이브러리입니다.</Description>
     <!-- 공개 API 고정(UADR-0009): RS0017(선언 API 삭제)·RS0037(nullable 추적 미선언)은 PublicAPI txt 위치에 보고되는 규칙이라
          .editorconfig 경로 한정이 안 먹는다. txt 에는 Framework/ 계약만 있으므로 사실상 Framework 한정이다 -->
     <WarningsAsErrors>$(WarningsAsErrors);RS0017;RS0037</WarningsAsErrors>
   </PropertyGroup>
 
   <!-- 공개 API 분석기(UADR-0009). 버전 출처: api.nuget.org v3 실측 2026-11-26 — 최신 안정판 5.6.0(2026-07-02 게시, deprecation 없음).
-       severity 는 같은 폴더 .editorconfig 가 Framework/**.cs 에만 error 로 건다 -->
+       severity 는 같은 폴더 .editorconfig 가 셸 전체 *.cs 에 error 로 건다(B16 D9 batch 2 에서 Framework/ 밖까지 확대) -->
   <ItemGroup>
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
     <AdditionalFiles Include="PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <!-- 진단 빌드 전용 공개 형식(#if PD_DIAGNOSTICS — Diagnostics/ 의 자동화·원격 제어·계측 형식)의 선언은 하위 폴더 txt 에 두고 진단판에서만 넣는다(B12 D-8, 데이터 층과 같은 방식).
+       분석기는 PublicAPI.Unshipped*.txt 이름의 AdditionalFiles 를 모두 한 집합으로 합친다. 제품판(PdDiagnostics=false)에는 이 형식이 없으므로 넣으면 RS0017 이 난다 -->
+  <ItemGroup Condition="'$(PdDiagnostics)' == 'true'">
+    <AdditionalFiles Include="PublicAPI\diagnostics\PublicAPI.Unshipped.txt" />
+  </ItemGroup>
+
+  <!-- 제품판 전용 공개 선언: Diagnostics/Remote/RemoteProductStubs.cs 의 스텁 RemoteControlServer 는 암시적 공개 생성자를 갖지만 진단판 클래스는 private 생성자뿐이다.
+       공용 txt 에 두면 진단판에서 RS0017, 빼면 제품판에서 RS0016 이 나므로 반대 조건으로 분리한다. 스텁에 private 생성자를 넣는 것은 공개 멤버 삭제라 UADR-0009 위반이다 -->
+  <ItemGroup Condition="'$(PdDiagnostics)' != 'true'">
+    <AdditionalFiles Include="PublicAPI\product\PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
   <!-- 버전 출처: api.nuget.org v3-flatcontainer 실측(2026-10-28). Dock 12.1.0.12 nuspec 의 Avalonia 의존 = 12.1.4 -->

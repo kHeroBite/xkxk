@@ -45,12 +45,12 @@
                   <controls:DocumentControl Classes="pdMotionHostDock" IsActive="{Binding IsActive}" views:DocumentTabKeepAlive.Enable="True">
                     <!-- 측면 패널 탭 영역에서 보이는 탭이 1개 이하면 탭 줄 숨김 — 머리줄만 보인다(아래 구분선은 원 템플릿이 탭 줄 IsVisible 을 따른다) -->
                     <controls:DocumentControl.Styles>
-                      <Style Selector="controls|DocumentControl /template/ controls|DocumentTabStrip#PART_TabStrip" x:CompileBindings="False">
+                      <Style Selector="controls|DocumentControl /template/ controls|DocumentTabStrip#PART_TabStrip" x:DataType="dmc:IDocumentDock"><!-- B16: 컴파일 바인딩(탭 줄 DataContext 는 원 템플릿대로 IDocumentDock) -->
                         <Setter Property="IsVisible">
                           <MultiBinding Converter="{x:Static docking:PanelTabStripVisibility.Instance}">
                             <Binding />
                             <Binding Path="VisibleDockables.Count" />
-                            <Binding Path="Owner.VisibleDockables.Count" /><!-- 분리 창 안에서 칸이 나뉘거나 닫히면 소유자 또는 그 자식 수가 바뀐다 — 다시 계산한다 -->
+                            <Binding Path="((core:IDock)Owner).VisibleDockables.Count" /><!-- 분리 창 안에서 칸이 나뉘거나 닫히면 소유자 또는 그 자식 수가 바뀐다 — 다시 계산한다 -->
                           </MultiBinding>
                         </Setter>
                       </Style>

@@ -71,7 +71,7 @@ internal static class RemoteScrollCommands
                 var list = new JsonArray();
                 void Walk(Dock.Model.Core.IDockable d, int depth)
                 {
-                    list.Add(new JsonObject
+                    list.Add((JsonNode?)new JsonObject
                     {
                         ["id"] = d.Id,
                         ["proportion"] = d.Proportion.ToString("R", System.Globalization.CultureInfo.InvariantCulture),

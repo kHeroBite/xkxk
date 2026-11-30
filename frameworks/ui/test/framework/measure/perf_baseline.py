@@ -2,7 +2,9 @@
 """
 사용
   python3 -B perf_baseline.py --target-run <bin/run/…/net11.0> --runs 5 --out logs/b05_perf.json --away-state logs/pcaway/pc_away.json
-                              [--base-commit 25c31b6] [--repo /mnt/c/DATA/Project/xkxk] [--pct 5] [--abs PERF-01=2000] [--carryover UTODO-0029]
+                              [--base-commit 25c31b6] [--repo /mnt/c/DATA/Project/xkxk] [--pct 5] [--abs PERF-01=2000] [--abs-conf R2R[,구성…] | --no-abs] [--carryover UTODO-0029]
+    절대 한도: 기본은 구성과 무관하게 --abs(기본 PERF-01=2000)를 적용(예전 동작). --abs-conf 는 대상판 구성이 목록에 있을 때만, --no-abs 는 아예 적용하지 않는다(상대 비교만).
+    AC-308 판정 구성은 절대=R2R·상대=Work 이므로 Work 진단판 측정은 --abs-conf R2R 로 절대 한도를 건너뛴다. 결과 JSON 에 abs_applied·abs_note 가 남는다.
   python3 -B perf_baseline.py --out <json> --prepare-only   (기준판만 빌드해 캐시에 넣는다. 측정 없음·PC 비움 조건 없음·--target-run 불필요)
   python3 -B perf_baseline.py --self-test
 
@@ -175,7 +177,9 @@ def run(a, rn):
             bp, tp = os.path.join(td, "base.json"), os.path.join(td, "target.json")
             write(bp, base)
             write(tp, target)
-            jr, j = L.run_judge(bp, tp, a.pct, a.abs, os.path.join(td, "j.json"))
+            items, res["abs_note"] = abs_items(a, (res.get("profiles") or {}).get("target", {}).get("conf"))  # 절대 한도 옵션화(UTODO-0071)
+            res["abs_applied"] = items
+            jr, j = L.run_judge(bp, tp, a.pct, items, os.path.join(td, "j.json"))
         res.update(judge_rc=jr, n_base=j.get("n_base"), n_target=j.get("n_target"), alternated=j.get("alternated"),
                    metrics=j.get("metrics", {}), judge_reasons=j.get("reasons"), status={0: "PASS", 1: "FAIL"}.get(jr, "INVALID"))
     res["finished"] = now()
@@ -183,9 +187,31 @@ def run(a, rn):
     return RC.get(res["status"], 2)
 
 
+def abs_items(a, conf):
+    """절대 한도(--abs)를 이 측정에 적용할지 정한다 → (적용할 항목 목록, 사유). 기본(옵션 없음)은 예전처럼 구성과 무관하게 모두 적용.
+    --no-abs 면 적용하지 않고(상대 비교만), --abs-conf R2R[,…] 면 대상판 구성이 그 목록에 있을 때만 적용한다(AC-308 판정 구성: 절대=R2R·상대=Work)."""
+    items = list(a.abs or [])
+    if getattr(a, "no_abs", False):
+        return [], "--no-abs: 절대 한도 미적용(상대 비교만)"
+    only = [c.strip().lower() for c in (getattr(a, "abs_conf", None) or "").split(",") if c.strip()]
+    if only and str(conf or "").lower() not in only:
+        return [], "--abs-conf %s: 대상판 구성 %s 에는 절대 한도 미적용(상대 비교만)" % (",".join(only), conf)
+    return items, "적용: %s" % (",".join(items) or "없음")
+
+
 def self_test():
+    import types
     import perf_baseline_selftest as T  # 본문은 별도 파일(300줄 규칙, D-19)
-    return T.self_test()
+    mk = lambda **kw: types.SimpleNamespace(**dict({"abs": ["PERF-01=2000"]}, **kw))  # noqa: E731
+    cases = [("절대 한도 기본은 구성과 무관하게 적용(호환)", abs_items(mk(), "Work")[0] == ["PERF-01=2000"]),
+             ("--no-abs 면 미적용", abs_items(mk(no_abs=True), "R2R")[0] == []),
+             ("--abs-conf R2R 는 R2R 에만 적용(대소문자 무시)", abs_items(mk(abs_conf="R2R"), "r2r")[0] == ["PERF-01=2000"] and abs_items(mk(abs_conf="R2R"), "Work")[0] == []),
+             ("--abs-conf 는 구성을 모르면(None) 미적용", abs_items(mk(abs_conf="R2R"), None)[0] == []),
+             ("--abs-conf 여러 구성(쉼표)", abs_items(mk(abs_conf="R2R,Release"), "Release")[0] == ["PERF-01=2000"])]
+    print("\n".join(("PASS " if ok else "FAIL ") + n for n, ok in cases))
+    print("abs self-test %d/%d" % (sum(o for _, o in cases), len(cases)))
+    rc = T.self_test()
+    return rc if rc else (0 if all(o for _, o in cases) else 1)
 
 
 def main():
@@ -194,6 +220,7 @@ def main():
                      ("--base-commit", {"default": "25c31b6"}), ("--repo", {"default": "/mnt/c/DATA/Project/xkxk"}),
                      ("--pct", {"type": float, "default": 5.0}), ("--abs", {"action": "append", "default": None}),
                      ("--carryover", {"default": "UTODO-0029"}), ("--exit-after", {"type": int, "default": 3}),
+                     ("--no-abs", {"action": "store_true"}), ("--abs-conf", {}),
                      ("--prepare-only", {"action": "store_true"}), ("--no-stage", {"action": "store_true"}), ("--self-test", {"action": "store_true"})):
         ap.add_argument(name, **kw)
     a = ap.parse_args()

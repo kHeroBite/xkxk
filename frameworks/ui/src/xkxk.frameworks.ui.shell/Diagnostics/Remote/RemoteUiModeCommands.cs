@@ -92,7 +92,7 @@ public static class RemoteUiModeCommands
                 var tabs = new JsonArray();
                 foreach (var e in entries.Where(x => x.TabOrder >= 0).OrderBy(x => x.TabOrder))
                 {
-                    tabs.Add(JsonValue.Create(e.Id)); // WASM 리플렉션 없는 경로
+                    tabs.Add((JsonNode?)JsonValue.Create(e.Id)); // WASM 리플렉션 없는 경로
                 }
 
                 var drawer = new JsonArray();
@@ -101,10 +101,10 @@ public static class RemoteUiModeCommands
                     var ids = new JsonArray();
                     foreach (var d in e.DesktopIds)
                     {
-                        ids.Add(JsonValue.Create(d));
+                        ids.Add((JsonNode?)JsonValue.Create(d));
                     }
 
-                    drawer.Add(new JsonObject
+                    drawer.Add((JsonNode)new JsonObject
                     {
                         ["id"] = JsonValue.Create(e.Id),
                         ["group"] = JsonValue.Create(e.IsGroup),
@@ -201,7 +201,7 @@ public static class RemoteUiModeCommands
         {
             var d = UiStyleRules.Classify(t);
             var e = UiStyleRules.Resolve(d, setting, width > 0 ? width : (t.WindowWidthDp ?? t.SmallestWidthDp ?? 0), previous, compact);
-            cases.Add(new JsonObject { ["name"] = name, ["pass"] = d == wantDevice && e == wantStyle, ["detail"] = $"device={d}(기대 {wantDevice}) effective={e}(기대 {wantStyle})" });
+            cases.Add((JsonNode)new JsonObject { ["name"] = name, ["pass"] = d == wantDevice && e == wantStyle, ["detail"] = $"device={d}(기대 {wantDevice}) effective={e}(기대 {wantStyle})" });
         }
 
         var and = PlatformKind.Android;
@@ -233,7 +233,7 @@ public static class RemoteUiModeCommands
         Case("null_all_unknown", new(PlatformKind.Unknown), DeviceClass.Pc, UiStyle.Tablet, width: 700);
 
         var oldPath = UiStyleRules.Classify(true, 400) == DeviceClass.Phone && UiStyleRules.Classify(true, 900) == DeviceClass.Tablet && UiStyleRules.Classify(false, 400) == DeviceClass.Pc;
-        cases.Add(new JsonObject { ["name"] = "legacy_classify_touch_shortside", ["pass"] = oldPath, ["detail"] = "Classify(bool,double) 위임 동일" });
+        cases.Add((JsonNode)new JsonObject { ["name"] = "legacy_classify_touch_shortside", ["pass"] = oldPath, ["detail"] = "Classify(bool,double) 위임 동일" });
 
         var passed = cases.Count(c => c?["pass"]?.GetValue<bool>() == true);
         return new JsonObject { ["cases"] = cases, ["passed"] = passed, ["total"] = cases.Count };
@@ -252,7 +252,7 @@ public static class RemoteUiModeCommands
         var allowed = new JsonArray();
         foreach (var x in s.Allowed)
         {
-            allowed.Add(JsonValue.Create(x.ToString()));
+            allowed.Add((JsonNode?)JsonValue.Create(x.ToString()));
         }
 
         var last = s.LastTransition is { } t

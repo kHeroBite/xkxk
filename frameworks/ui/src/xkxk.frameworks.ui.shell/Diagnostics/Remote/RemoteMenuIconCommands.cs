@@ -61,7 +61,7 @@ internal static class RemoteMenuIconCommands
             var ok = kind != "none" && present && found != false;
             if (ok) { withIcon++; }
             if (!ok && mi.IsVisible) { missing.Add((JsonNode?)JsonValue.Create(aid.Length > 0 ? aid : MenuHeaderText.Of(mi.Header))); } // 제네릭 Add<string> 은 웹(리플렉션 메타데이터 없음)에서 NotSupportedException
-            into.Add(new JsonObject
+            into.Add((JsonNode?)new JsonObject
             {
                 ["id"] = aid,
                 ["header"] = MenuHeaderText.Of(mi.Header),
@@ -92,8 +92,9 @@ internal static class RemoteMenuIconCommands
 
         if (glyph is not null)
         {
-            var key = Prop(glyph, "EffectiveIconKey") as string ?? attached;
-            return (Prop(glyph, "Document") is null ? "window" : "doc", key, HasGeometry(key), true);
+            var doc = Prop(glyph, "Document");
+            var key = (doc is xkxk.frameworks.ui.shell.Docking.PocDocument d ? xkxk.frameworks.ui.shell.Docking.WindowDisplay.IconKeyOf(d) : Prop(glyph, "IconKey") as string) ?? attached; // WindowIcon.EffectiveIconKey 와 같은 계산(CLR 리플렉션 대신 셸 형식 직접 참조)
+            return (doc is null ? "window" : "doc", key, HasGeometry(key), true);
         }
 
         return attached is null ? ("none", null, null, icon is not null) : ("window", attached, HasGeometry(attached), false);
@@ -101,7 +102,8 @@ internal static class RemoteMenuIconCommands
 
     private static IEnumerable<Control> SelfAndLogical(Control c) => new[] { c }.Concat(c.GetLogicalDescendants().OfType<Control>());
 
-    private static object? Prop(object o, string name) => o.GetType().GetProperty(name)?.GetValue(o);
+    /// <summary>Avalonia 속성 등록부에서 이름으로 찾아 읽는다(트리밍 안전 — CLR 리플렉션 없음).</summary>
+    private static object? Prop(Control o, string name) => AvaloniaPropertyRegistry.Instance.FindRegistered(o, name) is { } p ? o.GetValue(p) : null;
 
     /// <summary>화면 층 첨부 속성 MenuIcon.Key 를 등록부에서 이름으로 찾는다(형식 참조 없음).</summary>
     private static string? AttachedKey(MenuItem mi)

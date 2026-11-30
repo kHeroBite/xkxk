@@ -24,7 +24,7 @@ internal static class RemoteBackgroundSelfTest
     {
         var cases = new JsonArray();
         var limits = new BackgroundImageLimits(4096, 16384, BackgroundImageLimits.DefaultFormats);
-        void Case(string name, bool pass, string detail) => cases.Add(new JsonObject { ["name"] = name, ["pass"] = pass, ["detail"] = detail });
+        void Case(string name, bool pass, string detail) => cases.Add((JsonNode)new JsonObject { ["name"] = name, ["pass"] = pass, ["detail"] = detail });
 
         string Check(string file, byte[] data, BackgroundRejectReason want)
         {

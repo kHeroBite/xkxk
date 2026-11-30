@@ -24,7 +24,7 @@ internal static class RemoteBusySelfTest
             service.VisibilityChanged += (scope, visible) => log.Add($"{clock.NowMs}:{scope}:{(visible ? "show" : "hide")}");
             service.Armed += (scope, armed) => log.Add($"{clock.NowMs}:{scope}:{(armed ? "arm" : "disarm")}");
             var failure = run(clock, service, log);
-            cases.Add(new JsonObject { ["name"] = name, ["pass"] = failure is null, ["detail"] = failure ?? string.Join(",", log), ["pendingAfter"] = service.PendingTimerCount });
+            cases.Add((JsonNode)new JsonObject { ["name"] = name, ["pass"] = failure is null, ["detail"] = failure ?? string.Join(",", log), ["pendingAfter"] = service.PendingTimerCount });
         }
 
         static string? Expect(List<string> log, params string[] want) =>

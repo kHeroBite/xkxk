@@ -120,7 +120,7 @@
                     VerticalContentAlignment="Center"
                     AutomationProperties.AutomationId="{Binding Id, StringFormat='shell.tab.{0}'}"
                     AutomationProperties.Name="{Binding Title}"
-                    Command="{ReflectionBinding $parent[ListBox].DataContext.TabClickCommand}"
+                    Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).TabClickCommand}"
                     CommandParameter="{Binding}">
               <!-- 표시 방식(ui.shell.title_tab.display, 22 §3): 기본 아이콘+제목, icon 은 아이콘만(제목은 툴팁), title 은 제목만(불러오는 중 대체 표시는 위 스타일) -->
               <Grid ColumnDefinitions="Auto,*">
@@ -131,7 +131,7 @@
             <Button Classes="tabClose" Padding="4,0" Margin="0,0,2,0" HorizontalAlignment="Right" VerticalAlignment="Center" Background="Transparent" BorderThickness="0"
                     AutomationProperties.AutomationId="{Binding Id, StringFormat='shell.tabClose.{0}'}" AutomationProperties.Name="{loc:Tr menu.window.close}"
                     ToolTip.Tip="{loc:Tr menu.window.close}"
-                    Command="{ReflectionBinding $parent[ListBox].DataContext.CloseCommand}"
+                    Command="{Binding $parent[ListBox].((vm:MainViewModel)DataContext).CloseCommand}"
                     CommandParameter="{Binding}"><PathIcon Width="8" Height="8" Data="{StaticResource PdGlyphClose}" /></Button>
             <Border Classes="tabBusyLine" Classes.busyShown="{Binding #TabIcon.IsBusyShown}" Height="2" VerticalAlignment="Bottom" IsHitTestVisible="False" Background="{DynamicResource PdBrushAccent}"
                     AutomationProperties.AutomationId="{Binding Id, StringFormat='shell.tabBusyLine.{0}'}" />

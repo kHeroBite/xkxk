@@ -10,9 +10,14 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>xkxk.frameworks.ui.hosting.android</RootNamespace>
     <AssemblyName>xkxk.frameworks.ui.hosting.android</AssemblyName>
-    <IsPackable>false</IsPackable>
     <!-- 공개 API 고정(UADR-0009): 공개 진입점 변경을 오류로 막는다 -->
     <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0026;RS0027;RS0036;RS0037</WarningsAsErrors>
+    <!-- B16 D1: 트리밍·AOT·단일 파일 분석기를 켜 라이브러리 경고를 빌드에서 드러낸다(억제는 aot_suppressions.json 등록분만) -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- B16 D2: 패키지 개별 메타. 8개 라이브러리 모두 packable 이라 이전의 IsPackable=false 는 지웠다(pack 은 B17).
+         공통 메타(버전·저자 등)는 src/Directory.Build.props 가 준다 -->
+    <PackageId>xkxk.frameworks.ui.hosting.android</PackageId>
+    <Description>별별UI Android 호스팅 라이브러리입니다. 셸·화면 조립 층을 Android 앱에 올리는 기반 Application·Activity·시작 보조를 공개합니다.</Description>
     <!-- SDK·JDK 경로: 실행 프로젝트와 같은 규칙(환경변수 PD_ANDROID_SDK·PD_JAVA_SDK, 없으면 이 PC 실측 경로) -->
     <AndroidSdkDirectory Condition="'$(PD_ANDROID_SDK)' != ''">$(PD_ANDROID_SDK)</AndroidSdkDirectory>
     <AndroidSdkDirectory Condition="'$(PD_ANDROID_SDK)' == '' and Exists('C:\Program Files (x86)\Android\android-sdk')">C:\Program Files (x86)\Android\android-sdk</AndroidSdkDirectory>

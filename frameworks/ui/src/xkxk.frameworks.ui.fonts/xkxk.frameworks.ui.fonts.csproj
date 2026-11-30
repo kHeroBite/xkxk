@@ -11,7 +11,22 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>xkxk.frameworks.ui.fonts</RootNamespace>
     <AssemblyName>xkxk.frameworks.ui.fonts</AssemblyName>
+    <!-- 트리밍·AOT·단일 파일 분석기를 켠다(B16 D1, a15). 공통 패키지 메타는 src/Directory.Build.props.
+         Company·Product·Copyright 가 어셈블리 특성으로 들어가 이 어셈블리 해시는 B16 에서 한 번 바뀐다(이후 같은 입력이면 같은 해시) -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <PackageId>xkxk.frameworks.ui.fonts</PackageId>
+    <Description>별별UI 웹 글꼴 어셈블리 — 코드 없이 임베드 한글 글꼴만 담아 앱 코드가 바뀌어도 브라우저 캐시를 다시 쓰게 합니다.</Description>
+    <!-- 공개 API 고정(UADR-0009, B16 D9 batch 2): 공개 형식 0 이라 Unshipped 는 비어 있다. 앞으로 생길 공개 API 를 오류로 막는다 -->
+    <WarningsAsErrors>$(WarningsAsErrors);RS0016;RS0017;RS0026;RS0036;RS0037</WarningsAsErrors>
   </PropertyGroup>
+
+  <!-- 공개 API 분석기(UADR-0009, B16 D9). 공개 형식은 0 이지만 앞으로 생길 공개 API 를 고정하려고 켠다.
+       batch 1 은 분석기 기본 경고 수준으로 켰고 batch 2 에서 오류로 올렸다(위 WarningsAsErrors). 참조 전파 방지를 위해 PrivateAssets=all -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; native; contentfiles; analyzers; buildtransitive" />
+    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
+    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
+  </ItemGroup>
 
   <!-- 재현 가능한 빌드(odev-r2-build): 같은 입력이면 같은 어셈블리 해시가 나오게 한다. 브라우저 캐시가 어셈블리 해시를 키로 쓰기 때문이다.
        Deterministic: .NET SDK 기본값이 true 이나 명시한다(learn.microsoft.com/dotnet/core/project-sdk/msbuild-props#deterministic).

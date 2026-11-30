@@ -165,7 +165,7 @@ internal static class MdiReleaseTrace
     public static JsonObject ToJson()
     {
         var arr = new JsonArray();
-        foreach (var (t, k, w) in s_events) { arr.Add(new JsonObject { ["t"] = t, ["kind"] = k, ["what"] = w }); }
+        foreach (var (t, k, w) in s_events) { arr.Add((JsonNode)new JsonObject { ["t"] = t, ["kind"] = k, ["what"] = w }); }
         return new JsonObject { ["armed"] = s_armed, ["windowMs"] = WindowMs, ["ticks"] = Ticks, ["releases"] = s_releases, ["subscribed"] = s_subscribed.Count, ["events"] = arr };
     }
 }

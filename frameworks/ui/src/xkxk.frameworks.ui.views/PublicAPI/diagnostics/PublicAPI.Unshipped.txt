@@ -1,0 +1,9 @@
+#nullable enable
+const xkxk.frameworks.ui.views.Diagnostics.Gallery.ControlGallery.TitlePrefix = "Gallery · " -> string!
+static xkxk.frameworks.ui.views.Diagnostics.Gallery.ControlGallery.Open() -> xkxk.frameworks.ui.shell.Docking.PocDocument?
+static xkxk.frameworks.ui.views.Diagnostics.Gallery.ControlGallery.RegisterRemote(xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter! r) -> void
+xkxk.frameworks.ui.views.Diagnostics.Gallery.ControlGallery
+xkxk.frameworks.ui.views.Diagnostics.Gallery.GalleryView
+xkxk.frameworks.ui.views.Diagnostics.Gallery.GalleryView.GalleryView() -> void
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.ComputeHash() -> (string! Hash, bool WasMaterialized)
+xkxk.frameworks.ui.views.Documents.GridLayoutProbe.DiagLastMeasureGiven.get -> Avalonia.Size

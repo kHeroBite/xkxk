@@ -4,6 +4,14 @@
 > 2026-11-24 에 Pd 저장소(`Pd:LESSONS.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-11-30 — 별별UI B16 사이클 교훈(conv_179594258694, odone)
+
+1. **판정기 정규식은 실제 로그로 양성·음성을 둘 다 돌려 본 뒤 적용한다(D-39·D-41).** b16 판정기가 `rc=0` 을 로그 맨 끝 300자에서만 찾아, 빌드 스크립트가 `end rc=0` 뒤에 `BUNDLE=`·`APK=` 줄을 더 쓰는 웹·Android 로그를 거짓 FAIL 로 냈다(A9·A10). 고치는 사람이 두 번 틀렸고(정규식·`.rc` 경로), 세 번째에 실제 로그 사본으로 end rc=1 사본·`.rc` 없는 사본이 FAIL, 원본이 PASS 임을 확인하고서야 확정했다. 같은 사이클 `aot_warnings_check.py` 도 `Trim analysis warning IL` 접두 줄을 놓쳐 75건 중 1건만 셌다(거짓 통과 위험). 판정기를 고칠 때는 상상한 문자열이 아니라 실제 로그 파일을 입력으로, 반드시 통과해야 할 것과 반드시 실패해야 할 것을 각각 1개 이상 돌린 뒤 적용한다. 판정 대상 출력 형식(빌드 스크립트)은 다른 도구가 읽으므로 판정기 쪽을 맞춘다.
+2. **Android TrimMode=partial 에서는 `IsTrimmable` 표식 없는 서드파티가 통째로 분석돼 IL2104 가 난다.** 시험대 Android Release 는 SDK 기본 TrimMode=partial 이라 표식 없는 Avalonia.DesignerSupport·Dock.Avalonia·Dock.MarkupExtension·DataGrid 를 통째로 남기고 쓰지 않는 코드까지 경고했다. `TrimmerRootAssembly` 는 어셈블리 전체를 뿌리로 고정해 오히려 분석 범위를 넓히는 역효과라 쓰지 않았고, 이 4개만 `TrimmableAssembly` 로 두어 웹(TrimMode=full)과 같은 범위로 맞췄다(a15 §5.1). 또 `IsAotCompatible` 이 `IsTrimmable` 을 켜 라이브러리가 처음으로 멤버 트리밍 대상이 되므로(D-40), 빌드 경고 0 만으로 끝내지 말고 Release 앱 실기 기동으로 확인한다(AC-628).
+3. **공개 API 를 고정하면 문서의 '공개 계약 아님' 문구가 정책과 어긋난다(D-44).** PublicAPI 분석기를 셸 전체로 넓혀 모든 public 형식이 호환 보장 대상(UADR-0009)이 됐는데, `docs/README.md` 는 여전히 '셸 뷰모델·도킹·테마는 공개 계약 아님(쓰지 말 것)'이라 적고 있었다. 공개 범위·호환 정책을 바꾸는 batch 는 소비자 문서의 공개 범위 설명을 같은 batch 에서 grep 해 맞춘다. 권장 진입점 안내와 호환 보장 범위는 다른 말이다.
+4. **층 검사기가 빌드 전용 분석기를 런타임 참조로 오판했다(D-42).** ui 층에 PublicApiAnalyzers(PrivateAssets=all)를 넣자 `tools/check_layers.py` 가 허용 밖 패키지로 판정했다. 층 규칙의 취지는 산출물·소비자에게 전달되는 참조 제한이므로, PrivateAssets=all 분석기만 빼고 그 밖의 참조는 계속 거부하게 고쳤다(self-test 양성·음성). 검사기에 예외를 더할 때는 예외 조건을 좁게 잡고 '예외가 아닌 것은 여전히 거부되는지' 음성 사례를 함께 넣는다. 하위 요소 형식(`<PrivateAssets>all</PrivateAssets>`)은 아직 못 읽는다(UTODO-0076).
+5. **문서 생성 파서가 형식을 짧은 이름으로 묶으면 같은 이름 형식이 서로 덮어쓴다(D-43).** 공개 범위를 넓히자 `MotionPreference`(ui.Motion·shell.Theming)가 충돌해 뒤 것이 앞 것을 덮어 미해석 6줄이 생겼고 `gen_api_docs` rc=2·`consumer_docs_check` K10 FAIL 이 났다. 대상 범위를 넓히는 작업은 이름 충돌을 먼저 센다. 충돌한 형식만 이름공간으로 한정해 읽는 순서와 무관하게 하고, 충돌 없는 앵커는 바꾸지 않는다.
+
 ## 2026-11-30 — 별별UI B15 사이클 교훈(conv_179594258694, odone)
 
 1. **판정기가 엄격 JSON 으로 읽는 파일에 `//` 주석을 넣으면 판정기가 죽는다.** 시나리오 5개(`testbed/scenarios/*.json`)에 설명용 `//` 주석을 달았더니 게이트(b15_gate A5)의 `json.loads` 가 JSONDecodeError 로 판정 불가가 됐다(odev-8 발견). 앱 쪽 로더가 주석을 허용해도 판정기·다른 도구는 엄격 JSON 으로 읽는다. 기계가 읽는 JSON 에는 주석을 넣지 않고 설명은 `description` 같은 필드나 문서(a14)에 둔다. 작성 직후 `python3 -c "import json,sys;json.load(open(sys.argv[1]))" <파일>` 로 한 번 확인한다.

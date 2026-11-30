@@ -53,16 +53,26 @@ public static class GridMeasureTrace
     private static string MeasureStack()
     {
         var sb = new StringBuilder();
-        var frames = new System.Diagnostics.StackTrace(2, false).GetFrames();
-        foreach (var f in frames)
+        // StackFrame.GetMethod 는 트리밍 경고(IL2026)라 문자열 스택("at 이름공간.형식.메서드(인자)")에서 형식·메서드 이름만 읽는다(B16 D6⑤)
+        var text = new System.Diagnostics.StackTrace(2, false).ToString();
+        foreach (var raw in text.Split('\n'))
         {
-            var m = f.GetMethod();
-            if (m is null) { continue; }
-            var n = m.Name;
+            var line = raw.Trim();
+            var sp = line.IndexOf(' ');
+            var paren = line.IndexOf('(');
+            if (sp < 0 || paren <= sp) { continue; }
+            var full = line.Substring(sp + 1, paren - sp - 1);
+            var gen = full.IndexOf('[');
+            if (gen >= 0) { full = full.Substring(0, gen); } // 제네릭 메서드 인자 [T] 제거
+            var dot = full.LastIndexOf('.');
+            if (dot <= 0) { continue; }
+            var n = full.Substring(dot + 1);
             var keep = n.Contains("Measure") || n.Contains("Layout") || n.Contains("Arrange") || n.StartsWith("Calculate") || n.Contains("Proportion");
             if (!keep) { continue; }
+            var type = full.Substring(0, dot);
+            type = type.Substring(System.Math.Max(type.LastIndexOf('.'), type.LastIndexOf('+')) + 1); // 중첩 형식은 안쪽 이름(DeclaringType.Name 과 같음)
             if (sb.Length > 0) { sb.Append(" <- "); }
-            sb.Append(m.DeclaringType?.Name).Append('.').Append(n);
+            sb.Append(type).Append('.').Append(n);
             if (sb.Length > 1500) { sb.Append(" …"); break; }
         }
 

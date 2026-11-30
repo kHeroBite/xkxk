@@ -106,7 +106,7 @@ internal static class RemoteSystemCommands
                 continue;
             }
 
-            items.Add(new JsonObject
+            items.Add((JsonNode)new JsonObject
             {
                 ["id"] = id,
                 ["enabled"] = m.IsEffectivelyEnabled,
@@ -143,7 +143,7 @@ internal static class RemoteSystemCommands
             {
                 if (child is Separator)
                 {
-                    items.Add(new JsonObject { ["separator"] = true, ["depth"] = depth, ["parent"] = parentId });
+                    items.Add((JsonNode)new JsonObject { ["separator"] = true, ["depth"] = depth, ["parent"] = parentId });
                     continue;
                 }
 
@@ -153,7 +153,7 @@ internal static class RemoteSystemCommands
                 }
 
                 var mid = Avalonia.Automation.AutomationProperties.GetAutomationId(m);
-                items.Add(new JsonObject
+                items.Add((JsonNode)new JsonObject
                 {
                     ["id"] = mid,
                     ["header"] = m.Header switch { string s => s, Control c => VisualTreeInspector.TextOf(c), var o => o?.ToString() },
@@ -192,7 +192,7 @@ internal static class RemoteSystemCommands
             var pin = c.GetVisualDescendants().OfType<Avalonia.Controls.Button>()
                 .FirstOrDefault(b => b.Name is TemplateParts.PinButton or TemplateParts.ToolPinButton);
             var pinParam = pin?.CommandParameter;
-            list.Add(new JsonObject
+            list.Add((JsonNode)new JsonObject
             {
                 ["visible"] = c.IsEffectivelyVisible,
                 ["dockId"] = dock?.Id,

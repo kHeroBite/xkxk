@@ -96,8 +96,22 @@ internal static class WindowPosTrace
     /// <summary>관리 코드 호출 스택 요약(훅 자신 제외, 최대 8 프레임 '형식.메서드').</summary>
     private static string StackSummary()
     {
+        // B16 IL2026: StackFrame.GetMethod() 대신 트리밍 안전한 DiagnosticMethodInfo(.NET 9+) 로 '형식.메서드' 를 만든다(출력 모양 그대로)
         var frames = new StackTrace(2, false).GetFrames();
-        return string.Join("<", frames.Take(8).Select(f => f.GetMethod() is { } m ? $"{m.DeclaringType?.Name}.{m.Name}" : "?"));
+        return string.Join("<", frames.Take(8).Select(f => DiagnosticMethodInfo.Create(f) is { } m ? $"{ShortTypeName(m.DeclaringTypeName)}.{m.Name}" : "?"));
+    }
+
+    // 정규화된 형식 이름에서 마지막 '.' 뒤 이름만 남긴다(기존 Type.Name 표기와 맞춤)
+    private static string ShortTypeName(string? full)
+    {
+        if (full is null)
+        {
+            return "";
+        }
+
+        var cut = full.IndexOf('[');
+        var head = cut < 0 ? full : full[..cut];
+        return head[(head.LastIndexOf('.') + 1)..];
     }
 #endif
 }

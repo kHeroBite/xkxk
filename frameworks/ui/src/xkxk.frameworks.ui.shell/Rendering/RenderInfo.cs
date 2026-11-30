@@ -23,7 +23,7 @@ public static class RenderInfo
             var locator = Type.GetType("Avalonia.AvaloniaLocator, Avalonia.Base");
             var current = locator?.GetProperty("Current", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
             var type = Type.GetType("Avalonia.Platform.IPlatformGraphics, Avalonia.Base");
-            var get = current?.GetType().GetMethod("GetService", [typeof(Type)]);
+            var get = current is null ? null : locator!.GetMethod("GetService", [typeof(Type)]); // 상수 이름으로 얻은 형식이라 트리밍 분석이 메서드를 보존한다(IL2075 해소, Current 의 실제 형식은 AvaloniaLocator)
             if (type is null || get is null)
             {
                 return "?";

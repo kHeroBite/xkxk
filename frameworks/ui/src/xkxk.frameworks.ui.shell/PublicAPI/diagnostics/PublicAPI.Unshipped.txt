@@ -1,0 +1,376 @@
+#nullable enable
+const xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.DefaultCapacity = 4096 -> int
+const xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.DefaultTailMs = 600 -> int
+const xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.MaxCapacity = 32768 -> int
+const xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.MaxTailMs = 3000 -> int
+const xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.MinCapacity = 256 -> int
+const xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.MinTailMs = 0 -> int
+const xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteControlServer.DefaultPort = 5960 -> int
+const xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteControlServer.EnvName = "PD_REMOTE_CONTROL" -> string!
+const xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteInfoPath.DataDirEnv = "PD_DATA_DIR" -> string!
+const xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteInfoPath.FileName = "remote-control.json" -> string!
+const xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.MaxDumpDepth = 400 -> int
+override xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Equals(object? obj) -> bool
+override xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.GetHashCode() -> int
+override xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.ToString() -> string!
+override xkxk.frameworks.ui.shell.Docking.MagnetRun.Equals(object? obj) -> bool
+override xkxk.frameworks.ui.shell.Docking.MagnetRun.GetHashCode() -> int
+override xkxk.frameworks.ui.shell.Docking.MagnetRun.ToString() -> string!
+override xkxk.frameworks.ui.shell.Docking.MagnetStep.Equals(object? obj) -> bool
+override xkxk.frameworks.ui.shell.Docking.MagnetStep.GetHashCode() -> int
+override xkxk.frameworks.ui.shell.Docking.MagnetStep.ToString() -> string!
+override xkxk.frameworks.ui.shell.Platform.WindowIconState.Equals(object? obj) -> bool
+override xkxk.frameworks.ui.shell.Platform.WindowIconState.GetHashCode() -> int
+override xkxk.frameworks.ui.shell.Platform.WindowIconState.ToString() -> string!
+static readonly xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.Indented -> System.Text.Json.JsonSerializerOptions!
+static xkxk.frameworks.ui.shell.Diagnostics.AutomationBridge.Capture(Avalonia.Controls.TopLevel! top) -> byte[]!
+static xkxk.frameworks.ui.shell.Diagnostics.AutomationBridge.FileWriter.get -> System.Func<string!, byte[]!, System.Threading.Tasks.Task!>?
+static xkxk.frameworks.ui.shell.Diagnostics.AutomationBridge.FileWriter.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.AutomationBridge.Parse(System.Collections.Generic.IReadOnlyList<string!>! args) -> xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions!
+static xkxk.frameworks.ui.shell.Diagnostics.AutomationBridge.Platform.get -> string!
+static xkxk.frameworks.ui.shell.Diagnostics.AutomationBridge.RunCommandAsync(xkxk.frameworks.ui.shell.Docking.IShellCommands! shell, Avalonia.Controls.TopLevel! top, string! cmd) -> System.Threading.Tasks.Task!
+static xkxk.frameworks.ui.shell.Diagnostics.AutomationBridge.ThemeCensusAsync(Avalonia.Controls.TopLevel! top, string? themeId) -> System.Threading.Tasks.Task!
+static xkxk.frameworks.ui.shell.Diagnostics.AutomationBridge.WaitFramesAsync(Avalonia.Controls.TopLevel! top, int n) -> System.Threading.Tasks.Task!
+static xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.Calls() -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall!>!
+static xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.Clear() -> void
+static xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.operator !=(xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall? left, xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall? right) -> bool
+static xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.operator ==(xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall? left, xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall? right) -> bool
+static xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.Trace(Avalonia.Visual! view, Avalonia.Size raw) -> void
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.NoteNearToggle() -> void
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.NoteRestoreStep() -> void
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.NoteSpreadStep() -> void
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Time(xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage stage) -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Scope
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Chrome() -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Scope
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Enabled.get -> bool
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Full.get -> bool
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.GanttRender() -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Scope
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.InstallFromArgs(string![]! args) -> void
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.NoteGanttMeasure() -> void
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Place() -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Scope
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Reset() -> void
+static xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.ToJson() -> System.Text.Json.Nodes.JsonObject!
+static xkxk.frameworks.ui.shell.Diagnostics.NotificationPanelProbe.AttachedCount.get -> int
+static xkxk.frameworks.ui.shell.Diagnostics.NotificationPanelProbe.AttachedCount.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.NotificationPanelProbe.CreatedCount.get -> int
+static xkxk.frameworks.ui.shell.Diagnostics.NotificationPanelProbe.CreatedCount.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.NotificationPanelProbe.LayoutMode.get -> string?
+static xkxk.frameworks.ui.shell.Diagnostics.NotificationPanelProbe.LayoutMode.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.PinchZoomDiag.RegisterRemote(xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter! r) -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter.AddExtension(System.Action<xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter!>! extension) -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.CaptureAffinityProbe.get -> System.Func<System.Collections.Generic.IReadOnlyList<(string! Window, uint? Affinity)>!>?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.CaptureAffinityProbe.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.CaptureProtectProbe.get -> System.Func<bool?>?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.CaptureProtectProbe.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.MenuMaterialize.get -> System.Action?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.MenuMaterialize.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.NoteStartupRestoreAsync(bool? restored, System.Exception? error) -> System.Threading.Tasks.Task!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.SdiZOrderProbe.get -> System.Func<System.Collections.Generic.IReadOnlyList<string!>?>?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.SdiZOrderProbe.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommands.StartupRestore.get -> string?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteControlServer.RequestedPort(System.Collections.Generic.IReadOnlyList<string!>! args) -> int?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttp.ReadAsync(System.IO.Stream! s, System.Net.IPEndPoint? remote, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task<xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest!>!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttp.WriteAsync(System.IO.Stream! s, int status, string! contentType, byte[]! body, System.Threading.CancellationToken ct) -> System.Threading.Tasks.Task!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteInfoPath.Configure(System.Collections.Generic.IReadOnlyList<string!>! args) -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteInfoPath.Current.get -> string!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteModalCommands.OsEnabledProbe.get -> System.Func<Avalonia.Controls.TopLevel!, bool?>?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteModalCommands.OsEnabledProbe.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.Bool(this System.Text.Json.Nodes.JsonObject! a, string! key, bool fallback = false) -> bool
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.EnumArg<T>(this System.Text.Json.Nodes.JsonObject! a, string! key) -> T?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.Error(string! cmd, string! error) -> string!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.Int(this System.Text.Json.Nodes.JsonObject! a, string! key) -> int?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.NotReady(string! cmd, string! reason, string! error) -> string!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.Num(this System.Text.Json.Nodes.JsonObject! a, string! key) -> double?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.Ok(string! cmd, System.Text.Json.Nodes.JsonNode? result, double ms, double? elapsedMs = null, double? frameMs = null) -> string!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.ParseObject(string? json) -> System.Text.Json.Nodes.JsonObject!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.ReqStr(this System.Text.Json.Nodes.JsonObject! a, string! key) -> string!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol.Str(this System.Text.Json.Nodes.JsonObject! a, string! key) -> string?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteUiModeCommands.MainRaiseZ.get -> System.Action<Avalonia.Controls.Window!>?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteUiModeCommands.MainRaiseZ.set -> void
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.AutomationIdOf(Avalonia.Controls.Control! c) -> string!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.CacheDocumentHosts() -> System.IDisposable!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.Describe(Avalonia.Controls.Control! c, Avalonia.Controls.TopLevel? top = null) -> System.Text.Json.Nodes.JsonObject!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.DocumentHost(xkxk.frameworks.ui.shell.Docking.PocDocument! doc) -> Avalonia.Controls.Control?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.DocumentScope(xkxk.frameworks.ui.shell.Docking.PocDocument! doc) -> Avalonia.Visual?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.Dump(Avalonia.Visual! root, bool named = true, int maxDepth = 60) -> System.Text.Json.Nodes.JsonObject!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.Find(string! id, Avalonia.Visual? root = null) -> Avalonia.Controls.Control?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.Main() -> Avalonia.Controls.TopLevel!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.MdiStacking(xkxk.frameworks.ui.shell.Docking.PocDocument! doc) -> (int ZIndex, int ChildIndex)?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.ReadyAsync() -> System.Threading.Tasks.Task<(bool Ready, string? Reason)>!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.Require(string! id, Avalonia.Visual? root = null) -> Avalonia.Controls.Control!
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.TextOf(Avalonia.Controls.Control! c) -> string?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.TopLevelOf(xkxk.frameworks.ui.shell.Docking.PocDocument! doc) -> Avalonia.Controls.TopLevel?
+static xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector.TopLevels() -> System.Collections.Generic.IReadOnlyList<Avalonia.Controls.TopLevel!>!
+static xkxk.frameworks.ui.shell.Docking.DockFactoryDiag.NotificationContentEmpty.get -> bool
+static xkxk.frameworks.ui.shell.Docking.DockFactoryDiag.NotificationDiagSwitches.get -> string!
+static xkxk.frameworks.ui.shell.Docking.MagnetDriver.MoveBy(Avalonia.Controls.TopLevel! top, xkxk.frameworks.ui.shell.Docking.PocDocument! document, double dx, double dy, int steps) -> xkxk.frameworks.ui.shell.Docking.MagnetRun!
+static xkxk.frameworks.ui.shell.Docking.MagnetDriver.ResizeBy(Avalonia.Controls.TopLevel! top, xkxk.frameworks.ui.shell.Docking.PocDocument! document, Dock.Avalonia.Mdi.MdiResizeDirection edge, double d, int steps) -> xkxk.frameworks.ui.shell.Docking.MagnetRun!
+static xkxk.frameworks.ui.shell.Docking.MagnetRun.operator !=(xkxk.frameworks.ui.shell.Docking.MagnetRun? left, xkxk.frameworks.ui.shell.Docking.MagnetRun? right) -> bool
+static xkxk.frameworks.ui.shell.Docking.MagnetRun.operator ==(xkxk.frameworks.ui.shell.Docking.MagnetRun? left, xkxk.frameworks.ui.shell.Docking.MagnetRun? right) -> bool
+static xkxk.frameworks.ui.shell.Docking.MagnetStep.operator !=(xkxk.frameworks.ui.shell.Docking.MagnetStep? left, xkxk.frameworks.ui.shell.Docking.MagnetStep? right) -> bool
+static xkxk.frameworks.ui.shell.Docking.MagnetStep.operator ==(xkxk.frameworks.ui.shell.Docking.MagnetStep? left, xkxk.frameworks.ui.shell.Docking.MagnetStep? right) -> bool
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.CoalesceDropped.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.CoalesceFlushed.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.CoalesceHeld.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.CoalesceReplayed.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.EarlyComputed.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.EarlyComputed.set -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.EarlyUsed.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.EarlyUsed.set -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.HitTestOffActive.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.HitTestOffAppliedTotal.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.NoteCoalesce(int held = 0, int replayed = 0, int flushed = 0, int dropped = 0) -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.NoteHitTest(int applied, int active) -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.ReleaseFlushed.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.ReleaseFlushed.set -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.ResetCoalesce() -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.RestoreFlushed.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.RestoreFlushed.set -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.RestoreFrames.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.RestoreFrames.set -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.RestoreQueued.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.RestoreQueued.set -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.SiblingsBounded.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.SiblingsBounded.set -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.SpreadCanceled.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.SpreadCanceled.set -> void
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.SpreadFrames.get -> int
+static xkxk.frameworks.ui.shell.Docking.MdiMoveLight.SpreadFrames.set -> void
+static xkxk.frameworks.ui.shell.Docking.PanelJoinDrag.Probe(Avalonia.Controls.TopLevel! top, Avalonia.Point point) -> string!
+static xkxk.frameworks.ui.shell.Docking.PlacementDiagHooks.MonitorsApplied.get -> System.Action?
+static xkxk.frameworks.ui.shell.Docking.PlacementDiagHooks.MonitorsApplied.set -> void
+static xkxk.frameworks.ui.shell.Docking.PlacementDiagHooks.ResizeMain.get -> System.Func<double, double, bool>?
+static xkxk.frameworks.ui.shell.Docking.PlacementDiagHooks.ResizeMain.set -> void
+static xkxk.frameworks.ui.shell.Docking.PlacementDiagHooks.SetVirtualMonitors.get -> System.Func<int, string?>?
+static xkxk.frameworks.ui.shell.Docking.PlacementDiagHooks.SetVirtualMonitors.set -> void
+static xkxk.frameworks.ui.shell.Docking.WindowCommands.ChromeButtonsMode.get -> string!
+static xkxk.frameworks.ui.shell.Docking.WindowCommands.ChromeDiagState.get -> string!
+static xkxk.frameworks.ui.shell.Docking.WindowCommands.SetChromeButtonsMode(string? mode) -> bool
+static xkxk.frameworks.ui.shell.Docking.WindowCommands.SetInactiveDimMode(string? mode) -> bool
+static xkxk.frameworks.ui.shell.Docking.WindowCommands.SetInactiveOpacity(string? value) -> bool
+static xkxk.frameworks.ui.shell.Localization.TrExtension.StaticCount.get -> int
+static xkxk.frameworks.ui.shell.Localization.TrExtension.StaticMode.get -> bool
+static xkxk.frameworks.ui.shell.Platform.ShellPlatform.WindowIconProbe.get -> System.Func<Avalonia.Controls.Window!, xkxk.frameworks.ui.shell.Platform.WindowIconState?>?
+static xkxk.frameworks.ui.shell.Platform.ShellPlatform.WindowIconProbe.set -> void
+static xkxk.frameworks.ui.shell.Platform.WindowIconState.operator !=(xkxk.frameworks.ui.shell.Platform.WindowIconState? left, xkxk.frameworks.ui.shell.Platform.WindowIconState? right) -> bool
+static xkxk.frameworks.ui.shell.Platform.WindowIconState.operator ==(xkxk.frameworks.ui.shell.Platform.WindowIconState? left, xkxk.frameworks.ui.shell.Platform.WindowIconState? right) -> bool
+static xkxk.frameworks.ui.shell.Theming.ThemeApplier.DiagnosticOverrides.get -> string!
+static xkxk.frameworks.ui.shell.Theming.ThemeApplier.FluentSyncCensus() -> string!
+static xkxk.frameworks.ui.shell.Theming.ThemeApplier.SetDiagnosticOverrides(bool fluentOverride, bool newTokens) -> void
+static xkxk.frameworks.ui.shell.Theming.ThemeApplier.SetFluentPalette(bool on) -> void
+static xkxk.frameworks.ui.shell.Theming.ThemeApplier.SetFluentPaletteMode(string? mode) -> bool
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.Clone(string! newName) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.Delete(string! id) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.DescribeJson() -> string!
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.Export(string! arg) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.Import(string! path) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.Next() -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.NormalizeToken(string! token) -> string?
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.OpenEditor() -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.ResetDesign(string! arg) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.Save() -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.Select(string! id) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.SelectStyle(string! id) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.SetColors(string! spec) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.SetDesign(string! arg) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.SetMotionLevel(string! value) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.SetStyleEffect(string! arg) -> (bool, string!)
+static xkxk.frameworks.ui.shell.Theming.ThemeAutomation.TryRun(string! command, out bool ok, out string! message) -> bool
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.AutomationOptions() -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.BgPos.get -> (int X, int Y)?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.BgPos.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ChromeButtons.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ChromeButtons.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ChromeInactiveDim.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ChromeInactiveDim.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ChromeInactiveOpacity.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ChromeInactiveOpacity.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Cmds.get -> System.Collections.Generic.List<string!>!
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Dedupe.get -> bool
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Dedupe.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ExitAfter.get -> double?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ExitAfter.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.FluentOverride.get -> bool?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.FluentOverride.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.FluentPalette.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.FluentPalette.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Font.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Font.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.FontSize.get -> double?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.FontSize.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Frame.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Frame.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.FramePump.get -> bool?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.FramePump.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Layout.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Layout.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.LoadLayout.get -> bool
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.LoadLayout.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.MoveAll.get -> (double Dx, double Dy)?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.MoveAll.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Open.get -> System.Collections.Generic.List<(string! WindowId, int Count)>!
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.PerfOut.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.PerfOut.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.SampleLoadDelayMs.get -> int
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.SampleLoadDelayMs.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.SampleUiBlockMs.get -> int
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.SampleUiBlockMs.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.SaveLayout.get -> bool
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.SaveLayout.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Screenshot.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Screenshot.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Sdi.get -> int
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Sdi.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Shadow.get -> bool?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Shadow.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Theme.get -> string?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Theme.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ThemeNewTokens.get -> bool?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.ThemeNewTokens.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Unknown.get -> System.Collections.Generic.List<string!>!
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Zoom.get -> double?
+xkxk.frameworks.ui.shell.Diagnostics.AutomationOptions.Zoom.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.<Clone>$() -> xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall!
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Chain.get -> string!
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Chain.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Deconstruct(out int Seq, out int Pass, out int InPass, out double TimeMs, out double RawW, out double RawH, out string! Stack, out string! Chain) -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Equals(xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall? other) -> bool
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.InPass.get -> int
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.InPass.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.MeasureCall(int Seq, int Pass, int InPass, double TimeMs, double RawW, double RawH, string! Stack, string! Chain) -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Pass.get -> int
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Pass.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.RawH.get -> double
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.RawH.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.RawW.get -> double
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.RawW.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Seq.get -> int
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Seq.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Stack.get -> string!
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.Stack.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.TimeMs.get -> double
+xkxk.frameworks.ui.shell.Diagnostics.GridMeasureTrace.MeasureCall.TimeMs.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.IGanttDocumentDiagnostics
+xkxk.frameworks.ui.shell.Diagnostics.IGanttDocumentDiagnostics.DiagScrollStep() -> void
+xkxk.frameworks.ui.shell.Diagnostics.IGanttDocumentDiagnostics.DiagZoomStep(int round) -> void
+xkxk.frameworks.ui.shell.Diagnostics.IGanttDocumentDiagnostics.ExerciseAsync(Avalonia.Controls.TopLevel! top) -> System.Threading.Tasks.Task!
+xkxk.frameworks.ui.shell.Diagnostics.IGridDocumentDiagnostics
+xkxk.frameworks.ui.shell.Diagnostics.IGridDocumentDiagnostics.DiagComputeHash() -> (string! Hash, bool WasMaterialized)
+xkxk.frameworks.ui.shell.Diagnostics.IGridDocumentDiagnostics.DiagLastMeasureGiven.get -> Avalonia.Size
+xkxk.frameworks.ui.shell.Diagnostics.IGridDocumentDiagnostics.DiagRowCount.get -> int
+xkxk.frameworks.ui.shell.Diagnostics.IGridDocumentDiagnostics.DiagScrollStep(int round) -> void
+xkxk.frameworks.ui.shell.Diagnostics.IGridDocumentDiagnostics.DiagSortByName(bool descending) -> void
+xkxk.frameworks.ui.shell.Diagnostics.IGridDocumentDiagnostics.ExerciseAsync(Avalonia.Controls.TopLevel! top) -> System.Threading.Tasks.Task!
+xkxk.frameworks.ui.shell.Diagnostics.IGridLoadDiagnostics
+xkxk.frameworks.ui.shell.Diagnostics.IGridLoadDiagnostics.DiagRefresh() -> void
+xkxk.frameworks.ui.shell.Diagnostics.IGridLoadDiagnostics.DiagSearch(string! text) -> void
+xkxk.frameworks.ui.shell.Diagnostics.IGridLoadDiagnostics.DiagVisibleCount.get -> int
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Scope
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Scope.Dispose() -> void
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Scope.Scope() -> void
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage.Apply = 7 -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage.FlushStarted = 1 -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage.RelSnap = 4 -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage.RelSnapLog = 6 -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage.RelSnapReset = 5 -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage.RelTabJoin = 2 -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage.RelTabJoinReset = 3 -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage.TabJoinBegin = 0 -> xkxk.frameworks.ui.shell.Diagnostics.MdiDragFrameDiag.Stage
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Scope
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Scope.Dispose() -> void
+xkxk.frameworks.ui.shell.Diagnostics.MdiDragProbe.Scope.Scope() -> void
+xkxk.frameworks.ui.shell.Diagnostics.NotificationPanelProbe
+xkxk.frameworks.ui.shell.Diagnostics.PerfProbe.AttachForSampling(Avalonia.Controls.TopLevel! top) -> void
+xkxk.frameworks.ui.shell.Diagnostics.PerfProbe.FpsPaused.get -> bool
+xkxk.frameworks.ui.shell.Diagnostics.PerfProbe.FpsPaused.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.PerfProbe.IdleState.get -> (bool Probe, bool FpsPaused, int Frames)
+xkxk.frameworks.ui.shell.Diagnostics.PerfProbe.NoteInput() -> void
+xkxk.frameworks.ui.shell.Diagnostics.PerfProbe.SetProbeRunning(bool run) -> void
+xkxk.frameworks.ui.shell.Diagnostics.PerfProbe.Wake() -> void
+xkxk.frameworks.ui.shell.Diagnostics.PinchZoomDiag
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandException
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandException.RemoteCommandException(string! message) -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter.InvokeAsync(string! cmd, System.Text.Json.Nodes.JsonObject! args, long? receivedTimestamp = null) -> System.Threading.Tasks.Task<string!>!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter.Names.get -> System.Collections.Generic.IReadOnlyCollection<string!>!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter.Register(string! name, string! help, System.Func<System.Text.Json.Nodes.JsonObject!, System.Text.Json.Nodes.JsonNode?>! run) -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter.Register(string! name, string! help, System.Func<System.Text.Json.Nodes.JsonObject!, System.Threading.Tasks.Task<System.Text.Json.Nodes.JsonNode?>!>! run) -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteControlServer.Bindings.get -> System.Collections.Generic.IReadOnlyList<string!>!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteControlServer.Token.get -> string!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttp
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Body.get -> string!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Body.set -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Headers.get -> System.Collections.Generic.Dictionary<string!, string!>!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Method.get -> string!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Method.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Path.get -> string!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Path.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Query.get -> System.Collections.Generic.Dictionary<string!, string!>!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Remote.get -> System.Net.IPEndPoint?
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.Remote.init -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteHttpRequest.RemoteHttpRequest() -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteInfoPath
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteModalCommands
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteNotReadyException
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteNotReadyException.Reason.get -> string!
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteNotReadyException.RemoteNotReadyException(string! reason, string! message) -> void
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteProtocol
+xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteUiModeCommands
+xkxk.frameworks.ui.shell.Diagnostics.Remote.VisualTreeInspector
+xkxk.frameworks.ui.shell.Docking.MagnetDriver
+xkxk.frameworks.ui.shell.Docking.MagnetRun
+xkxk.frameworks.ui.shell.Docking.MagnetRun.<Clone>$() -> xkxk.frameworks.ui.shell.Docking.MagnetRun!
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Deconstruct(out bool Ok, out string? Reason, out Avalonia.Rect Start, out System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Docking.MagnetStep!>! Steps, out Avalonia.Rect Final, out double MaxMs) -> void
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Equals(xkxk.frameworks.ui.shell.Docking.MagnetRun? other) -> bool
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Final.get -> Avalonia.Rect
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Final.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetRun.MagnetRun(bool Ok, string? Reason, Avalonia.Rect Start, System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Docking.MagnetStep!>! Steps, Avalonia.Rect Final, double MaxMs) -> void
+xkxk.frameworks.ui.shell.Docking.MagnetRun.MaxMs.get -> double
+xkxk.frameworks.ui.shell.Docking.MagnetRun.MaxMs.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Ok.get -> bool
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Ok.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Reason.get -> string?
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Reason.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Start.get -> Avalonia.Rect
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Start.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Steps.get -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Docking.MagnetStep!>!
+xkxk.frameworks.ui.shell.Docking.MagnetRun.Steps.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetStep
+xkxk.frameworks.ui.shell.Docking.MagnetStep.<Clone>$() -> xkxk.frameworks.ui.shell.Docking.MagnetStep!
+xkxk.frameworks.ui.shell.Docking.MagnetStep.Bounds.get -> Avalonia.Rect
+xkxk.frameworks.ui.shell.Docking.MagnetStep.Bounds.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetStep.Deconstruct(out int Index, out Avalonia.Rect Bounds, out System.Collections.Generic.IReadOnlyList<string!>! SnappedTo, out double Ms) -> void
+xkxk.frameworks.ui.shell.Docking.MagnetStep.Equals(xkxk.frameworks.ui.shell.Docking.MagnetStep? other) -> bool
+xkxk.frameworks.ui.shell.Docking.MagnetStep.Index.get -> int
+xkxk.frameworks.ui.shell.Docking.MagnetStep.Index.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetStep.MagnetStep(int Index, Avalonia.Rect Bounds, System.Collections.Generic.IReadOnlyList<string!>! SnappedTo, double Ms) -> void
+xkxk.frameworks.ui.shell.Docking.MagnetStep.Ms.get -> double
+xkxk.frameworks.ui.shell.Docking.MagnetStep.Ms.init -> void
+xkxk.frameworks.ui.shell.Docking.MagnetStep.SnappedTo.get -> System.Collections.Generic.IReadOnlyList<string!>!
+xkxk.frameworks.ui.shell.Docking.MagnetStep.SnappedTo.init -> void
+xkxk.frameworks.ui.shell.Docking.PlacementDiagHooks
+xkxk.frameworks.ui.shell.Platform.WindowIconState
+xkxk.frameworks.ui.shell.Platform.WindowIconState.<Clone>$() -> xkxk.frameworks.ui.shell.Platform.WindowIconState!
+xkxk.frameworks.ui.shell.Platform.WindowIconState.AppWindow.get -> bool
+xkxk.frameworks.ui.shell.Platform.WindowIconState.AppWindow.init -> void
+xkxk.frameworks.ui.shell.Platform.WindowIconState.Big.get -> bool
+xkxk.frameworks.ui.shell.Platform.WindowIconState.Big.init -> void
+xkxk.frameworks.ui.shell.Platform.WindowIconState.ClassBig.get -> bool
+xkxk.frameworks.ui.shell.Platform.WindowIconState.ClassBig.init -> void
+xkxk.frameworks.ui.shell.Platform.WindowIconState.ClassSmall.get -> bool
+xkxk.frameworks.ui.shell.Platform.WindowIconState.ClassSmall.init -> void
+xkxk.frameworks.ui.shell.Platform.WindowIconState.Deconstruct(out bool Big, out bool Small, out bool Small2, out bool ClassBig, out bool ClassSmall, out bool AppWindow, out bool ToolWindow) -> void
+xkxk.frameworks.ui.shell.Platform.WindowIconState.Equals(xkxk.frameworks.ui.shell.Platform.WindowIconState? other) -> bool
+xkxk.frameworks.ui.shell.Platform.WindowIconState.Small.get -> bool
+xkxk.frameworks.ui.shell.Platform.WindowIconState.Small.init -> void
+xkxk.frameworks.ui.shell.Platform.WindowIconState.Small2.get -> bool
+xkxk.frameworks.ui.shell.Platform.WindowIconState.Small2.init -> void
+xkxk.frameworks.ui.shell.Platform.WindowIconState.ToolWindow.get -> bool
+xkxk.frameworks.ui.shell.Platform.WindowIconState.ToolWindow.init -> void
+xkxk.frameworks.ui.shell.Platform.WindowIconState.WindowIconState(bool Big, bool Small, bool Small2, bool ClassBig, bool ClassSmall, bool AppWindow, bool ToolWindow) -> void
+xkxk.frameworks.ui.shell.Theming.ThemeAutomation

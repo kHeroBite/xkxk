@@ -173,7 +173,7 @@ public sealed partial class WindowCommands : IShellCommands
     /// [WindowCommandsPart] 형식은 nameof(WindowCommands) 로 쓰고, 파사드·서비스 전달자 때문에 생긴 같은 이름의 연속 프레임은 하나로 합친다.
     /// 호출한 이벤트 처리기 람다(1프레임)와 이 메서드(1프레임)는 옛 StackTrace(1) 과 같게 건너뛴다.
     /// </summary>
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] // 건너뛸 프레임 수(2)가 흔들리지 않게
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)] /* 건너뛸 프레임 수(2)가 흔들리지 않게 */ [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "진단판(PD_DIAGNOSTICS) 전용 D-12 호출 위치 추적이다. 트리밍으로 메서드 정보가 없으면 GetMethod 가 null 이고 Where 가 그 프레임을 건너뛰어 via= 이름만 줄어든다. 크래시·동작 영향 없음(a15)")] // i18n-ok 트리밍 억제 근거(개발자용)
     private static List<string> ViaFrames(int take)
     {
         var names = new List<string>();

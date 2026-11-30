@@ -47,7 +47,7 @@ internal static partial class RemotePlacementCommands
         foreach (var d in RemoteShellAccess.Shell.Documents)
         {
             var window = root is null ? null : LayoutSerializer.FindWindowOf(root, d);
-            docs.Add(SdiFields(window, new JsonObject // SDI 문서는 grab·stripFolded·sdiState·sdiLive 를 Sdi partial 이 채운다(MDI 키 불변)
+            docs.Add((JsonNode)SdiFields(window, new JsonObject // SDI 문서는 grab·stripFolded·sdiState·sdiLive 를 Sdi partial 이 채운다(MDI 키 불변)
             {
                 ["id"] = d.Id,
                 ["state"] = d.MdiState.ToString(),
@@ -120,7 +120,7 @@ internal static partial class RemotePlacementCommands
     private static JsonObject SelfTest()
     {
         var cases = new JsonArray();
-        void Case(string name, bool pass, string detail = "") => cases.Add(new JsonObject { ["name"] = name, ["pass"] = pass, ["detail"] = detail });
+        void Case(string name, bool pass, string detail = "") => cases.Add((JsonNode)new JsonObject { ["name"] = name, ["pass"] = pass, ["detail"] = detail });
 
         RedockCases(Case);
         RecoveryCases(Case);

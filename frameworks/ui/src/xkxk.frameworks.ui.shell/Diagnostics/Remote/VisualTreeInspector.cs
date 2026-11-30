@@ -192,7 +192,7 @@ public static class VisualTreeInspector
             count++;
             var kids = new JsonArray();
             node["children"] = kids;
-            into.Add(node);
+            into.Add((JsonNode)node); // 비제네릭 Add(JsonNode) — 제네릭 Add<T> 는 트리밍 경고(IL2026·IL3050)
             target = kids;
         }
 
@@ -204,7 +204,7 @@ public static class VisualTreeInspector
             tn["text"] = drawnText;
             tn["drawn"] = true;
             tn.Remove("classes");
-            target.Add(tn);
+            target.Add((JsonNode)tn);
             count++;
         }
 

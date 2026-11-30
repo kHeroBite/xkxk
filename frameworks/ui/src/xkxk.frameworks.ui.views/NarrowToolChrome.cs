@@ -82,7 +82,7 @@ public static class NarrowToolChrome
     /// </summary>
     private static void OnTemplateApplied(object? sender, TemplateAppliedEventArgs e)
     {
-        e.NameScope.Find<TextBlock>("PART_Title")?.Bind(TextBlock.TextProperty, new Binding("ActiveDockable.Title") { FallbackValue = "", TargetNullValue = "" });
+        e.NameScope.Find<TextBlock>("PART_Title")?.Bind(TextBlock.TextProperty, CompiledBinding.Create<Dock.Model.Core.IDock, string?>(d => d.ActiveDockable!.Title, fallbackValue: "", targetNullValue: "")); // B16: 컴파일 바인딩(AOT 경고 IL2026·IL3050 제거), 같은 경로·대체값
         if (sender is TemplatedControl chrome)
         {
             PanelCornerChrome.Attach(chrome); // 패널 끝 확장 버튼 층(요건 3)

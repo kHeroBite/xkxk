@@ -1,0 +1,104 @@
+{
+  "schema": "항목 {id, code(IL2xxx·IL3xxx), file(영역 루트 기준 상대경로), member(억제 지점 멤버명), reason(20자 이상), doc(\"a15 §n\"), verify(재확인 방법)}. 등록은 odev-13 만 한다.",
+  "suppressions": [
+    {
+      "id": "S-HOST-1",
+      "code": "IL2075",
+      "file": "src/xkxk.frameworks.ui.hosting.desktop/HostRenderOptions.cs",
+      "member": "FieldsOfInterest",
+      "reason": "진단 로그 전용: 실행 중 렌더 루프의 실제 형식 필드를 읽어 타이머·연결 형식 이름만 기록한다. 대상 형식이 Avalonia 내부 형식이라 정적 주석으로 고정할 수 없고, 트리밍으로 필드가 빠지면 '?' 로 기록될 뿐 동작은 바뀌지 않는다.",
+      "doc": "a15 §5",
+      "verify": "데스크톱 Release 빌드 로그에 HostRenderOptions.cs IL2075 0건, 기동 로그 'render graphics=… timer=…' 줄이 수정 전과 같은 형식으로 남는지 확인"
+    },
+    {
+      "id": "aot-shell-remoteui-propsjson",
+      "code": "IL2075",
+      "file": "src/xkxk.frameworks.ui.shell/Diagnostics/Remote/RemoteUiCommands.cs",
+      "member": "PropsJson",
+      "reason": "진단판 전용(#if PD_DIAGNOSTICS) 원격 명령 ui.find props= 가 임의 런타임 컨트롤 형식의 CLR 속성을 원격 인자 이름으로 읽어 정적 분석이 불가하다. 트리밍으로 속성이 빠지면 GetProperty 가 null 을 돌려 '(속성 없음)' 으로 응답하고 예외는 없다. 시험이 CLR 전용 속성(IsEffectivelyVisible·FrozenColumnCountRight·IsBusyShown 등)을 써서 조회를 없앨 수 없다(요청 odev-10, team-lead 승인).",
+      "doc": "a15 §5",
+      "verify": "시나리오 판정·전수 회귀(AC-624·625)에서 ui.find props= 응답 불변, 없는 이름은 '(속성 없음)' 응답 확인"
+    },
+    {
+      "id": "ui-shell-d12-viaframes",
+      "code": "IL2026",
+      "file": "src/xkxk.frameworks.ui.shell/Docking/WindowCommands.cs",
+      "member": "ViaFrames",
+      "reason": "진단판 전용(#if PD_DIAGNOSTICS) D-12 호출 위치 추적(StackFrame.GetMethod, 컴파일러 생성 람다 포함). 트리밍으로 메서드 정보가 없으면 GetMethod 가 null 이고 Where 가 그 프레임을 건너뛰어 via= 이름만 줄어든다. 크래시·동작 영향 없음. 이름 문자열·CallerMemberName 대체는 via= 출력 형식을 바꾸고 private RUC 는 공개 생성자까지 전파돼 불가(요청 odev-11, team-lead 승인).",
+      "doc": "a15 §5",
+      "verify": "진단판 웹·Android Release 로그에 WindowCommands.cs IL2026 0건(람다 지점 포함), 진단판 실행 시 [d12] … via= 로그 출력 확인"
+    },
+    {
+      "id": "ui-shell-theme-token-uri",
+      "code": "IL2026",
+      "file": "src/xkxk.frameworks.ui.shell/Theming/ThemeCatalog.Configured.cs",
+      "member": "LoadSource",
+      "reason": "ConfigureTheme 토큰 사전 URI 는 실행 중에만 알 수 있어 ResourceInclude(RUC) 외 수단이 없다(제품판에도 있음). avares:// 컴파일 사전은 그 어셈블리의 CompiledAvaloniaXaml.!XamlLoader 로 로드되고, 웹 Release(TrimMode=full)에서 소비자가 로더를 DynamicDependency 로 보존하면 토큰이 적용됨을 실측했다(B13 AC-202, logs/b13/AC-202.json). 보존하지 않거나 비컴파일 URI 면 XKUI0601 진단만 남기고 기동은 계속된다(a15 한계, 요청 odev-11, team-lead 승인).",
+      "doc": "a15 §5",
+      "verify": "웹 Release --testbed-customize 실행에서 토큰 3종 색 적용(AC-202 방식 재실행)·A25 설정 화면 확인"
+    },
+    {
+      "id": "aot-3p-datagrid-generatecolumn",
+      "code": "IL2026",
+      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "member": "DataGrid.GenerateColumn(Type,String,String)",
+      "reason": "열 자동 생성 경로(Binding(String)). 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
+      "doc": "a15 §5",
+      "verify": "웹·Android Release 진단·제품 4판 로그 warning IL 0(IL2104 포함) + 기존 그리드 회귀(testbed_smoke docs.open grid·시나리오 판정 AC-625) 무변화. DataGrid 판 갱신 때 TrimmerSingleWarn=false 진단 빌드로 지점 재확인"
+    },
+    {
+      "id": "aot-3p-datagrid-convert",
+      "code": "IL2026",
+      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "member": "DataGridValueConverter.Convert(Object,Type,Object,CultureInfo)",
+      "reason": "내부 DefaultValueConverter 사용. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
+      "doc": "a15 §5",
+      "verify": "웹·Android Release 진단·제품 4판 로그 warning IL 0(IL2104 포함) + 기존 그리드 회귀(testbed_smoke docs.open grid·시나리오 판정 AC-625) 무변화. DataGrid 판 갱신 때 TrimmerSingleWarn=false 진단 빌드로 지점 재확인"
+    },
+    {
+      "id": "aot-3p-datagrid-convertback",
+      "code": "IL2026",
+      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "member": "DataGridValueConverter.ConvertBack(Object,Type,Object,CultureInfo)",
+      "reason": "내부 DefaultValueConverter 사용. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
+      "doc": "a15 §5",
+      "verify": "웹·Android Release 진단·제품 4판 로그 warning IL 0(IL2104 포함) + 기존 그리드 회귀(testbed_smoke docs.open grid·시나리오 판정 AC-625) 무변화. DataGrid 판 갱신 때 TrimmerSingleWarn=false 진단 빌드로 지점 재확인"
+    },
+    {
+      "id": "aot-3p-datagrid-findgenerictype",
+      "code": "IL2070",
+      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "member": "TypeHelper.FindGenericType(Type,Type)",
+      "reason": "내부 형식 도우미 GetInterfaces. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
+      "doc": "a15 §5",
+      "verify": "웹·Android Release 진단·제품 4판 로그 warning IL 0(IL2104 포함) + 기존 그리드 회귀(testbed_smoke docs.open grid·시나리오 판정 AC-625) 무변화. DataGrid 판 갱신 때 TrimmerSingleWarn=false 진단 빌드로 지점 재확인"
+    },
+    {
+      "id": "aot-3p-datagrid-getpropertyorindexer",
+      "code": "IL2070",
+      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "member": "TypeHelper.GetPropertyOrIndexer(Type,String,Object[]&)",
+      "reason": "내부 속성 경로 해석(GetProperty·GetInterfaces·GetDefaultMembers, 4건). 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
+      "doc": "a15 §5",
+      "verify": "웹·Android Release 진단·제품 4판 로그 warning IL 0(IL2104 포함) + 기존 그리드 회귀(testbed_smoke docs.open grid·시나리오 판정 AC-625) 무변화. DataGrid 판 갱신 때 TrimmerSingleWarn=false 진단 빌드로 지점 재확인"
+    },
+    {
+      "id": "aot-3p-datagrid-getitemtype",
+      "code": "IL2075",
+      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "member": "DataGridCollectionView.GetItemType(Boolean)",
+      "reason": "내부 항목 형식 추론 GetInterfaces. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
+      "doc": "a15 §5",
+      "verify": "웹·Android Release 진단·제품 4판 로그 warning IL 0(IL2104 포함) + 기존 그리드 회귀(testbed_smoke docs.open grid·시나리오 판정 AC-625) 무변화. DataGrid 판 갱신 때 TrimmerSingleWarn=false 진단 빌드로 지점 재확인"
+    },
+    {
+      "id": "aot-3p-datagrid-updatedataproperties",
+      "code": "IL2075",
+      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "member": "DataGridDataConnection.UpdateDataProperties()",
+      "reason": "내부 데이터 속성 목록 GetProperties. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
+      "doc": "a15 §5",
+      "verify": "웹·Android Release 진단·제품 4판 로그 warning IL 0(IL2104 포함) + 기존 그리드 회귀(testbed_smoke docs.open grid·시나리오 판정 AC-625) 무변화. DataGrid 판 갱신 때 TrimmerSingleWarn=false 진단 빌드로 지점 재확인"
+    }
+  ]
+}

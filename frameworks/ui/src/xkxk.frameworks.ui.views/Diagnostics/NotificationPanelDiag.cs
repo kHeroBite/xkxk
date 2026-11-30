@@ -47,8 +47,8 @@ internal sealed class NotificationPanelDiag
         Console.WriteLine($"[notify] view created #{NotificationPanelProbe.CreatedCount} {DockFactoryDiag.NotificationDiagSwitches} frames={st.FrameCount}");
         for (var i = 0; i < st.FrameCount; i++)
         {
-            var m = st.GetFrame(i)?.GetMethod();
-            Console.WriteLine($"[notify] view created #{NotificationPanelProbe.CreatedCount} f{i:00} {(m is null ? "?" : m.DeclaringType?.FullName + "." + m.Name)}");
+            var m = st.GetFrame(i) is { } frame ? DiagnosticMethodInfo.Create(frame) : null; // B16: GetMethod()(IL2026) 대신 트리밍 안전 API, 같은 '형.메서드' 출력
+            Console.WriteLine($"[notify] view created #{NotificationPanelProbe.CreatedCount} f{i:00} {(m is null ? "?" : m.DeclaringTypeName + "." + m.Name)}");
         }
     }
 

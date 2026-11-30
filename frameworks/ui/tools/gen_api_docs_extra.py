@@ -16,6 +16,29 @@ EXTRA_TYPES = [
     ("src/xkxk.frameworks.ui.views/Windows/IWindowOpenTracking.cs", "IWindowOpenTracking"),
 ]
 
+# B16 공개 API 확대(ui·views·shell 전 공개 형식) — 이름 목록(GROUPS)에 없는 형식을 이름공간 접두로 묶는 그룹.
+# gen_api_docs_render.PREFIX_GROUPS 뒤에 붙고, 위에서부터 먼저 맞는 그룹에 들어간다(긴 접두를 위에 둔다).
+EXTRA_PREFIX_GROUPS = [
+    ("14_기본UI_컨트롤", "xkxk.frameworks.ui.Controls"),
+    ("14_기본UI_컨트롤", "xkxk.frameworks.ui.Input"),
+    ("14_기본UI_컨트롤", "xkxk.frameworks.ui.Text"),
+    ("14_기본UI_컨트롤", "xkxk.frameworks.ui.Motion"),
+    ("15_셸_도킹", "xkxk.frameworks.ui.shell.Docking"),
+    ("16_셸_테마", "xkxk.frameworks.ui.shell.Theming"),
+    ("17_셸_뷰모델", "xkxk.frameworks.ui.shell.ViewModels"),
+    ("18_셸_공통", "xkxk.frameworks.ui.shell"),
+    ("19_화면조립", "xkxk.frameworks.ui.views"),
+]
+
+
+def extend_prefix_groups(prefix_groups):
+    """prefix_groups(리스트)에 EXTRA_PREFIX_GROUPS 중 아직 없는 항목을 순서대로 붙인다(여러 번 불러도 한 번만 붙는다)."""
+    for item in EXTRA_PREFIX_GROUPS:
+        if item not in prefix_groups:
+            prefix_groups.append(item)
+    return prefix_groups
+
+
 _NAMESPACE = re.compile(r"^\s*namespace\s+([\w.]+)\s*;", re.M)
 _METHOD = re.compile(
     r"((?:[ \t]*///[^\n]*\n)+)[ \t]*public\s+static\s+([\w.<>?,\[\] ]+?)\s+(\w+)(<[^()>]*>)?\(([^)]*)\)"

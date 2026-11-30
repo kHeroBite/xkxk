@@ -47,7 +47,7 @@ internal static class RemoteWindowMenuCommands
             // (odev-2 01:3x 분석, 판정용 API WindowCommands.SdiState). MdiState 는 MDI 창 전용이라 늘 Normal 로 읽혀 Android #8 이 오판됐다.
             if (j["state"] is null && Vm.Commands.SdiState(d) is { } ws) { j["state"] = ws.ToString(); j["stateSource"] = "SdiState"; }
             j["state"] ??= d.MdiState.ToString();
-            sdi.Add(j);
+            sdi.Add((JsonNode)j); // 비제네릭 Add(JsonNode) — 제네릭 Add<T> 는 트리밍 경고(IL2026·IL3050)
         }
 
         o["sdi"] = sdi;

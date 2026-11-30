@@ -1,0 +1,3 @@
+#nullable enable
+static xkxk.frameworks.ui.Controls.PanelCornerProximity.HoldExitForTest.get -> bool
+static xkxk.frameworks.ui.Controls.PanelCornerProximity.HoldExitForTest.set -> void

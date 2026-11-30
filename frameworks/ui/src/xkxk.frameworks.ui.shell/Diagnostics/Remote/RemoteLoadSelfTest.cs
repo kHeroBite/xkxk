@@ -31,7 +31,7 @@ internal static class RemoteLoadSelfTest
     {
         var cases = new JsonArray();
         void Add(string name, string? failure, int pending) =>
-            cases.Add(new JsonObject { ["name"] = name, ["pass"] = failure is null && pending == 0, ["detail"] = failure ?? "ok", ["pendingAfter"] = pending });
+            cases.Add((JsonNode)new JsonObject { ["name"] = name, ["pass"] = failure is null && pending == 0, ["detail"] = failure ?? "ok", ["pendingAfter"] = pending });
 
         void Case(string name, Func<RemoteBusySelfTest.FakeClock, WindowLoadState, List<string>, string?> run)
         {

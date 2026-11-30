@@ -82,7 +82,7 @@ internal static class RemoteTrayCommands
                 ok &= state is { Big: true, Small: true };
             }
 
-            list.Add(new JsonObject
+            list.Add((JsonNode?)new JsonObject
             {
                 ["kind"] = kind,
                 ["title"] = window.Title,
@@ -131,7 +131,7 @@ internal static class RemoteTrayCommands
         for (var i = 0; i < menuItems.Count; i++)
         {
             var m = menuItems[i];
-            items.Add(new JsonObject
+            items.Add((JsonNode?)new JsonObject
             {
                 ["name"] = i < TrayItemNames.Length ? TrayItemNames[i] : null,
                 ["header"] = m.Header,

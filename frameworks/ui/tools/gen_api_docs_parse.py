@@ -10,7 +10,7 @@
 """
 import os
 import re
-from gen_api_docs_parse_record import classify_member
+from gen_api_docs_parse_record import classify_member, type_keys
 MODIFIERS = {"abstract", "const", "override", "static", "virtual", "readonly", "sealed", "new", "extern"}
 _TYPE_DECL = re.compile(
     r"^(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|new|file)\s+)*"
@@ -250,19 +250,19 @@ def load_surface(root):
                 counts[rel] += 1
                 entries.append((proj, rel, no, line.rstrip()))
     types, unresolved, unparsed, projects = {}, [], [], {}
+    fulls = {}  # 형식 전체 이름(첫 등장 순서) → 키는 type_keys 가 정한다(짧은 이름 충돌 시 '<이름공간 끝>.<이름>')
     for proj, rel, no, line in entries:
         mods, rest = _strip_mods(line)
         if rest and " -> " not in rest and re.fullmatch(r"[A-Za-z_][\w.]*(?:<[\w\s,]+>)?", rest):
-            short = rest.rsplit(".", 1)[-1]
-            types[short] = {"full": rest, "kind": "", "members": [], "summary": "", "remarks": "", "member_docs": {}}
-            projects.setdefault(proj, set()).add(rest)
+            fulls[rest] = projects.setdefault(proj, set()).add(rest)
+    types = {k: {"full": f, "kind": "", "members": [], "summary": "", "remarks": "", "member_docs": {}} for f, k in type_keys(fulls).items()}
     by_full = sorted(((t["full"], k) for k, t in types.items()), key=lambda x: -len(x[0]))
     for proj, rel, no, line in entries:
         mods, rest = _strip_mods(line)
         if rest in (t["full"] for t in types.values()) and " -> " not in rest:
             continue
         owner = next((k for full, k in by_full if rest.startswith(full + ".")), None)
-        got = classify_member(_classify, mods, re.sub(r"<.*>$", "", owner) if owner else owner, types[owner]["full"], rest[len(types[owner]["full"]) + 1:]) if owner else None
+        got = classify_member(_classify, mods, re.sub(r"<.*>$", "", types[owner]["full"].rsplit(".", 1)[-1]) if owner else owner, types[owner]["full"], rest[len(types[owner]["full"]) + 1:]) if owner else None
         if not got:
             unresolved.append("%s:%d: %s" % (rel, no, line))
             unparsed.append({"file": rel, "line": no, "text": line})

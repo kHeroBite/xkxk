@@ -42,7 +42,7 @@ public static class RemoteModalCommands
             }
 
             allOs = os is null ? null : allOs is null ? null : allOs.Value && os.Value;
-            list.Add(new JsonObject
+            list.Add((JsonNode?)new JsonObject
             {
                 ["kind"] = kind,
                 ["title"] = (top as Window)?.Title,
