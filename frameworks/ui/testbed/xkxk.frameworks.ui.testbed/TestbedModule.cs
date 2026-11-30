@@ -30,5 +30,9 @@ public sealed class TestbedModule : UiModule
         context.Windows.Register<TypedSampleViewModel, TypedSampleView, string>(
             TestbedIds.TypedSample,
             o => o.TitleKey = TestbedIds.TypedSampleTitleKey);
+
+#if PD_DIAGNOSTICS
+        Scenarios.ScenarioRemote.Install(); // B15 D6 진단 원격 scenario.list·apply·dump·reset(레지스트리 무변경, 앱 수명 동안 한 번)
+#endif
     }
 }

@@ -3,6 +3,7 @@ using Android.App;
 using Android.Runtime;
 using xkxk.frameworks.ui.hosting.android;
 using xkxk.frameworks.ui.testbed;
+using xkxk.frameworks.ui.testbed.Panel;
 
 namespace xkxk.frameworks.ui.testbed.android;
 
@@ -23,7 +24,7 @@ public sealed class AndroidApp : XkxkAndroidApplication<xkxk.frameworks.ui.views
         ConfigureUi = b =>
         {
             string[] args = [.. b.Options.Args]; // 기동 인자(files/pdargs.txt 경로)
-            b.AddModule<TestbedModule>().ApplyTestbedCustomization(args).ApplyTestbedExtensions(args); // --testbed-customize 가 있을 때만 커스터마이즈(B13), --testbed-extend 가 있을 때만 확장점(B14) 적용
+            b.AddModule<TestbedModule>().ApplyTestbedCustomization(args).ApplyTestbedExtensions(args).ApplyTestbedPanel(args); // --testbed-customize 가 있을 때만 커스터마이즈(B13), --testbed-extend 가 있을 때만 확장점(B14) 적용
         },
         EmbeddedFontUri = KoreanFont,
         ApplicationId = "xkxk.frameworks.ui.testbed",

@@ -4,6 +4,14 @@
 > 2026-11-24 에 Pd 저장소(`Pd:LESSONS.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-11-30 — 별별UI B15 사이클 교훈(conv_179594258694, odone)
+
+1. **판정기가 엄격 JSON 으로 읽는 파일에 `//` 주석을 넣으면 판정기가 죽는다.** 시나리오 5개(`testbed/scenarios/*.json`)에 설명용 `//` 주석을 달았더니 게이트(b15_gate A5)의 `json.loads` 가 JSONDecodeError 로 판정 불가가 됐다(odev-8 발견). 앱 쪽 로더가 주석을 허용해도 판정기·다른 도구는 엄격 JSON 으로 읽는다. 기계가 읽는 JSON 에는 주석을 넣지 않고 설명은 `description` 같은 필드나 문서(a14)에 둔다. 작성 직후 `python3 -c "import json,sys;json.load(open(sys.argv[1]))" <파일>` 로 한 번 확인한다.
+2. **원격 `ui.find` 는 MenuItem 머리글을 주지 않는다.** look 시나리오의 메뉴 문구 확인이 `ui.find` text 로 FAIL 났다. 진단 시각 트리 조회(VisualTreeInspector)가 MenuItem 머리글을 출력하지 않기 때문이고, 되돌리기 쪽 `notContains` 는 값이 없어 거짓 통과하고 있었다. 읽기 전용 `menu.icons`(메뉴 레지스트리 머리글)로 바꿔 `menus[id=shell.mnuFile].header` 를 확인하게 했다. 부정형 기대(`notContains`)는 대상 값이 실제로 존재하는지 먼저 확인해야 증명력이 있다.
+3. **빌드 도중 소스가 바뀌면 판본이 섞인 산출물이 나온다.** batch 1 에서 D-37 수정이 빌드와 겹쳐 08:26 이전 빌드 4건을 무효로 버리고 다시 빌드했다(`logs/b15/AC-507.json`). 빌드 담당은 빌드 시작 전과 끝난 뒤 대상 소스의 md5 를 대조해 다르면 그 빌드를 시험에 쓰지 않고, 수정 담당은 빌드 중에는 저장하지 않는다.
+4. **실기기 adb 연결이 사라지면 reconnect·kill-server 를 반복하지 않는다.** Fold5(R3CW70202FP)가 offline 뒤 목록에서 사라졌을 때(perf_alt_hosts rc=3) 연결을 되살리려 `adb reconnect`·`adb kill-server` 를 남발하면 다른 세션·팀원의 adb 연결까지 끊는다. `adb devices` 목록 폴링만 하고, 돌아오면 대기열(resource_queue)을 다시 잡아 진행한다. 그동안은 다른 시험을 먼저 한다.
+5. **완료 마커 evidence 에 다른 마커를 넣으면 무효가 된다.** 시험 완료 마커의 evidence 칸에는 자기 판정 근거(명령·rc·증거 파일 경로)만 적는다. 다른 단계 마커 이름이나 경로를 근거로 적으면 게이트가 근거를 인정하지 않아 다시 써야 한다.
+
 ## 2026-11-30 — 별별UI B14 사이클 교훈(conv_179594258694, odone)
 
 1. **모듈 Configure 안의 Avalonia 자산 접근은 플랫폼 준비 전이라 예외가 난다(D-31).** 시험대 사전 `testbed.{lang}.json`·`testbed.extend.{lang}.json` 이 원본 목록(Sources)에는 올랐지만 내용은 병합되지 않았다(3호스트 공통 ko 1211키, B13 1212키, 빠진 키 `testbed.typed.title`). `XkxkUiBuilder.Build` 의 모듈 Configure 가 Avalonia `AppBuilder.SetupUnsafe` 보다 먼저 돌아 `AssetLoader.Exists(avares://…)` 가 "Unable to locate 'Avalonia.Platform.IAssetLoader'" 예외를 던졌고, 레지스트리는 XKUI0703 만 남기고 내용을 버렸다. 진단은 앱 로그에 있었는데 아무도 읽지 않았고, 처음에는 웹 자산 로더 시점 문제로 좁혀 추정했다. 플랫폼 준비 전 실패는 보류해 `UseXkxkUi` 의 `AfterPlatformServicesSetup` 콜백(Delegate.Combine 누적)에서 적재하도록 고쳤다. 등록 시점에 Avalonia 서비스(자산·디스패처·플랫폼)를 쓰는 확장점은 "모듈 Configure 는 플랫폼 준비 전" 을 전제로 설계하고, 3호스트 smoke 의 앱 로그에서 XKUI07xx 경고를 먼저 확인한다. 증상이 한 호스트에서 보여도 원인 추정 전에 다른 호스트 값부터 대조한다.

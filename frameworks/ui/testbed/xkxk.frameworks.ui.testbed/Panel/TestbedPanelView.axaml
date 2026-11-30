@@ -1,0 +1,86 @@
+<!-- 시험대 설정 패널 화면 — 시나리오 적용·되돌리기와 빠른 바꾸기 8종 입력(문구는 testbed.panel.* 사전 키, AutomationId 는 a14 8절 표, B15 D13) -->
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="xkxk.frameworks.ui.testbed.Panel.TestbedPanelView"
+             AutomationProperties.AutomationId="testbed.panel.root">
+  <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="8" Spacing="10">
+      <TextBlock x:Name="HeaderText" FontWeight="{DynamicResource PdFontWeightStrong}" TextWrapping="Wrap" />
+      <TextBlock x:Name="DescText" Foreground="{DynamicResource PdBrushTextMuted}" TextWrapping="Wrap" />
+
+      <!-- 시나리오 구역 -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="ScenariosSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <ListBox x:Name="ScenarioList" AutomationProperties.AutomationId="testbed.panel.scenarios" MaxHeight="180" SelectionMode="Single" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button x:Name="ApplyButton" AutomationProperties.AutomationId="testbed.panel.apply" Click="OnApplyScenario" />
+          <Button x:Name="ResetButton" AutomationProperties.AutomationId="testbed.panel.reset" Click="OnResetScenario" />
+        </StackPanel>
+        <TextBlock x:Name="ResultText" AutomationProperties.AutomationId="testbed.panel.result" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <!-- 메뉴 구역 -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="MenuSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <TextBox x:Name="MenuIdBox" AutomationProperties.AutomationId="testbed.panel.menu.id" />
+        <TextBox x:Name="MenuParentBox" AutomationProperties.AutomationId="testbed.panel.menu.parent" Text="xkxk.file" />
+        <TextBox x:Name="MenuCommandBox" AutomationProperties.AutomationId="testbed.panel.menu.command" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button x:Name="AddMenuButton" AutomationProperties.AutomationId="testbed.panel.menu.add" Click="OnAddMenu" />
+          <Button x:Name="RemoveMenuButton" AutomationProperties.AutomationId="testbed.panel.menu.remove" Click="OnRemoveMenu" />
+        </StackPanel>
+      </StackPanel>
+
+      <!-- 명령 구역 -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="CommandSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <TextBox x:Name="CommandIdBox" AutomationProperties.AutomationId="testbed.panel.command.id" />
+        <Button x:Name="AddCommandButton" AutomationProperties.AutomationId="testbed.panel.command.add" Click="OnAddCommand" />
+      </StackPanel>
+
+      <!-- 창 구역(등록 + 열기) -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="WindowSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <TextBox x:Name="WindowIdBox" AutomationProperties.AutomationId="testbed.panel.window.id" />
+        <Button x:Name="AddWindowButton" AutomationProperties.AutomationId="testbed.panel.window.add" Click="OnAddWindow" />
+      </StackPanel>
+
+      <!-- 아이콘 구역 -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="IconSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <TextBox x:Name="IconKeyBox" AutomationProperties.AutomationId="testbed.panel.icon.key" />
+        <TextBox x:Name="IconPathBox" AutomationProperties.AutomationId="testbed.panel.icon.path" />
+        <Button x:Name="AddIconButton" AutomationProperties.AutomationId="testbed.panel.icon.add" Click="OnAddIcon" />
+      </StackPanel>
+
+      <!-- 독 구역 -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="DockSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <TextBox x:Name="DockIdBox" AutomationProperties.AutomationId="testbed.panel.dock.id" />
+        <Button x:Name="AddDockButton" AutomationProperties.AutomationId="testbed.panel.dock.add" Click="OnAddDock" />
+      </StackPanel>
+
+      <!-- 테마 구역 -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="ThemeSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <ComboBox x:Name="ThemeCombo" AutomationProperties.AutomationId="testbed.panel.theme" HorizontalAlignment="Stretch" />
+        <Button x:Name="ApplyThemeButton" AutomationProperties.AutomationId="testbed.panel.theme.apply" Click="OnApplyTheme" />
+      </StackPanel>
+
+      <!-- 글꼴 구역 -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="FontSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <TextBox x:Name="FontSizeBox" AutomationProperties.AutomationId="testbed.panel.font.size" />
+        <Button x:Name="ApplyFontButton" AutomationProperties.AutomationId="testbed.panel.font.apply" Click="OnApplyFont" />
+      </StackPanel>
+
+      <!-- 문구 구역(현재 언어 덮어쓰기) -->
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="StringSectionText" FontWeight="{DynamicResource PdFontWeightStrong}" />
+        <TextBox x:Name="StringKeyBox" AutomationProperties.AutomationId="testbed.panel.string.key" />
+        <TextBox x:Name="StringValueBox" AutomationProperties.AutomationId="testbed.panel.string.value" />
+        <Button x:Name="ApplyStringButton" AutomationProperties.AutomationId="testbed.panel.string.apply" Click="OnApplyString" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

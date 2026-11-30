@@ -11,11 +11,11 @@
 | Data | 84 |
 | Diag | 94 |
 | Host | 81 |
-| Testbed | 68 |
+| Testbed | 80 |
 | Ui | 26 |
 | Views | 195 |
 
-합계 879개(.cs·.axaml).
+합계 891개(.cs·.axaml).
 
 ## 끊어야 하는 참조(현재 기준 금지 방향)
 
@@ -900,6 +900,10 @@
 | `xkxk.frameworks.ui.testbed/Documents/GridDocumentView.axaml.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Documents/GridRouteProbe.cs` | Testbed |  | 시험대 프로젝트 | O |  | GridRouteProbe |
 | `xkxk.frameworks.ui.testbed/Documents/GridScrollProbe.cs` | Testbed |  | 시험대 프로젝트 | O |  | GridScrollProbe |
+| `xkxk.frameworks.ui.testbed/Panel/TestbedPanelEdits.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
+| `xkxk.frameworks.ui.testbed/Panel/TestbedPanelSetup.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
+| `xkxk.frameworks.ui.testbed/Panel/TestbedPanelView.axaml` | Testbed |  | 시험대 프로젝트 | O |  |  |
+| `xkxk.frameworks.ui.testbed/Panel/TestbedPanelView.axaml.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Samples/TestbedDockPanel.axaml` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Samples/TestbedDockPanel.axaml.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Samples/TestbedRecordingStore.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
@@ -908,6 +912,14 @@
 | `xkxk.frameworks.ui.testbed/Samples/TestbedTokens.axaml` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Samples/TypedSampleView.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.testbed/Samples/TypedSampleViewModel.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
+| `xkxk.frameworks.ui.testbed/Scenarios/ScenarioApplier.Look.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
+| `xkxk.frameworks.ui.testbed/Scenarios/ScenarioApplier.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
+| `xkxk.frameworks.ui.testbed/Scenarios/ScenarioDump.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
+| `xkxk.frameworks.ui.testbed/Scenarios/ScenarioJsonContext.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
+| `xkxk.frameworks.ui.testbed/Scenarios/ScenarioLoader.cs` | Testbed |  | 시험대 프로젝트 | O |  |  |
+| `xkxk.frameworks.ui.testbed/Scenarios/ScenarioModel.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
+| `xkxk.frameworks.ui.testbed/Scenarios/ScenarioRemote.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
+| `xkxk.frameworks.ui.testbed/Scenarios/ScenarioUndo.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed/TestbedBench.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed/TestbedCommands.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed/TestbedCustomization.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |

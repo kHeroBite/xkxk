@@ -1,0 +1,29 @@
+{
+  "schema": "xkxk.testbed.scenario/1",
+  "name": "invalid",
+  "description": "잘못된 입력(없는 부모·중복 명령·없는 아이콘·없는 테마)이 errors·XKUI 진단으로만 남고 앱은 산다",
+  "commands": [
+    { "id": "testbed.sc.invalid.dup", "title": "Invalid Dup A" },
+    { "id": "testbed.sc.invalid.dup", "title": "Invalid Dup B" },
+    { "id": "testbed.sc.invalid.noicon", "title": "Invalid No Icon", "icon": "testbed.sc.invalid.noSuchIcon" }
+  ],
+  "menus": [
+    { "id": "testbed.sc.invalid.menu", "parent": "testbed.sc.invalid.noSuchParent", "command": "testbed.sc.invalid.noicon", "title": "Invalid Menu" }
+  ],
+  "theme": { "themeId": "testbed.sc.invalid.noSuchTheme" },
+  "expect": [
+    { "id": "invalid.alive", "desc": "적용 뒤에도 앱이 응답하고 시나리오가 기록됨", "source": "scenario", "cmd": "scenario.dump", "select": "applied", "op": "contains", "value": "invalid" },
+    { "id": "invalid.dup.diag", "desc": "같은 명령 ID 두 번 → XKUI0302", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.diagnostics[id=XKUI0302]", "op": "exists" },
+    { "id": "invalid.dup.error", "desc": "같은 명령 ID 두 번 → commands 오류", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.errors[section=commands]", "op": "exists" },
+    { "id": "invalid.icon.diag", "desc": "없는 아이콘 → XKUI0304", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.diagnostics[id=XKUI0304]", "op": "exists" },
+    { "id": "invalid.parent.diag", "desc": "없는 부모 → XKUI0403", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.diagnostics[id=XKUI0403]", "op": "exists" },
+    { "id": "invalid.parent.error", "desc": "없는 부모 → menus 오류", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.errors[section=menus]", "op": "exists" },
+    { "id": "invalid.theme.error", "desc": "없는 테마 → theme 오류", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.errors[section=theme]", "op": "exists" },
+    { "id": "invalid.menu.absent", "desc": "없는 부모의 메뉴는 등록되지 않음", "source": "registry", "select": "menus[id=testbed.sc.invalid.menu]", "op": "absent" },
+    { "id": "invalid.dup.once", "desc": "중복 명령은 첫 등록 하나만 남음", "source": "registry", "select": "commands[id=testbed.sc.invalid.dup].title", "op": "equals", "value": "Invalid Dup A" }
+  ],
+  "expectAfterReset": [
+    { "id": "invalid.reset.dup", "desc": "되돌린 뒤 중복 명령이 사라짐", "source": "registry", "select": "commands[id=testbed.sc.invalid.dup]", "op": "absent" },
+    { "id": "invalid.reset.noicon", "desc": "되돌린 뒤 아이콘 없는 명령이 사라짐", "source": "registry", "select": "commands[id=testbed.sc.invalid.noicon]", "op": "absent" }
+  ]
+}

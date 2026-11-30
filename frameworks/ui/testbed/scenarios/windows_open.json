@@ -1,0 +1,28 @@
+{
+  "schema": "xkxk.testbed.scenario/1",
+  "name": "windows_open",
+  "description": "창 등록, 그 창을 여는 명령과 파일 메뉴 항목 추가, 창 열기",
+  "windows": [
+    { "id": "testbed.sc.win", "title": "B15 Window", "text": "B15 window body" }
+  ],
+  "commands": [
+    { "id": "testbed.sc.cmd.openwin", "title": "B15 Open Window", "action": "open:testbed.sc.win" }
+  ],
+  "menus": [
+    { "id": "testbed.sc.menu.openwin", "op": "add", "parent": "xkxk.file", "command": "testbed.sc.cmd.openwin", "title": "B15 Open Window", "insertBefore": "xkxk.file.sep2" }
+  ],
+  "open": [ "testbed.sc.win" ],
+  "expect": [
+    { "id": "wo.window", "desc": "창이 레지스트리에 등록됐다", "source": "registry", "select": "windows[id=testbed.sc.win].id", "op": "equals", "value": "testbed.sc.win" },
+    { "id": "wo.cmd", "desc": "창 여는 명령이 등록됐다", "source": "registry", "select": "commands[id=testbed.sc.cmd.openwin].id", "op": "equals", "value": "testbed.sc.cmd.openwin" },
+    { "id": "wo.menu", "desc": "창 여는 메뉴가 파일 아래에 등록됐다", "source": "registry", "select": "menus[id=testbed.sc.menu.openwin].parent", "op": "equals", "value": "xkxk.file" },
+    { "id": "wo.opendocs", "desc": "시나리오가 연 문서 목록에 창이 있다", "source": "scenario", "cmd": "scenario.dump", "select": "openDocs", "op": "contains", "value": "testbed.sc.win" },
+    { "id": "wo.remote.body", "desc": "화면에 창 내용이 보인다", "source": "remote", "cmd": "ui.find", "args": { "id": "scenario.window.testbed.sc.win" }, "select": "text", "op": "equals", "value": "B15 window body" }
+  ],
+  "expectAfterReset": [
+    { "id": "wo.r.window", "desc": "창 등록이 사라졌다", "source": "registry", "select": "windows[id=testbed.sc.win].id", "op": "absent" },
+    { "id": "wo.r.cmd", "desc": "명령이 사라졌다", "source": "registry", "select": "commands[id=testbed.sc.cmd.openwin].id", "op": "absent" },
+    { "id": "wo.r.menu", "desc": "메뉴가 사라졌다", "source": "registry", "select": "menus[id=testbed.sc.menu.openwin].id", "op": "absent" },
+    { "id": "wo.r.opendocs", "desc": "열린 문서 목록에서 창이 사라졌다", "source": "scenario", "cmd": "scenario.dump", "select": "openDocs", "op": "notContains", "value": "testbed.sc.win" }
+  ]
+}

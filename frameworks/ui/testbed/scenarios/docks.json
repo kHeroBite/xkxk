@@ -1,0 +1,22 @@
+{
+  "schema": "xkxk.testbed.scenario/1",
+  "name": "docks",
+  "description": "독 패널 2개 등록(레이아웃 생성 뒤라 XKUI0904 다음 초기화 반영)과 reset 뒤 정의 제거",
+  "docks": [
+    { "id": "testbed.sc.docks.right", "title": "Scenario Dock Right", "side": "Right", "text": "scenario dock right" },
+    { "id": "testbed.sc.docks.bottom", "title": "Scenario Dock Bottom", "side": "Bottom", "text": "scenario dock bottom" }
+  ],
+  "expect": [
+    { "id": "docks.applied", "desc": "독 2개 적용 수", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.applied.docks", "op": "equals", "value": 2 },
+    { "id": "docks.noerror", "desc": "독 구간 오류 없음", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.errors[section=docks]", "op": "absent" },
+    { "id": "docks.def.right", "desc": "오른쪽 독 정의가 레지스트리에 있음", "source": "scenario", "cmd": "scenario.dump", "select": "docks.definitions", "op": "contains", "value": "testbed.sc.docks.right" },
+    { "id": "docks.def.bottom", "desc": "아래쪽 독 정의가 레지스트리에 있음", "source": "scenario", "cmd": "scenario.dump", "select": "docks.definitions", "op": "contains", "value": "testbed.sc.docks.bottom" },
+    { "id": "docks.deferred", "desc": "레이아웃 생성 뒤 등록이라 XKUI0904 진단이 남음", "source": "scenario", "cmd": "scenario.dump", "select": "lastApply.diagnostics[id=XKUI0904]", "op": "exists" },
+    { "id": "docks.remote.alive", "desc": "화면 상태 확인 — 독 등록 뒤에도 앱이 응답하고 열린 문서 수가 같다", "source": "remote", "cmd": "status", "select": "docCount", "op": "unchanged" },
+    { "id": "docks.registry.stable", "desc": "메뉴 레지스트리는 변하지 않음", "source": "registry", "select": "menus", "op": "unchanged" }
+  ],
+  "expectAfterReset": [
+    { "id": "docks.reset.right", "desc": "되돌린 뒤 오른쪽 독 정의가 사라짐", "source": "scenario", "cmd": "scenario.dump", "select": "docks.definitions", "op": "notContains", "value": "testbed.sc.docks.right" },
+    { "id": "docks.reset.bottom", "desc": "되돌린 뒤 아래쪽 독 정의가 사라짐", "source": "scenario", "cmd": "scenario.dump", "select": "docks.definitions", "op": "notContains", "value": "testbed.sc.docks.bottom" }
+  ]
+}

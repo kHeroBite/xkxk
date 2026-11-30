@@ -2,6 +2,7 @@
 using xkxk.frameworks.ui.shell;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -24,6 +25,7 @@ public partial class MainTitleBar : UserControl
     // 원래 순서의 최상위 메뉴(더보기 제외) — 좁은 폭에서 뒤쪽부터 더보기로 옮기고 넓어지면 되돌린다(D-W2)
     private readonly List<MenuItem> _menuOrder = new();
     private bool _reflowQueued;
+    private bool _mergeQueued;
 
     // 최상위 메뉴는 메뉴 레지스트리에서 만든다(UADR-0014). 자식까지 생성 시점에 모두 만들어 메뉴를 열기 전에도 논리 트리에 있다(D4)
     private readonly MenuBuilder _menus = new(XkxkUi.Current.Menus);
@@ -62,6 +64,7 @@ public partial class MainTitleBar : UserControl
 
         XkxkUi.Current.Localization.LanguageChanged += UpdateCaption;
         XkxkUi.Current.Localization.LanguageChanged += OnLanguageChanged; // 메뉴 문구·길이가 바뀐다
+        XkxkUi.Current.Localization.PropertyChanged += OnDictionaryMerged; // 사전 병합·덮어쓰기도 메뉴 문구를 바꾼다(D-36)
         CaptionLayout.Applied += UpdateCaption; // 크롬 스타일 전환(macOS 네이티브 신호등 사용 여부)
         _menus.Attach();
 #if PD_DIAGNOSTICS // D-17 메뉴 보장 훅: 원격 menu.list 가 읽기 전에 자식 상태를 맞춘다
@@ -83,6 +86,14 @@ public partial class MainTitleBar : UserControl
     {
         _menus.RefreshAll();
         QueueReflow();
+    }
+
+    // Languages 통지는 사전 병합·덮어쓰기(NotifyMerged) 때만 온다(언어 변경은 LanguageChanged 가 맡아 중복 없음). 다른 스레드·묶음 병합도 UI 스레드 1회로 합쳐 언어 변경과 같은 갱신을 탄다(D-36)
+    private void OnDictionaryMerged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(IUiLocalizer.Languages) || _mergeQueued) { return; }
+        _mergeQueued = true;
+        Dispatcher.UIThread.Post(() => { _mergeQueued = false; OnLanguageChanged(); });
     }
 
     private void OnMenuTopsChanged()
@@ -119,6 +130,7 @@ public partial class MainTitleBar : UserControl
 
         XkxkUi.Current.Localization.LanguageChanged -= UpdateCaption;
         XkxkUi.Current.Localization.LanguageChanged -= OnLanguageChanged;
+        XkxkUi.Current.Localization.PropertyChanged -= OnDictionaryMerged;
         CaptionLayout.Applied -= UpdateCaption;
         _menus.Detach();
 #if PD_DIAGNOSTICS // 다른 제목줄이 맡은 훅은 지우지 않는다(같은 builder 의 RefreshAll 일 때만)

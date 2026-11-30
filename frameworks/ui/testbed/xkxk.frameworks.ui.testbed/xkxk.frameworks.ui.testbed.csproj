@@ -25,6 +25,11 @@
     <AvaloniaResource Include="Localization\*.json" />
   </ItemGroup>
 
+  <!-- 시험대 시나리오(B15 D4): 저장소 testbed/scenarios/*.json 을 avares://xkxk.frameworks.ui.testbed/Scenarios/ 로 넣는다(3호스트 공통, 파일 경로 의존 없음) -->
+  <ItemGroup>
+    <AvaloniaResource Include="..\scenarios\*.json" Link="Scenarios\%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <!-- 그리드·차트 벤치. 조건 속성(PdBench·PdDiagnostics·PocCharts·PocXlsx)은 루트 Directory.Build.props 가 정의한다.
        버전 출처: api.nuget.org 레지스트레이션(2026-10-29) — 모두 Avalonia ≥12.x 의존 -->
   <ItemGroup Condition="'$(PdBench)' == 'true' and '$(PdDiagnostics)' == 'true'">

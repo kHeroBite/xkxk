@@ -2,7 +2,7 @@
 # 결정기록 (ADR) — ui
 
 - 상태: 작성 중
-- 최종 갱신일: 2026-11-29
+- 최종 갱신일: 2026-11-30
 - 카탈로그 키: `decisions`
 
 ## 작성 규칙
@@ -230,4 +230,15 @@
 - 결과: 소비 제품이 모듈 구성에서 사전 병합·키 덮어쓰기·언어 추가·설정 페이지 추가·내장 범주 숨김·독 패널 추가를, 빌더에서 저장소·로그 싱크 교체를 쓴다. 등록이 없으면 동작이 같다. 계약 시험 C113~C130, 진단 빌드 원격 `ext.info`, 실측 `extension_smoke.py` 가 회귀를 막고 `check_i18n.py` rc=0 을 함께 맞춘다.
 - 영향: `src/xkxk.frameworks.ui.shell/`(`Framework/` 레지스트리 3종·옵션·정의·문맥·`ShellSettingsIds`·`UiDockSide`·`UiStorageOptions`·빌더·컨텍스트·진단·`PublicAPI.Unshipped.txt`, `Localization/Loc.Merge.cs`, `ViewModels/Settings/` 설정 창 연동, `Docking/` 확장 패널, 원격 `ext.info`), views `SettingsView.axaml`·`PdApp.axaml`, 시험대 `TestbedExtensions`·표본·사전, 계약 시험, `tools/check_i18n*.py`, `docs/`, 부록 a13 신설·a4 B14 행·본문 §5·F4 절.
 - 한계: ① 독 기본 배치 프리셋은 제공하지 않는다(UTODO 이월). ② 모바일형(NAV)에서는 독 패널을 보이지 않는다. ③ 원격 `settings.window` 는 확장 항목을 `Extension` 으로 보이며 `category=Extension` 은 첫 확장 항목만 고른다. Key 조회는 `ext.info` 로 한다. ④ 숨긴 범주는 전체 되돌리기 대상이 아니다. ⑤ 설정 창을 연 뒤의 페이지 등록·숨김은 창을 다시 열어야 반영된다.
+- 상태: 채택
+
+## UADR-0021 시험대에 시나리오 JSON·진단 원격 명령 scenario.*·인자로 켜는 설정 패널을 두고 시나리오 판정기로 실행 중 변경 반영을 3호스트에서 판정한다 (REQ-121)
+- 일자: 2026-11-30
+- 결정: ① 위치 — 시나리오 해석기(`ScenarioLoader`)·적용기(`ScenarioApplier`)·되돌리기(`ScenarioUndo`)·덤프(`ScenarioDump`)·원격 명령(`ScenarioRemote`)은 전부 시험대 모듈 `testbed/xkxk.frameworks.ui.testbed/Scenarios/` 에 두고, 프레임워크(`src/`)와 공개 API 는 바꾸지 않는다. 시험대는 공개 레지스트리(`XkxkUi.Current`)와 진단 빌드 전용 `RemoteCommandRouter.AddExtension` 만 쓴다. ② 형식 — 시나리오는 `xkxk.testbed.scenario/1`(camelCase, 주석·끝 쉼표 허용, 섹션 icons·commands·windows·menus·docks·theme·fonts·strings·run·open·expect·expectAfterReset)이고 System.Text.Json 소스 생성 문맥 `ScenarioJsonContext`(`[JsonSerializable(typeof(TestbedScenario))]`)로만 읽는다. 파일은 `testbed/scenarios/*.json` 을 Avalonia 리소스로 포함해 3호스트가 같은 경로로 읽고, 원본 바이트 sha256 으로 판정기가 낡은 빌드를 잡는다. ③ 원격 명령 — 진단 빌드에 `scenario.list`·`scenario.apply`·`scenario.dump`·`scenario.reset` 4개를 더한다. 적용은 항목 실패를 errors 로 모으고 계속하며, 성공한 변경마다 되돌리기를 쌓는다. ④ 판정 — `test/framework/judge/scenario_judge.py` 가 expect·expectAfterReset(원천 registry·scenario·ext·remote, select 점 경로, op 12종)을 평가하고, invalid 를 뺀 시나리오는 화면 상태(remote 원천) 기대값을 1개 이상 두어 "실행 중 변경 반영" 을 증명한다. 시나리오는 5개(menus_commands·look·windows_open·docks·invalid)다. ⑤ 설정 패널 — 창 `testbed.panel` 은 `--testbed-panel` 인자(웹 `?testbed-panel`)일 때만 `ApplyTestbedPanel(args)` 가 등록하고, 패널의 모든 바꾸기는 같은 `ScenarioApplier` 를 거친다. ⑥ 기본값 불변 — 인자 없이 기동하면 메뉴·명령·창·아이콘 등록과 병합 ko 키 집합이 d87f4ab 와 같다.
+- 근거: a3 §4(직접 설정 수단 3가지 — 설정 패널·시나리오 JSON·원격 명령, 해석기는 시험대 모듈 안에만·소스 생성)와 a4 B15 행 끝 조건(시나리오 판정 PASS, 실행 중 변경 반영)이다. 레지스트리 공개 표면(`Add`·`Remove`·`SetHidden`·`AddDictionary`·`Override`·`ThemeCatalog.Select`·`UiSettings`·`IShellCommands.OpenDocument`·`CloseDocument`)과 원격 확장 훅(UADR-0017 ⑥)이 이미 있어 프레임워크를 고칠 필요가 없다. 시험대가 외부 소비자와 같은 조건으로 실행 중 변경을 해 보면 공개 계약의 부족이 바로 드러난다. 상세는 부록 a14 다.
+- UADR-0009 와의 관계: 공개 API 변경 0(PublicAPI Shipped·Unshipped 무변경)이다. 원격 명령은 진단 빌드 조건부 기능이라 소비 제품에 노출되지 않는다.
+- 대안: ① 원격 명령을 셸 `RemoteRegistryMutateCommands` 에 더하는 안은 프레임워크 변경·제품 경계 침범이라 기각했다. ② 패널 상시 등록은 기본 레지스트리·ko 키 집합을 바꿔 기본값 회귀 판정을 깨므로 기각했다. ③ 시나리오를 파일 경로로 읽는 안은 웹·Android 에 파일 경로가 없어 기각했다. ④ 기대값 평가를 C# 앱 안에서 하는 안은 판정 로직이 앱에 들어가 기각했다(판정기 책임, a3 §4).
+- 결과: 시나리오 5개를 데스크톱·웹·Fold5 에서 같은 판정기로 자동 판정하고, 사람이 패널로 실행 중 변경을 직접 시험한다. `verify_framework.sh --stage scenario` 가 `--self-test`·`--check` 를 돌린다.
+- 영향: 시험대 `Scenarios/`·`Panel/`·`TestbedModule`·csproj·사전 `testbed.panel.{ko,en}.json`·3호스트 진입점, `testbed/scenarios/`, `test/framework/judge/scenario_judge.py`·`scenario_expect.py`, `test/framework/measure/testbed_panel_smoke.py`, `verify_framework.sh`, `test/README.md`, `LAYERS.md`, 부록 a14 신설·a3 §4·§7·a4 B15 행.
+- 한계: ① `strings.add` 는 공개 제거 수단이 없어 되돌리지 않는다(키만 남고 화면 영향 없음). ② 독 패널은 레이아웃 생성 뒤 등록이라 XKUI0904(다음 초기화 반영)가 계약이며 실행 중 화면 반영은 판정하지 않는다. ③ 문구 덮어쓰기 되돌림은 현재 언어일 때만 한다. ④ 꺼진 기능 설정 항목 비활성 표시는 포함하지 않는다. ⑤ Fold5 는 시나리오 판정만 하고 패널 스모크 대상이 아니다.
 - 상태: 채택

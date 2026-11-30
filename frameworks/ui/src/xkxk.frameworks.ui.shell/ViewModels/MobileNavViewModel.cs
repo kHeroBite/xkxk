@@ -94,6 +94,7 @@ public sealed partial class MobileNavViewModel : ObservableObject
 
     private string _panel = PanelMenu;
     private SettingsWindowViewModel? _settingsSheet;
+    private bool _mergeQueued;
 
     public MobileNavViewModel(MainViewModel main)
     {
@@ -106,6 +107,7 @@ public sealed partial class MobileNavViewModel : ObservableObject
         SystemHost.OpenSettingsSheet = OpenSettingsSheet;
         ShellDefaultCommands.NavPanelOpener = OpenPanel; // xkxk.nav.openPanel 명령이 이 화면의 패널을 연다
         XkxkUi.Current.Localization.LanguageChanged += Refresh;
+        XkxkUi.Current.Localization.PropertyChanged += OnDictionaryMerged; // 사전 병합·덮어쓰기도 서랍·탭 문구를 바꾼다(D-37)
         XkxkUi.Current.Menus.Changed += OnMenusChanged;
         XkxkUi.Current.Commands.Changed += OnCommandsChanged;
         main.Compact.PropertyChanged += OnChildChanged;
@@ -217,6 +219,14 @@ public sealed partial class MobileNavViewModel : ObservableObject
         }
 
         Refresh();
+    }
+
+    // Languages 통지는 사전 병합·덮어쓰기(NotifyMerged) 때만 온다(언어 변경은 LanguageChanged 가 맡아 중복 없음). 다른 스레드에서 온 통지는 UI 스레드에 1회로 합친다(D-37, .Menu.cs 의 OnUiThread 재사용)
+    private void OnDictionaryMerged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(IUiLocalizer.Languages) || _mergeQueued) { return; }
+        _mergeQueued = true;
+        OnUiThread(() => { _mergeQueued = false; Refresh(); });
     }
 
     private void Refresh()

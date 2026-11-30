@@ -1,0 +1,30 @@
+{
+  "schema": "xkxk.testbed.scenario/1",
+  "name": "look",
+  "description": "어두운 테마 선택, 기본 글꼴 크기 18, 문구 추가, 파일 메뉴 머리글 문구 덮어쓰기",
+  "theme": { "themeId": "pd-dark" },
+  "fonts": { "baseFontSize": 18 },
+  "strings": {
+    "add": {
+      "ko": { "testbed.sc.look.probe": "B15 확인 문구" },
+      "en": { "testbed.sc.look.probe": "B15 probe text" }
+    },
+    "override": {
+      "ko": { "menu.file": "B15파일(_F)" },
+      "en": { "menu.file": "B15File(_F)" }
+    }
+  },
+  "expect": [
+    { "id": "lk.theme", "desc": "설정 테마 ID 가 어두운 테마다", "source": "scenario", "cmd": "scenario.dump", "select": "theme.settingThemeId", "op": "equals", "value": "pd-dark" },
+    { "id": "lk.font", "desc": "기본 글꼴 크기가 18 이다", "source": "scenario", "cmd": "scenario.dump", "select": "fonts.baseFontSize", "op": "equals", "value": 18 },
+    { "id": "lk.string.add", "desc": "추가한 문구 키가 값을 낸다", "source": "scenario", "cmd": "scenario.dump", "select": "strings.probe{testbed.sc.look.probe}", "op": "contains", "value": "B15" },
+    { "id": "lk.remote.theme", "desc": "화면 상태의 테마가 Dark 다", "source": "remote", "cmd": "status", "select": "theme", "op": "equals", "value": "Dark" },
+    { "id": "lk.remote.font", "desc": "화면 상태의 글꼴 크기가 18 이다", "source": "remote", "cmd": "status", "select": "baseFontSize", "op": "equals", "value": 18 },
+    { "id": "lk.remote.menu", "desc": "화면 파일 메뉴 머리글이 새 문구로 바뀌었다", "source": "remote", "cmd": "menu.icons", "args": { "id": "shell.mnuFile" }, "select": "menus[id=shell.mnuFile].header", "op": "contains", "value": "B15" }
+  ],
+  "expectAfterReset": [
+    { "id": "lk.r.theme", "desc": "화면 상태의 테마가 적용 전과 같다", "source": "remote", "cmd": "status", "select": "theme", "op": "unchanged" },
+    { "id": "lk.r.font", "desc": "화면 상태의 글꼴 크기가 적용 전과 같다", "source": "remote", "cmd": "status", "select": "baseFontSize", "op": "unchanged" },
+    { "id": "lk.r.menu", "desc": "화면 파일 메뉴 머리글에서 새 문구가 사라졌다", "source": "remote", "cmd": "menu.icons", "args": { "id": "shell.mnuFile" }, "select": "menus[id=shell.mnuFile].header", "op": "notContains", "value": "B15" }
+  ]
+}
