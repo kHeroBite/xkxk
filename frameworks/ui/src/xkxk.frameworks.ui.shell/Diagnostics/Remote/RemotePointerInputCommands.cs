@@ -50,12 +50,16 @@ internal static class RemotePointerInputCommands
                 return RaiseClick(hit, top, point, IsRight(a), a.Int("count") ?? 1);
             });
         r.Register("ui.pointerDrag",
-            "컨트롤 가운데에서 왼쪽 버튼 끌기(앱 내부 포인터) id=|dock= [doc] dx= dy=(DIP) [steps=10] → {target, handled{pressed,released}, captured}"
-            + " — 이동 결과는 chrome.state 의 mdiBounds 등으로 전후 비교",
+            "컨트롤 가운데(또는 x·y)에서 왼쪽 버튼 끌기(앱 내부 포인터) id=|dock= [doc] [x= y=(대상 컨트롤 좌표 DIP, 생략 시 가운데)] dx= dy=(DIP) [steps=10]"
+            + " → {target, point{x,y}(누른 대상 컨트롤 좌표), handled{pressed,released}, captured} — 이동 결과는 chrome.state 의 mdiBounds 등으로 전후 비교",
             a =>
             {
-                var (top, point, hit) = HitCenter(RemoteUiTargets.Target(a));
-                return RaiseDrag(hit, top, point, new Vector(a.Num("dx") ?? 0, a.Num("dy") ?? 0), Math.Clamp(a.Int("steps") ?? 10, 1, 100));
+                var c = RemoteUiTargets.Target(a);
+                var (x, y) = (a.Num("x"), a.Num("y")); // UTODO-0089 — 버튼 자리를 피해 누를 점(생략 시 가운데, 기존 동작)
+                var (top, point, hit) = HitAt(c, x, y);
+                var o = RaiseDrag(hit, top, point, new Vector(a.Num("dx") ?? 0, a.Num("dy") ?? 0), Math.Clamp(a.Int("steps") ?? 10, 1, 100));
+                o["point"] = new JsonObject { ["x"] = x ?? c.Bounds.Width / 2, ["y"] = y ?? c.Bounds.Height / 2 };
+                return o;
             });
         r.Register("ui.pointerMove",
             "포인터 올리기(앱 내부 — 버튼 없음 PointerEntered·PointerMoved, 툴팁·호버 캡처용) id=|dock= [doc] [x= y=(대상 컨트롤 좌표 DIP, 생략 시 가운데)] [leave=true 면 PointerExited 로 떠남]"
@@ -106,15 +110,20 @@ internal static class RemotePointerInputCommands
     private static bool IsRight(JsonObject a) => string.Equals(a.Str("button"), "right", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>컨트롤 가운데 점(TopLevel 좌표)과 그 점의 히트 요소. 히트 요소가 컨트롤 자신·자손이 아니면(가림) 오류.</summary>
-    private static (TopLevel Top, Point Point, Interactive Hit) HitCenter(Control c)
+    private static (TopLevel Top, Point Point, Interactive Hit) HitCenter(Control c) => HitAt(c, null, null);
+
+    /// <summary>대상 컨트롤 좌표의 점(x·y 생략 시 가운데, TopLevel 좌표로 변환)과 그 점의 히트 요소. 히트 요소가 컨트롤 자신·자손이 아니면(가림·대상 밖) 오류 — 가운데로 조용히 바꾸지 않는다.</summary>
+    private static (TopLevel Top, Point Point, Interactive Hit) HitAt(Control c, double? x, double? y)
     {
         var top = TopLevel.GetTopLevel(c) ?? throw new RemoteCommandException("대상이 화면 트리에 없습니다.");
-        var point = c.TranslatePoint(new Point(c.Bounds.Width / 2, c.Bounds.Height / 2), top)
+        var point = c.TranslatePoint(new Point(x ?? c.Bounds.Width / 2, y ?? c.Bounds.Height / 2), top)
             ?? throw new RemoteCommandException("대상 좌표를 계산하지 못했습니다.");
         var hit = top.InputHitTest(point) as Interactive;
         if (hit is not Visual hv || !(ReferenceEquals(hv, c) || hv.GetVisualAncestors().Contains(c)))
         {
-            throw new RemoteCommandException($"대상 가운데를 다른 요소가 가립니다: {hit?.GetType().Name ?? "없음"}(오버레이·팝업·IsHitTestVisible 확인).");
+            throw new RemoteCommandException(x is null && y is null
+                ? $"대상 가운데를 다른 요소가 가립니다: {hit?.GetType().Name ?? "없음"}(오버레이·팝업·IsHitTestVisible 확인)."
+                : $"그 점을 다른 요소가 가립니다: {hit?.GetType().Name ?? "없음"}(x·y 가 대상 안인지 확인).");
         }
 
         return (top, point, hit);

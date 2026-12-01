@@ -275,3 +275,14 @@
 - 영향: `tools/feed_config.py`·`publish_feed.sh`·`ohoops_notice.py`(신설), `test/framework/ci/ci_job.sh`·`test/framework/judge/ci_config_check.py`(신설), `test/framework/measure/pack_consume.sh`·`verify_framework.sh`, `/.gitlab-ci.yml`·`ci/gitlab-ci.yml`(신설), INFRA.md §10(커밋 안 함), `docs/README.md` 사내 피드 절, `tools/README.md`·`test/README.md`, 부록 a17 신설·a3 §7·§9, `../05_아키텍처/01_XKXK_저장소구조.md`, `plan/index.json`.
 - 한계: ① 실게시·서버 소비·러너 실행은 사용자 조치(UTODO-0026~0028) 뒤에만 실측된다. ② 로컬 리허설은 WSL 안에서 `wsl.exe` 재진입으로 러너 진입을 흉내 낸 것이라 러너 실행 계정·builds 폴더 차이는 실러너에서만 확인된다. ③ ohoops 알림(UTODO-0025)은 열림으로 남는다.
 - 상태: 채택
+
+## UADR-0025 시험은 화면 밖이 원칙이다 — 포그라운드·성능은 PC 사용 중에도 화면 밖·헤드리스로 하고 실입력은 화면 밖으로 확인할 수 없는 OS 입력 경로에만 쓰며 판정은 실측 값, 부하는 기록만 한다 (관련 D-54·D-57·D-58, REQ-121)
+- 일자: 2026-12-01
+- 결정: ① 포그라운드(D-54) — 데스크톱 F1·H16 은 `snap_assist_fg.py --offscreen`(기동 좌표 `--bg-pos auto`, 모든 모니터 합친 영역 밖)으로 하고 판정은 F1·H16 PASS + 실입력 0 + 시험 앱 전경 획득 0 + 기동 뒤 다시 잰 창 사각형과 VirtualScreen 교집합 0 + 창 폭 넓히기 없음이다. 웹은 정식 도구 `test/framework/measure/fg_web_headless.py`(헤드리스 Chromium)로 한다. 사용자 전경 변화는 사용자 조작이라 판정에 쓰지 않는다(D-57). ② 성능(D-58) — `perf_baseline.py`·`perf_alt_hosts.py`·`perf_menu_open.py` 는 PC 비움을 측정 조건에서 뺀다. `--away-state` 는 기록만 하고 WAIT 로 멈추지 않으며, 결과에 `pc_away_required: false`·`measure_mode`(`offscreen`\|`headless`)·회차별 load1·CPU 를 남긴다. 판정 기준(상대 +5%·절대 PERF-01 2000ms)·교대 3회 이상·실측 ms 는 그대로이고 부하로 시행을 무효 처리하지 않는다. ③ 실입력 — 화면 밖으로 확인할 수 없는 OS 입력 경로(실입력 첫 화소 등)에만 쓰고, 그 경우만 사용자 승인 아래 단독으로 한다. ④ CI 밖 — 성능·포그라운드·Fold5 는 CI 에서 돌리지 않고 로컬 묶음(`verify_framework.sh --profile full`, 성능 제외)과 개별 도구로 한다.
+- 근거: 사용자 결정 2026-12-01(D-54 "앞으로 이 프로젝트에서는 계속 화면밖에서 포그라운드 테스트를 진행", D-58 "PC 사용 중에도 측정"). B18 은 잠긴 계약이 PC 비움을 요구해 A15(성능)·A16(포그라운드)이 WAIT 로 남았고(UTODO-0091·0093), 같은 날 화면 밖 실측(A27)으로 실입력 없이 F1·H16 판정이 가능함을 확인했다. 데스크톱 화면 밖 기동·임시 data-dir 과 웹 헤드리스는 사용자 화면·입력과 겹치지 않는다. 상세는 부록 a3 §6.1·§7·§9 다.
+- UADR-0009 와의 관계: 공개 API·PublicAPI txt 무변경이다. 화면 밖 끌기에 쓰는 진단 원격 `ui.pointerDrag` 의 선택 인자 `x`·`y`(UTODO-0089)는 진단 빌드 전용이고 생략 시 기존 동작과 같다.
+- 대안: ① `pc_away_monitor.py` 로 PC 비움을 자동 대기 — 측정이 사용자 사용 패턴에 묶여 계속 이월돼 D-58 로 기각했다. ② 부하가 높은 회차를 무효 처리 — 결과 골라 쓰기가 돼 기각했다(메모리 perf-judge-actual-time). ③ 포그라운드를 실입력으로 유지 — 사용자 작업을 방해하고 D-54 에 어긋나 기각했다. ④ 창 최소화·고정 음수 좌표 — 렌더·입력 경로가 달라져 기각했다(a3 §6.1).
+- 결과: 성능(A15 이월)·포그라운드(A16 재정의) 시험이 PC 사용 중에도 진행돼 이월이 끊긴다. 판정 수치는 `logs/b19/`·`HISTORY.md` 가 정본이다.
+- 영향: `test/framework/measure/perf_baseline.py`·`perf_alt_hosts.py`·`perf_menu_open.py`(+보조·자기시험), `fg_web_headless.py`(신설), `test/desktop/measure/snap_assist_fg_offscreen.py`, 셸 진단 원격 `RemotePointerInputCommands.cs`, `verify_framework.sh`·`verify_stages_live.sh`(신설)·`judges_bundle.py`·`judges_list.json`(신설), `test/README.md`, 부록 a3 §6·§6.1·§7·§7.1·§7.2·§9, `plan/index.json`.
+- 한계: ① 화면 밖 시험은 실제 화소가 화면에 표시된 시각과 OS 실입력 경로를 재지 않는다(B20 실입력 첫 화소 후보). ② 부하는 기록만 하므로 고부하 회차가 기준을 넘으면 FAIL 이고, 교대 회차를 늘려 재측정·원인 분석한다(기준 완화 없음). ③ 사용자 전경 변화(D-57)는 판정하지 않는다.
+- 상태: 채택

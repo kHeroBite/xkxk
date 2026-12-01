@@ -18,7 +18,7 @@ internal static class GridBenchBands
     /// 병합 헤더(2단: 기본정보·일정·실적·시세) 그리드를 새로 만들어 같은 자리에 바꿔 끼우고 첫 표시 시간을 잰다.
     /// 컨트롤을 코드로 만드는 이유: 열 정의 소스(ColumnDefinitionsSource) 방식은 XAML 열과 섞을 수 없고, 두 방식의 측정을 분리해야 하기 때문이다.
     /// </summary>
-    internal static async Task<JsonObject> RunAsync(Func<TopLevel> top, Panel gridHost, Func<GridBenchModel> model)
+    internal static async Task<JsonObject> RunAsync(Func<TopLevel> top, Avalonia.Controls.Panel gridHost, Func<GridBenchModel> model)
     {
         var m = model();
         var bands = new ColumnBandModel { HeaderLayout = ColumnBandHeaderLayout.Grouped };
@@ -66,7 +66,7 @@ internal static class GridBenchBands
         };
     }
 #else
-    internal static Task<JsonObject> RunAsync(Func<TopLevel> top, Panel gridHost, Func<GridBenchModel> model)
+    internal static Task<JsonObject> RunAsync(Func<TopLevel> top, Avalonia.Controls.Panel gridHost, Func<GridBenchModel> model) // testbed.Panel 네임스페이스와 겹쳐 완전 지정(CS0118, D-64)
     {
         _ = top;
         _ = gridHost;

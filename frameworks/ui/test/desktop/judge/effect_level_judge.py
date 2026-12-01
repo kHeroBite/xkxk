@@ -17,7 +17,7 @@ import time
 import judge_session as session
 
 ROOT = os.path.join(session.HERE, "..", "..", "..")
-DOC = os.path.join(ROOT, "..", "..", "plan", "09_*", "21_*.md")
+DOC = os.path.join(ROOT, "plan", "09_*", "21_*.md")  # 영역 정본(frameworks/ui/plan) — 옛 Pd 기준 ../../plan 고정 해소(UTODO-0001)
 TABLE = os.path.join(ROOT, "src", "xkxk.frameworks.ui.shell", "Theming", "DesignThemes.Levels.cs")
 LEVELS = ("high", "medium", "low")
 THEMES = ("ds-cute", "ds-depth")
@@ -113,7 +113,10 @@ def judge_table(places):
 
 
 def judge(s):
-    with open(glob.glob(DOC)[0], encoding="utf-8-sig") as f:
+    docs = sorted(glob.glob(DOC))
+    if not docs:
+        raise session.Abort("INVALID", "기대값 문서(plan 21 §5.2)를 찾지 못했다: %s" % os.path.normpath(DOC))
+    with open(docs[0], encoding="utf-8-sig") as f:
         want = bundles(f.read())
     if not all(len(want[level]) >= 8 for level in LEVELS):
         raise session.Abort("INVALID", "21 §5.2 표를 읽지 못했다")
@@ -196,6 +199,8 @@ def self_test():
         ("낱개 PASS", judge_single(single, "높음 + 사용자 지정 1개", "shadow", "none", high)["verdict"] == "PASS"),
         ("표시 다름 FAIL", judge_single(single, "높음", "shadow", "none", high)["verdict"] == "FAIL"),
         ("표 2곳 FAIL", judge_table([os.path.abspath(TABLE), "/x.cs"])["verdict"] == "FAIL"),
+        ("기대값 문서 = 영역 정본 1개·§5.2 단계별 8키 이상", len(glob.glob(DOC)) == 1 and all(
+            len(v) >= 8 for v in bundles(open(glob.glob(DOC)[0], encoding="utf-8-sig").read()).values())),
     ])
 
 

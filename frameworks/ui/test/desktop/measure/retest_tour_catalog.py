@@ -30,6 +30,8 @@ SETTLE_S = 0.35
 MAX_STEPS = 60
 DEMO_TITLE = "데모 단계 제목"
 DEMO_BODY = "사전에 더한 데모 본문"
+# 문서가 없을 때 대상이 없는 메인 단계(문서 창 도움말 단추·활성 문서 배율). measure_embedded 는 문서를 열기 전에 돈다
+DOC_DEPENDENT = ("main.docHelp", "main.zoom")
 
 
 class Run:
@@ -102,7 +104,13 @@ def measure_embedded(run, catalog):
               and info.get("shortcuts") == len(catalog["shortcuts"]) and info.get("features") == len(catalog["features"]), info)
     trail, last = run.walk()
     ids = [t["id"] for t in trail]
-    run.check("진행 순서가 카탈로그 순서(대상 없는 단계만 빠짐)", ids == [i for i in main_step_ids(catalog) if i in ids] and len(ids) >= 8, ids)
+    # 옛 고정값 len(ids) >= 8 은 main.settings 가 있던 10단계 기준(10 − 문서 의존 2)이었다. Pd 799bcce 가 그 단계를 지운 뒤 9 − 2 = 7 이라
+    # B05 부터 SAME_FAIL 이었다(D-66). 이제 카탈로그에서 기대 수를 구하고, 빠져도 되는 단계를 문서가 없을 때 대상이 없는 두 단계로 좁힌다
+    skipped = {s.get("id"): s.get("reason") for s in (last or {}).get("skipped") or []}
+    main_ids = main_step_ids(catalog)
+    ok_skip = set(skipped) <= set(DOC_DEPENDENT) and set(skipped.values()) <= {"target-missing", "target-hidden"}
+    run.check("진행 순서가 카탈로그 순서(대상 없는 단계만 빠짐)", ids == [i for i in main_ids if i not in skipped] and ok_skip
+              and len(ids) >= len(main_ids) - len(DOC_DEPENDENT), {"ids": ids, "skipped": skipped, "catalog_main": len(main_ids)})
     run.check("번호가 실제 수를 따름", numbered(trail) and (last or {}).get("index") == (last or {}).get("count") == len(trail) + 1, {"trail": [(t["index"], t["count"]) for t in trail], "last": last})
     run.check("마지막 단축키 레이어 표시", run.visible("tour.shortcuts") and run.visible("tour.key.next") and run.visible("tour.feature.autosave"), None)
     rows = {name: run.text("tour.feature.menu." + name) for name in ("File", "Window", "View", "Sys")}

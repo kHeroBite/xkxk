@@ -1,8 +1,9 @@
-# B08 메뉴 열기 측정기 자체 시험(앱 없음) — 가짜 원격 응답으로 rc 0~4·nearest-rank·INVALID 조건·WAIT 경로를 덮는다. perf_menu_open.py --self-test 가 부른다
+# B08 메뉴 열기 측정기 자체 시험(앱 없음) — 가짜 원격 응답으로 rc 0~4·nearest-rank·INVALID 조건·비움 비요구·부하 기록(D-58)을 덮는다. perf_menu_open.py --self-test 가 부른다
 import contextlib
 import shutil
 import tempfile
 
+import perf_baseline_runs as S
 import perf_menu_open as pm
 
 
@@ -69,8 +70,14 @@ def self_test():
         case("recorded_ops_modules", r["within_target"] is True and r["ops"]["ui.menu.build"]["note"].startswith("perf.reset")
              and "ui.menu.refresh" in r["ops"] and r["modules_within_target"] is True)
         f = Fake()
-        r, rc, launched = run([], f, away=lambda: 1, tmp=tmp)
-        case("wait_no_launch", rc == 3 and r["status"] == "WAIT" and not launched and not f.calls)
+        r, rc, launched = run(["--away-state", "/s"], f, away=lambda: 1, tmp=tmp)  # 사용자가 PC 를 쓰는 중이어도 띄워 재고 기록만(D-58)
+        case("away_present_still_measures", rc == 0 and r["status"] == "RECORDED" and launched and f.calls and r["pc_away_required"] is False
+             and r["measure_mode"] == "headless" and r["evidence"][0]["record_only"] and r["evidence"][0]["pc_away_rc"] == 1 and not r.get("carryover"))
+        case("load_recorded_per_menu", r["load"]["n"] == 4 and "기록만" in r["load"]["note"]
+             and all("load1" in r["menus"][m]["load"] and "cpu_pct" in r["menus"][m]["load"] for m in r["menus"]))
+        called = []
+        r, rc, _ = run(["--host", "desktop"], away=lambda: called.append(1) or 1, tmp=tmp)
+        case("away_state_optional", rc == 0 and r["measure_mode"] == "offscreen" and not r["evidence"] and not called)
         r, rc, _ = run(["--n", "5"], tmp=tmp)
         case("invalid_too_few", rc == 2 and r["status"] == "INVALID" and "n=5<20" in r["reason"])
         r, rc, _ = run([], Fake(timeout_at=30), tmp=tmp)
@@ -83,17 +90,16 @@ def self_test():
             rejected.append(rc == 4 and not launched)
         r, rc, _ = run(["--port", "5833"], tmp=tmp)
         case("port_reject", all(rejected) and rc == 0)
-        r, rc, launched = run(["--functional"], away=lambda: 1, tmp=tmp)
-        case("functional_skips_away", rc == 0 and r["status"] == "FUNCTIONAL_PASS" and launched and r["menus"]["shell.mnuFile"]["n"] == 3)
+        r, rc, launched = run(["--functional", "--away-state", "/s"], away=lambda: 1, tmp=tmp)
+        case("functional_runs_when_present", rc == 0 and r["status"] == "FUNCTIONAL_PASS" and launched and r["menus"]["shell.mnuFile"]["n"] == 3)
         r, rc, _ = run(["--host", "desktop"], meta={"status": "WAIT", "carryover": "UTODO-0031", "reason": "사용자 파일 가드 rc=9"}, tmp=tmp)
         case("guard_rc9_wait", rc == 3 and r["status"] == "WAIT" and r["carryover"] == "UTODO-0031")
         r, rc, _ = run(["--functional", "--menus", "shell.mnuNotExist"], Fake(missing={"shell.mnuNotExist"}), tmp=tmp)
         case("canary_missing_menu_fail", rc == 1 and r["status"] == "FAIL")
         r, rc, _ = run([], Fake(already={"shell.mnuView"}), tmp=tmp)
         case("menu_already_open_error", rc == 2 and r["status"] == "INVALID" and "이미 열린" in r["reason"])
-        seq = iter([0, 0, 1])
-        r, rc, _ = run([], away=lambda: next(seq, 1), tmp=tmp)
-        case("returned_midway_wait", rc == 3 and r["status"] == "WAIT" and "복귀" in r["reason"])
+        r, rc, _ = run(["--away-state", "/s"], away=lambda: 1, tmp=tmp)
+        case("user_present_no_stop", rc == 0 and r["status"] == "RECORDED" and r["pooled"]["n"] == 80)
         r, rc, _ = run(["--functional"], Fake(modules=False), tmp=tmp)
         case("functional_modules_missing_fail", rc == 1 and "perf.modules" in r["reason"])
         f0 = Fake()
@@ -108,6 +114,7 @@ def self_test():
         case("functional_pageerror_fail", rc == 1 and "pageerror" in r["reason"])
         r, rc, _ = run([], meta={"status": "INVALID", "reason": "기동 실패"}, tmp=tmp)
         case("launch_fail_invalid", rc == 2 and r["status"] == "INVALID")
+        S.load_self_test_cases(case)  # 부하 계산·요약·비움 기록만(D-58)
     except Exception as e:  # noqa: BLE001
         cases.append(("예외 %r" % (e,), False))
     finally:

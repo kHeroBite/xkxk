@@ -12,10 +12,10 @@ namespace xkxk.frameworks.ui.testbed.Bench;
 
 public sealed class DashboardBench
 {
-    private readonly Panel _host;
+    private readonly Avalonia.Controls.Panel _host; // 형제 네임스페이스 testbed.Panel 과 겹쳐 완전 지정(CS0118, D-64)
     private readonly Func<TopLevel> _top;
 
-    public DashboardBench(Panel host, Func<TopLevel> top)
+    public DashboardBench(Avalonia.Controls.Panel host, Func<TopLevel> top)
     {
         _host = host;
         _top = top;

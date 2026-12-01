@@ -2,7 +2,7 @@
 """snap_assist_fg.py --offscreen 이 부른다(직접 실행하지 않는다).
 - 기동: rr.Rig 를 그대로 쓰되 앱 인자에 --bg-pos auto(VirtualScreen 밖 자동 계산)·--offscreen-guard on 을 더하고, 창을 모니터로 옮기는 move·전경 획득은 하지 않는다.
   고정 음수 좌표는 쓰지 않는다(보조 모니터가 음수 영역일 수 있다). 창 최소화도 하지 않는다. 기동 뒤 창 사각형과 모든 모니터 영역의 교집합 면적을 다시 잰다.
-- 조작: F1 은 tour.key key=Tab [shift=true](앱 TopLevel 키 이벤트, OS 입력 아님), H16 은 ui.pointerDrag(앱 내부 포인터)로 MDI 제목을 MDI 영역 왼쪽 가장자리까지 끈다.
+- 조작: F1 은 tour.key key=Tab [shift=true](앱 TopLevel 키 이벤트, OS 입력 아님), H16 은 ui.pointerDrag x·y(앱 내부 포인터, grab 30% 지점)로 MDI 제목을 MDI 영역 왼쪽 가장자리까지 끈다(창 폭 그대로).
 - 실입력(safe_click·safe_key = SendInput·SetCursorPos 계열)은 부르지 않는다. 부르려 하면 실행하지 않고 세어 InputRefused 로 막는다 → 결과 real_input_calls.
 - user_returned.flag·pc_away 검사는 하지 않는다(화면 밖·실입력 0 이라 사용자 입력과 겹치지 않는다).
 """
@@ -14,9 +14,10 @@ import retest_real_input as rr
 
 BG_ARGS = ("--bg-pos", "auto", "--offscreen-guard", "on")
 # A27 1차(12-01): PART_Grid 가운데는 기능 버튼 Path 가 가려 거부, PART_Header 가운데(420폭 창 210 DIP)는 grab(60..110) 밖 버튼 자리라
-# MdiSnapDrag.OnPressed 의 PanelJoinTargets.IsTitlePress 가 거부(mdi-snap 0건) → 창을 넓혀 가운데를 grab 안에 넣고 PART_Header 부터 누른다
+# MdiSnapDrag.OnPressed 의 PanelJoinTargets.IsTitlePress 가 거부(mdi-snap 0건). B19(UTODO-0089): 창을 넓히지 않고 ui.pointerDrag x·y 로
+# 실입력판 title_point 와 같은 grab 30% 지점을 누른다(420 폭 그대로 — 실입력판 H16 과 같은 조건)
 DRAG_TARGETS = ("PART_Header", "PART_Grid")
-GRAB_MARGIN = 40  # 가운데가 grab 끝에서 떨어질 최소 DIP
+GRAB_FX = 0.3  # snap_assist_fg.Ctx.title_point(doc, 0.3) 과 같은 grab 구간 내 비율
 DRAG_STEPS = 24
 EDGE_DIP = 4  # 실입력 모드 item_h16 과 같은 끝점(MDI 영역 안쪽 4 DIP, 세로 가운데)
 
@@ -140,12 +141,25 @@ def item_f1(c):
 
 
 # H16 — ui.pointerDrag 로 MDI 제목을 왼쪽 가장자리까지 끌기 → 후보 카드 표시 시간 ----------------------
-def plan_drag(area, client, dpi, target):
-    """끌 거리(DIP). area 는 화면 px(x,y)+DIP 크기(dipH), client 는 창 클라이언트 화면 px, target 은 ui.find bounds(창 DIP)."""
+def area_origin(area, client, dpi):
+    """MDI 영역 왼쪽 위의 창 DIP 좌표. area 는 화면 px(x,y), client 는 창 클라이언트 화면 px."""
     s = dpi / 96.0
-    cx, cy = target["x"] + target["w"] / 2, target["y"] + target["h"] / 2
-    left, top = (area["x"] - client["l"]) / s, (area["y"] - client["t"]) / s
-    return round(left + EDGE_DIP - cx, 1), round(top + area["dipH"] / 2 - cy, 1)
+    return (area["x"] - client["l"]) / s, (area["y"] - client["t"]) / s
+
+
+def grab_point(area, d):
+    """실입력판 title_point(doc, 0.3) 와 같은 점(MDI 영역 DIP) → (x, y, lo, hi). 끌 수 있는 구간이 4 DIP 미만이면 None."""
+    b, g = d["bounds"], d.get("grab") or {"left": 60, "rightInset": 310, "titleBottom": 33}
+    lo = max(b["x"] + g.get("left", 60), 0)
+    hi = min(b["x"] + b["w"] - g.get("rightInset", 310), area["dipW"])
+    if hi - lo < 4:
+        return None
+    return round(lo + (hi - lo) * GRAB_FX, 1), round(b["y"] + min(16, g.get("titleBottom", 33) / 2), 1), lo, hi
+
+
+def plan_drag(area, origin, start):
+    """끌 거리(DIP) — 누른 점(창 DIP)에서 MDI 영역 안쪽 EDGE_DIP·세로 가운데 끝점까지."""
+    return round(origin[0] + EDGE_DIP - start[0], 1), round(origin[1] + area["dipH"] / 2 - start[1], 1)
 
 
 def doc_state(c, doc):
@@ -153,48 +167,35 @@ def doc_state(c, doc):
     return st.get("area"), next((d for d in st.get("docs") or [] if d.get("id") == doc), None)
 
 
-def widen_for_grab(c, doc):
-    """ui.pointerDrag 는 대상 가운데만 누른다(좌표 인자 없음, RemotePointerInputCommands.cs:52-59 HitCenter). 실입력판 title_point 처럼 끌 수 있는 구간(grab) 안을
-    누르려면 제목줄 가운데가 grab 안에 들어오게 창 폭을 넓힌다: 가운데 w/2 ∈ [left, w − rightInset] ⇔ w ≥ 2·max(left, rightInset) (+여유)."""
-    area, d = doc_state(c, doc)
-    b, g = d["bounds"], d.get("grab") or {}
-    need = 2 * max(g.get("left", 60), g.get("rightInset", 310)) + 2 * GRAB_MARGIN
-    w = min(max(b["w"], need), area["dipW"] - b["x"] - 20)
-    if w > b["w"]:
-        c.call("placement.markPlaced", doc=doc, x=b["x"], y=b["y"], w=w, h=b["h"])
-        time.sleep(0.6)
-    return {"before_w": b["w"], "need_w": need, "set_w": w}
-
-
-def grab_hit(area_left_dip, target, b, g):
-    """대상 가운데(창 DIP)가 문서 창의 grab 구간(MDI 영역 DIP) 안인가 → (안인가, 가운데 x, lo, hi)."""
-    cx = target["x"] + target["w"] / 2 - area_left_dip
-    lo, hi = b["x"] + g.get("left", 60), b["x"] + b["w"] - g.get("rightInset", 310)
-    return lo <= cx <= hi, round(cx, 1), lo, hi
-
-
 def drag_title(c, doc):
-    wid = widen_for_grab(c, doc)
+    """창 폭을 바꾸지 않고 grab 30% 지점을 대상 컨트롤 좌표 x·y 로 넘겨 누른다(UTODO-0089). 앱이 x·y 를 지켰는지 응답 point 로 확인한다."""
     area, d = doc_state(c, doc)
     w = c.rig.win(c.rig.main)
-    left_dip = (area["x"] - w["client"]["l"]) / (w["dpi"] / 96.0)
-    tries = [{"widen": wid}]
+    org = area_origin(area, w["client"], w["dpi"])
+    gp = grab_point(area, d) if d else None
+    if gp is None:
+        return None, None, [{"ok": False, "error": "끌 수 있는 구간 없음"}]
+    gx, gy, lo, hi = gp
+    tries = []
     for tid in DRAG_TARGETS:
         b = c.rig.find(tid, doc=doc)
         if not b or not b.get("bounds"):
             tries.append({"id": tid, "ok": False, "error": "ui.find 없음"})
             continue
-        inside, cx, lo, hi = grab_hit(left_dip, b["bounds"], d["bounds"], d.get("grab") or {})
-        if not inside:  # grab 밖(캡션·기능 버튼 자리)을 누르면 IsTitlePress 가 거부한다 — 보내지 않는다
-            tries.append({"id": tid, "ok": False, "error": "가운데가 grab 밖", "cx": cx, "grab": [lo, hi]})
+        tb = b["bounds"]
+        lx, ly = round(org[0] + gx - tb["x"], 1), round(org[1] + gy - tb["y"], 1)
+        if not (0 <= lx <= tb["w"] and 0 <= ly <= tb["h"]):  # grab 점이 이 컨트롤 밖 — 보내지 않고 다음 대상
+            tries.append({"id": tid, "ok": False, "error": "grab 점이 대상 밖", "x": lx, "y": ly, "grab": [lo, hi]})
             continue
-        dx, dy = plan_drag(area, w["client"], w["dpi"], b["bounds"])
+        dx, dy = plan_drag(area, org, (tb["x"] + lx, tb["y"] + ly))
         t0 = time.perf_counter()
-        out = c.call("ui.pointerDrag", id=tid, doc=doc, dx=dx, dy=dy, steps=DRAG_STEPS)
+        out = c.call("ui.pointerDrag", id=tid, doc=doc, x=lx, y=ly, dx=dx, dy=dy, steps=DRAG_STEPS)
         t_ret = time.perf_counter()
-        tries.append({"id": tid, "dx": dx, "dy": dy, "cx": cx, "grab": [lo, hi], "ok": out is not None, "resp": out})
+        pt = (out or {}).get("point") or {}
+        honored = all(isinstance(pt.get(k), (int, float)) and abs(pt[k] - v) < 0.05 for k, v in (("x", lx), ("y", ly)))  # 옛 빌드(x·y 모름)는 point 를 돌려주지 않는다 — 가운데 누름을 성공으로 세지 않는다
+        tries.append({"id": tid, "x": lx, "y": ly, "dx": dx, "dy": dy, "grab": [lo, hi], "ok": out is not None, "point_honored": honored, "resp": out})
         if out is not None:
-            return t0, t_ret, tries
+            return (t0, t_ret, tries) if honored else (None, None, tries)
     return None, None, tries
 
 
@@ -233,8 +234,8 @@ def item_h16(c, runs):
         row = {"run": i, "via": "ui.pointerDrag", "tries": tries, "drag_total_ms": round((t_ret - t0) * 1000) if t_ret else None,
                "ret_to_active_ms": ms(t_act), "ret_to_card_ms": ms(t_card), "state": s.get("state"), "skip": s.get("lastSkipReason"),
                "before": before, "after": snapshot(c, ids[0])}
-        wid = tries[0].get("widen") or {}
-        row["window_resized_for_grab"] = dict(wid, resized=wid.get("set_w", 0) > wid.get("before_w", 0))  # 원래 H16(실입력판 420 폭)과 조건이 다름 표시
+        row["window_resized_for_grab"] = False  # B19: 창 폭을 바꾸지 않는다(실입력판 420 폭과 같은 조건)
+        row["point_honored"] = any(t.get("point_honored") for t in tries)
         row.update(fg_record(c, fg0))
         rows.append(row)
         print("  H16(offscreen) run%d %s" % (i, json.dumps(row, ensure_ascii=False, default=str)), flush=True)
@@ -246,11 +247,10 @@ def item_h16(c, runs):
     vals = [r["ret_to_card_ms"] for r in rows if r["ret_to_card_ms"] is not None]
     summary = {"n": len(vals), "ms": vals, "min": min(vals) if vals else None, "max": max(vals) if vals else None,
                "median": sorted(vals)[len(vals) // 2] if vals else None}
-    ok = len(vals) >= runs and not any(r.get("aborted") for r in rows)
-    resized = any(r["window_resized_for_grab"]["resized"] for r in rows)
-    return ("PASS" if ok else "FAIL"), {"rows": rows, "summary": summary, "window_resized_for_grab": resized,
+    ok = len(vals) >= runs and not any(r.get("aborted") for r in rows) and all(r["point_honored"] for r in rows)
+    return ("PASS" if ok else "FAIL"), {"rows": rows, "summary": summary, "window_resized_for_grab": False,
                                         "foreground_changed_runs": sum(1 for r in rows if r["foreground_changed"]),
-                                        "note": "창 폭을 grab 에 맞춰 넓혔으면 window_resized_for_grab=true(실입력판 420 폭과 조건 다름). ms 는 ui.pointerDrag 반환(앱 내부 포인터 뗌 직후)~원격 폴링으로 본 표시까지. 폴링 간격·원격 왕복이 포함된 상한값"}
+                                        "note": "ui.pointerDrag x·y 로 grab 30% 지점을 눌렀다(창 폭 그대로, point_honored=앱이 x·y 를 지킴). ms 는 ui.pointerDrag 반환(앱 내부 포인터 뗌 직후)~원격 폴링으로 본 표시까지. 폴링 간격·원격 왕복이 포함된 상한값"}
 
 
 ITEMS = {"F1": lambda c, runs: item_f1(c), "H16": item_h16}

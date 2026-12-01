@@ -1,6 +1,5 @@
 # 웹·Fold5 기준판 교대 측정의 부품 — 패키지명 검증·출력 해석·교대 순서·트리 삭제와 외부 동작(archive·빌드·adb·headless Chromium)
 import contextlib  # perf_alt_hosts.py 가 쓴다. 외부 동작은 HostOps 메서드로 분리해 자체 시험에서 가짜로 바꿔 끼운다
-import glob
 import json
 import os
 import re
@@ -16,13 +15,14 @@ JUDGE = os.path.join(HERE, "..", "judge", "perf_regress_judge.py")
 AWAY = os.path.join(UI, "test", "desktop", "measure", "pc_away_monitor.py")
 sys.path.insert(0, os.path.join(UI, "tools"))
 import host_identity  # noqa: E402 — 정체성 값 단일 출처(tools/host_identity.json)
+sys.path.insert(0, HERE)
+import android_tools as AT  # noqa: E402 — adb·aapt2 경로(환경변수 → INFRA.md → SDK 기본 위치, UTODO-0087)
 
 CUR_PKG = host_identity.get("android.package")
 PERFBASE_ID = "xkxk.frameworks.ui.testbed.perfbase"
 FORBIDDEN_PKGS = tuple(host_identity.get("legacy.android_packages"))  # 옛 앱 — 설치·삭제·실행 금지(값은 host_identity.json)
 REJECT_PORTS = (5180, 5220, 5242, 5791)
 SERIAL = "R3CW70202FP"
-ADB = os.environ.get("ADB", "/mnt/c/Program Files (x86)/Android/android-sdk/platform-tools/adb.exe")
 METRIC = {"web": "web_startup_ms", "fold5": "fold5_total_time_ms"}
 
 
@@ -161,7 +161,7 @@ class HostOps:
         return subprocess.run(["wslpath", "-w", p], capture_output=True, text=True, timeout=30).stdout.strip()
 
     def adb(self, *args, timeout=120):
-        p = subprocess.run([ADB, "-s", SERIAL] + list(args), capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run([AT.require_adb(), "-s", SERIAL] + list(args), capture_output=True, text=True, timeout=timeout)
         return p.returncode, (p.stdout or "") + (p.stderr or "")
 
     def device_ok(self):
@@ -169,10 +169,7 @@ class HostOps:
         return rc == 0 and out.strip() == "device"
 
     def aapt_pkg(self, apk):
-        cands = [os.environ.get("AAPT2", "")] + sorted(glob.glob("/mnt/c/Program Files (x86)/Android/android-sdk/build-tools/*/aapt2.exe"), reverse=True)
-        exe = next((c for c in cands if c and os.path.exists(c)), None)
-        if not exe:
-            raise RuntimeError("aapt2 없음 — AAPT2 환경변수로 지정하라(패키지명 검증 없이 설치하지 않는다)")
+        exe = AT.require_aapt2()  # 못 찾으면 RuntimeError — 패키지명 검증 없이 설치하지 않는다
         p = subprocess.run([exe, "dump", "badging", self.wpath(apk)], capture_output=True, text=True, timeout=120)
         return parse_badging(p.stdout)
 

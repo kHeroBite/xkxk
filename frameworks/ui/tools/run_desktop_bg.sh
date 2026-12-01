@@ -1,6 +1,7 @@
 #!/bin/bash
 # 데스크톱 호스트를 비전경(화면 밖 --bg-pos)·stdio 분리로 기동하고 프로세스 실존을 2회 확인하는 스크립트
 # 사용: run_desktop_bg.sh [--conf Release|Debug|R2R|JIT] [--kill|--no-kill] -- <앱 인자...>   (R2R = build_desktop.sh R2R 게시본)
+#       run_desktop_bg.sh --self-test   (앱·tasklist 없이 자기 PID 확인 재시도 함수만 확인, 1초 안, rc=0 이면 통과)
 #   기본: 같은 이름의 다른 호스트 프로세스가 있으면 종료하지 않고 실패(rc=3) — 실행 슬롯 충돌 방지.
 #   --kill: 이 호출자(PD_SLOT_OWNER)가 이 스크립트로 띄워 기록한 자기 PID 만 종료하고 실행(다른 Pd 는 건드리지 않는다). 다른 Pd 가 남아 있으면 --multi-instance 없이는 rc=11.
 #   --no-kill: 기존 프로세스를 그대로 두고 함께 실행. 기존 Pd 가 있으면 --multi-instance on(진단판·lead 승인)이 필요하고, 없으면 rc=11(단일 인스턴스 신호 차단).
@@ -13,6 +14,14 @@
 set -u
 TOOLS="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$TOOLS/.." && pwd)"
+# UTODO-0088 자기 PID 확인 재시도 — 부하가 높으면 tasklist.exe 가 살아 있는 PID 도 한 번씩 0 으로 돌려준다. 0 이면 0.5초×6 다시 센다.
+retry_count() { local i n=0; for i in 1 2 3 4 5 6; do n="$("$1")"; [ "${n:-0}" -gt 0 ] 2>/dev/null && break; sleep "${RETRY_SLEEP:-0.5}"; done; echo "${n:-0}"; }
+if [ "${1:-}" = "--self-test" ]; then # 앱 없이 재시도 경계(두 번 0 뒤 1 → 1, 늘 0 → 0, 첫 회 1 → 1)만 확인
+  T="$(mktemp)"; trap 'rm -f "$T"' EXIT; RETRY_SLEEP=0
+  flaky() { echo x >>"$T"; [ "$(wc -l <"$T")" -ge 3 ] && echo 1 || echo 0; }; zero() { echo 0; }; one() { echo 1; }
+  [ "$(retry_count flaky)" = 1 ] && [ "$(wc -l <"$T")" = 3 ] && [ "$(retry_count zero)" = 0 ] && [ "$(retry_count one)" = 1 ] \
+    && { echo "self-test OK (UTODO-0088 재시도)"; exit 0; } || { echo "self-test FAIL"; exit 1; }
+fi
 hi_req() { # 호스트 정체성 값을 조회해 변수에 담는다(조회 실패·빈 값이면 오류 종료)
   local _v
   _v="$(python3 -B "$TOOLS/host_identity.py" get "$2" 2>/dev/null)" && [ -n "$_v" ] || { echo "host_identity 조회 실패: $2" >&2; exit 2; }
@@ -249,11 +258,11 @@ done
 if [ -z "$OWN_PID" ]; then echo "앱 로그에서 자기 PID 를 찾지 못함: $APP_LOG"; echo "RESULT=FAILED"; exit 5; fi
 own_count() { tasklist.exe /FI "PID eq $OWN_PID" /FO CSV /NH 2>/dev/null | grep -ci "^\"$IMAGE\""; }
 
-# ⑤ 프로세스 실존 2회 확인(자기 PID)
+# ⑤ 프로세스 실존 2회 확인(자기 PID) — 각 회 0 이면 짧게 다시 센다(UTODO-0088 retry_count)
 sleep 2
-C1="$(own_count)"
+C1="$(retry_count own_count)"
 sleep 3
-C2="$(own_count)"
+C2="$(retry_count own_count)"
 echo "프로세스 확인 pid=$OWN_PID 1회=$C1 2회=$C2"
 # ⑤-b 단일 인스턴스에 걸려 기존 창에 신호를 보내고 끝났으면 성공으로 보고하지 않는다
 if grep -q "single-instance already running" "$APP_LOG" 2>/dev/null; then

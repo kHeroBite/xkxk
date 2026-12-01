@@ -17,7 +17,7 @@ import time
 
 import judge_session as session
 
-MENU = os.path.join(session.HERE, "..", "..", "..", "..", "..", "plan", "09_*", "메뉴구조.csv")
+MENU = os.path.join(session.HERE, "..", "..", "..", "plan", "09_*", "메뉴구조.csv")  # 영역 정본(frameworks/ui/plan) — 옛 Pd 기준 경로 고정 해소(UTODO-0001)
 SCREENS = {"grid": None, "gantt": None, "form": None}  # 여는 종류 → 그 문서의 화면 ID(실행 때 읽는다)
 EDGE = 60  # 영역 오른쪽 끝과 창 오른쪽 끝 사이에 남아도 되는 폭(DIP)
 TAB_START = 60  # 첫 탭이 시작해도 되는 왼쪽 한계(DIP)
@@ -89,7 +89,10 @@ def judge_overflow(state, button_visible):
 
 
 def catalog():
-    with open(glob.glob(MENU)[0], encoding="utf-8-sig") as f:
+    menus = sorted(glob.glob(MENU))
+    if not menus:
+        raise session.Abort("INVALID", "메뉴표(메뉴구조.csv)를 찾지 못했다: %s" % os.path.normpath(MENU))
+    with open(menus[0], encoding="utf-8-sig") as f:
         found = re.findall(r"^\d{4},(SCR-[A-Z]+-\d+),", f.read(), re.M)
     return list(dict.fromkeys(found))
 
@@ -217,6 +220,8 @@ def self_test():
         ("넘침 PASS", judge_overflow(two, True)["verdict"] == "PASS"),
         ("» 없음 FAIL", judge_overflow(two, False)["verdict"] == "FAIL"),
         ("안 넘침 INVALID", judge_overflow(dict(two, overflow=[]), False)["verdict"] == "INVALID"),
+        ("메뉴표 = 영역 정본 1개", len(glob.glob(MENU)) == 1 and os.path.normpath(glob.glob(MENU)[0]).startswith(
+            os.path.normpath(os.path.join(session.HERE, "..", "..", "..", "plan")))),
         ("메뉴표 읽기", len(catalog()) > 20),
     ])
 

@@ -1,0 +1,27 @@
+{
+  "_doc": "판정기 묶음 목록(B19 D6) — judges_bundle.py 가 차례로 돈다. 이름(name)은 logs/b*_regress.json 의 results[].name 과 같아야 --before 대조가 된다. cmd 는 영역 루트에서 bash -c 로 실행하며 자리표시 {raw}(원자료 폴더)·{bundle_release}(tools/host_identity.json browser.bundle_release)·{by}(슬롯 소유자)를 바꾼다. needs_app=true 는 판정기가 직접 화면 밖·임시 data-dir 로 띄우고 자기 PID 만 끈다(기존 인자 그대로). group=verify 는 verify_framework.sh 단계와 겹쳐 그 실행기의 judges 단계에서는 --skip-group verify 로 뺀다. 출처: test/README.md R-F1·logs/b18_regress.json 16개 + R-F1 앱 없는 chrome_button_states --static. R-F1 의 비전경 원격 9·웹 1(격리 인스턴스 --info 부착형)과 check_icons.py(--exe·--apk·--web 산출물 인자 필요)는 자체 기동 수단이 없어 넣지 않았다(excluded 참조)",
+  "version": 1,
+  "judges": [
+    {"name": "check_i18n", "cmd": "python3 -B tools/check_i18n.py", "needs_app": false, "host": "none", "timeout_sec": 180},
+    {"name": "check_tour_catalog", "cmd": "python3 -B tools/check_tour_catalog.py", "needs_app": false, "host": "none", "timeout_sec": 120},
+    {"name": "check_layers", "cmd": "python3 -B tools/check_layers.py", "needs_app": false, "host": "none", "timeout_sec": 180},
+    {"name": "classify_layers --check", "cmd": "python3 -B tools/classify_layers.py --check", "needs_app": false, "host": "none", "timeout_sec": 120},
+    {"name": "main_titlebar_contrast --self-test", "cmd": "python3 -B test/desktop/judge/main_titlebar_contrast.py --self-test", "needs_app": false, "host": "none", "timeout_sec": 120},
+    {"name": "chrome_button_states --static", "cmd": "python3 -B test/desktop/judge/chrome_button_states.py --static src/xkxk.frameworks.ui.shell/Theming/BuiltinThemes.cs", "needs_app": false, "host": "none", "timeout_sec": 120},
+    {"name": "app_context_check", "cmd": "python3 -B test/framework/judge/app_context_check.py", "needs_app": false, "host": "none", "timeout_sec": 180},
+    {"name": "consumer_docs_check", "cmd": "python3 -B test/framework/judge/consumer_docs_check.py", "needs_app": false, "host": "none", "timeout_sec": 300},
+    {"name": "host_paths_check", "cmd": "python3 -B test/framework/judge/host_paths_check.py", "needs_app": false, "host": "none", "timeout_sec": 120},
+    {"name": "verify_framework(contract 제외)", "cmd": "VF_SUMMARY={raw}/verify_framework_summary_nocontract.json bash test/framework/verify_framework.sh --stage layers,api,inject,context,services,registry,menus,docs,windows,testbed", "needs_app": false, "host": "none", "group": "verify", "timeout_sec": 900},
+    {"name": "verify_framework contract", "cmd": "VF_SUMMARY={raw}/verify_framework_summary_contract.json bash test/framework/verify_framework.sh --stage contract", "needs_app": false, "host": "none", "group": "verify", "timeout_sec": 900},
+    {"name": "menu_registry_check", "cmd": "python3 -B test/framework/judge/menu_registry_check.py", "needs_app": false, "host": "none", "timeout_sec": 180},
+    {"name": "window_registry_check", "cmd": "python3 -B test/framework/judge/window_registry_check.py --root .", "needs_app": false, "host": "none", "timeout_sec": 180},
+    {"name": "menu_registry_smoke --self-test", "cmd": "python3 -B test/framework/measure/menu_registry_smoke.py --self-test", "needs_app": false, "host": "none", "timeout_sec": 120},
+    {"name": "menu_registry_smoke web", "cmd": "python3 -B test/framework/measure/menu_registry_smoke.py --host web --bundle {bundle_release} --port 5831 --out {raw}/smoke_web.json --by {by}", "needs_app": true, "host": "web", "timeout_sec": 300},
+    {"name": "nav_reach_judge --menu-table", "cmd": "python3 -B test/common/judge/nav_reach_judge.py --menu-table src/xkxk.frameworks.ui.data/Navigation/ShellMenuTable.cs --dump {raw}/nav_dump_result.json", "needs_app": false, "host": "web", "after": "menu_registry_smoke web", "prepare": {"src": "{raw}/smoke_web_raw/nav_menu.json", "key": "result", "dst": "{raw}/nav_dump_result.json"}, "timeout_sec": 120},
+    {"name": "menu_registry_smoke desktop", "cmd": "python3 -B test/framework/measure/menu_registry_smoke.py --host desktop --conf Release --out {raw}/smoke_desktop.json --by {by}", "needs_app": true, "host": "desktop", "timeout_sec": 300}
+  ],
+  "excluded": [
+    {"name": "check_icons.py", "why": "산출물 인자(--exe·--apk·--web)가 없으면 rc=2 사용법 오류 — 빌드 산출물 경로를 묶음이 정하지 않는다"},
+    {"name": "R-F1 비전경 원격 9·웹 1", "why": "격리 인스턴스(run_desktop_bg.sh)의 --info remote-control.json 을 받아 붙는 판정기라 스스로 띄우지 않는다. B18 회귀 기준선(logs/b18_regress.json)에도 없다"}
+  ]
+}

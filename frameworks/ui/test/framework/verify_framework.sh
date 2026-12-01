@@ -1,6 +1,6 @@
 #!/bin/bash
-# 별별UI 프레임워크 검증 일괄 실행기 — contract(계약 시험+카나리아)·layers(레이어 검사)·api(공개 API 표면 검사)·inject·context·services·registry·menus·docs(소비자 문서·API 명세 불일치)·windows(창 레지스트리)·testbed(시험대 이동)·scenario(시나리오 판정기 자체 시험·형식 검사)·aot(AOT·트리밍 경고 판정)·pack(로컬 피드 nupkg 검사)·ci(CI 정의 정합) 단계를 돌려 요약 JSON 을 남긴다
-# 사용: verify_framework.sh [--stage contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack,ci] [--ci] [--help]
+# 별별UI 프레임워크 검증 일괄 실행기 — contract(계약 시험+카나리아)·layers(레이어 검사)·api(공개 API 표면 검사)·inject·context·services·registry·menus·docs(소비자 문서·API 명세 불일치)·windows(창 레지스트리)·testbed(시험대 이동)·scenario(시나리오 판정기 자체 시험·형식 검사)·aot(AOT·트리밍 경고 판정)·pack(로컬 피드 nupkg 검사)·ci(CI 정의 정합)·judges(판정기 묶음)·smoke(3호스트 스모크)·live(시나리오 3호스트) 단계를 돌려 요약 JSON 을 남긴다
+# 사용: verify_framework.sh [--stage contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack,ci,judges,smoke,live | --profile full|default] [--ci] [--help]
 #   contract : 빌드 잠금(Release) 안에서 dotnet.exe run 으로 ContractCheck 를 돌린다 → logs/contract_check.json(rc 0 이어야 함)
 #              이어서 --canary 로 한 번 더 돌린다 → logs/contract_check_canary.json(rc 1·failed>=1 이어야 함, 시험 장치 거짓 PASS 방지)
 #   layers   : tools/check_layers.py, 같은 파일 --self-test, tools/classify_layers.py --check
@@ -20,29 +20,45 @@
 #              피드가 하나도 없으면 SKIP 표기·rc=2(부재는 통과가 아님, tools/pack_local.sh 먼저). 피드는 git 밖 산출물이라 기본 단계 목록에는 넣지 않는다(--stage 로 지정)
 #   ci       : ci_config_check.py --self-test, 이어서 --root <저장소 루트>(B18 D6 — 루트 .gitlab-ci.yml include local·영역 ci/gitlab-ci.yml 의
 #              tags·resource_group·wsl.exe·ci_job.sh·rules changes·publish·consume manual+main·비밀 리터럴 0, 끝 줄 ci_config_check … result=PASS)
+#   judges·smoke·live : B19 D5 — 판정기 묶음(judges_bundle.py)·3호스트 스모크·시나리오 3호스트. 본문·rc 는 verify_stages_live.sh 머리말.
+#              앱·기기가 필요해 기본 단계 목록에는 넣지 않는다(--stage 또는 --profile full). Fold5 미연결은 rc=3(WAIT, PASS 아님)
+#   --profile full : contract…ci + pack + judges + smoke + live(성능 제외). --profile default 는 인자 없음과 같다. 뒤에 온 --stage 가 이긴다(profile=custom)
 #   --ci     : CI 모드(B18 D6, test/framework/ci/ci_job.sh 가 붙인다). rc 2(SKIP·판정불가) 단계를 'CI 실패' 로 따로 출력하고,
 #              요약 사본을 logs/ci/verify_framework_<YYYYmmdd_HHMMSS>.json 에 남긴다(최근 10개). 단계 판정·종료코드는 같다
-# 결과: logs/verify_framework_summary.json {"stages":{"<단계>":{"rc":n},...},"rc":n} (고정 경로 덮어쓰기), 종료코드 0=전부 PASS
+# 결과: logs/verify_framework_summary.json {profile,started,finished,stages:{<단계>:{rc,log,summary}},contract:{passed,failed},rc}
+#       (고정 경로 덮어쓰기, 경로는 VF_SUMMARY 로 바꿀 수 있다 — judges_bundle 이 안에서 부를 때 쓴다). 단계 출력은 logs/verify_framework/<단계>.log
 #       contract 단계의 빌드·실행 출력은 logs/verify_framework_contract.log (고정 경로 덮어쓰기)
-# 종료코드: 0 전부 PASS, 1 단계 실패, 2 인자 오류·알 수 없는 단계
+# 종료코드: 0 전부 PASS, 1 단계 실패(WAIT 포함), 2 인자 오류·알 수 없는 단계
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 DOTNET="${DOTNET_EXE:-/mnt/c/Program Files/dotnet/dotnet.exe}"
 LOGS="$ROOT/logs"
-SUMMARY="$LOGS/verify_framework_summary.json"
+SUMMARY="${VF_SUMMARY:-$LOGS/verify_framework_summary.json}"
 STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,ci"
+FULL="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack,ci,judges,smoke,live"
+PROFILE="default"
 CI_MODE=0
 MENU_BASE="${MENU_BASE:-e8950ea}"  # B07 메뉴 이관 기준 커밋(옛 4메뉴 axaml·NavMenuCatalog 자체 행이 있는 마지막 커밋)
 
 usage() {
-  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+set_profile() {
+  case "$1" in
+    full) PROFILE=full; STAGES="$FULL" ;;
+    default) PROFILE=default; STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,ci" ;;
+    *) echo "알 수 없는 프로필: $1 (full|default)" >&2; exit 2 ;;
+  esac
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --stage) [ $# -ge 2 ] || { echo "--stage 값이 없습니다" >&2; exit 2; }; STAGES="$2"; shift 2 ;;
-    --stage=*) STAGES="${1#--stage=}"; shift ;;
+    --stage) [ $# -ge 2 ] || { echo "--stage 값이 없습니다" >&2; exit 2; }; STAGES="$2"; PROFILE=custom; shift 2 ;;
+    --stage=*) STAGES="${1#--stage=}"; PROFILE=custom; shift ;;
+    --profile) [ $# -ge 2 ] || { echo "--profile 값이 없습니다" >&2; exit 2; }; set_profile "$2"; shift 2 ;;
+    --profile=*) set_profile "${1#--profile=}"; shift ;;
     --ci) CI_MODE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "알 수 없는 인자: $1" >&2; usage >&2; exit 2 ;;
@@ -52,12 +68,15 @@ done
 IFS=',' read -r -a LIST <<<"$STAGES"
 [ "${#LIST[@]}" -gt 0 ] || { echo "단계가 비었습니다" >&2; exit 2; }
 for s in "${LIST[@]}"; do
-  case "$s" in contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci) ;; *) echo "알 수 없는 단계: $s (contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci)" >&2; exit 2 ;; esac
+  case "$s" in contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci|judges|smoke|live) ;; *) echo "알 수 없는 단계: $s (contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci|judges|smoke|live)" >&2; exit 2 ;; esac
 done
 
-mkdir -p "$LOGS"
+mkdir -p "$LOGS" "$LOGS/verify_framework"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+STARTED="$(date '+%Y-%m-%dT%H:%M:%S%z')"
+# shellcheck source=verify_stages_live.sh
+. "$HERE/verify_stages_live.sh"
 
 stage_contract() {
   local clog="$LOGS/verify_framework_contract.log" proj out canary rc crc
@@ -158,17 +177,20 @@ stage_scenario() {
 }
 
 stage_aot() {
-  local tool="$ROOT/test/framework/judge/aot_warnings_check.py" logs=() f
+  # D-65: 축마다 로그 첫 줄 구성 표기가 conf=Release 인 것 중 가장 최근 로그(vf_latest_release_log). VF_AOT_LOG_BROWSER·VF_AOT_LOG_ANDROID 로 직접 지정
+  local tool="$ROOT/test/framework/judge/aot_warnings_check.py" logs=() f h v
   python3 -B "$tool" --self-test || return 1
   python3 -B "$tool" --audit || return 1
-  for f in "$(ls -t "$LOGS"/build_browser_*.log 2>/dev/null | head -1)" "$(ls -t "$LOGS"/build_android_*.log 2>/dev/null | head -1)"; do
-    [ -n "$f" ] && logs+=("$f")
+  for h in browser android; do
+    v="VF_AOT_LOG_${h^^}"; f="${!v:-}"
+    [ -n "$f" ] || f="$(vf_latest_release_log "build_$h")"
+    if [ -z "$f" ] || [ ! -f "$f" ]; then
+      echo "  aot: $h Release 빌드 로그(logs/build_${h}_*.log 첫 줄 conf=Release 또는 $v)가 없습니다 — 사전 조건 미충족, 부재는 통과가 아님"
+      return 2
+    fi
+    echo "  aot: $h 로그 $f"; logs+=("$f")
   done
-  if [ "${#logs[@]}" -eq 0 ]; then
-    echo "  aot: 웹·Android 빌드 로그(logs/build_browser_*.log·build_android_*.log)가 없습니다 — 부재는 통과가 아님"
-    return 2
-  fi
-  echo "  aot: 빌드 로그 ${logs[*]}"
+  [ "${VF_LIVE_DRYRUN:-0}" = "1" ] && { echo "  [모의] aot :: python3 -B $tool ${logs[*]}"; return 0; }
   python3 -B "$tool" "${logs[@]}"
 }
 
@@ -196,21 +218,26 @@ stage_ci() {
 }
 
 TOTAL=0
-JSON=""
+ITEMS=()
 SKIPPED=""
+WAITED=""
 for s in "${LIST[@]}"; do
+  STLOG="$LOGS/verify_framework/$s.log"
   echo "== $s"
-  "stage_$s"
-  rc=$?
+  # 단계 출력은 화면과 단계 로그에 함께 남긴다(rc 는 파이프 밖 파일로 받는다)
+  { "stage_$s"; echo "$?" >"$TMP/stage.rc"; } 2>&1 | tee "$STLOG"
+  rc="$(cat "$TMP/stage.rc" 2>/dev/null || echo 2)"
   echo "== $s rc=$rc"
   [ "$rc" -eq 0 ] || TOTAL=1
   [ "$rc" -ne 2 ] || SKIPPED="${SKIPPED:+$SKIPPED,}$s"
-  JSON="${JSON:+$JSON,}\"$s\":{\"rc\":$rc}"
+  [ "$rc" -ne 3 ] || WAITED="${WAITED:+$WAITED,}$s"
+  ITEMS+=("$s:$rc:$STLOG")
 done
 
-printf '{"stages":{%s},"rc":%d,"generated_at":"%s"}\n' "$JSON" "$TOTAL" "$(date '+%Y-%m-%dT%H:%M:%S%z')" >"$TMP/summary.json"
+vf_write_summary "$TMP/summary.json" "$PROFILE" "$STARTED" "$TOTAL" "${ITEMS[@]}" || { echo "요약 JSON 작성 실패" >&2; TOTAL=1; }
 cp "$TMP/summary.json" "$SUMMARY"
-echo "요약: $SUMMARY rc=$TOTAL"
+echo "요약: $SUMMARY profile=$PROFILE rc=$TOTAL"
+[ -z "$WAITED" ] || echo "WAIT: rc=3 단계 $WAITED — 기기 미연결·사용자 파일 가드, PASS 아님"
 if [ "$CI_MODE" -eq 1 ]; then
   [ -z "$SKIPPED" ] || echo "CI 실패: rc=2(SKIP·판정불가) 단계 $SKIPPED — 부재는 통과가 아님"
   mkdir -p "$LOGS/ci"

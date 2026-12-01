@@ -26,7 +26,10 @@ class FakeRemote:
             return [{"id": "d%d" % i} for i in range(4)]
         if cmd == "snapflyout.hover":
             return {"state": {"open": True}}
-        if cmd in ("snapflyout.pick", "ui.pointerDrag"):
+        if cmd == "ui.pointerDrag":  # x·y 를 아는 빌드는 누른 점을 돌려준다. old_build 는 옛 빌드(x·y 무시·point 없음)
+            self.active = True
+            return {"handled": {"pressed": True}} if FakeRig.old_build else {"handled": {"pressed": True}, "point": {"x": kw.get("x"), "y": kw.get("y")}}
+        if cmd == "snapflyout.pick":
             self.active = True
             return {"done": True, "state": {}}
         if cmd == "snapassist.state":
@@ -68,6 +71,7 @@ class FakeRig(off.OffscreenRig):
         return [{"hwnd": 77, "rect": r, "client": {"l": r["l"], "t": r["t"]}, "dpi": 96}]
 
     take_fg = False  # True 면 끌기 뒤 시험 앱이 전경이 된 것처럼 답한다
+    old_build = False  # True 면 ui.pointerDrag 가 point 를 돌려주지 않는다(x·y 이전 빌드)
 
     def foreground(self):
         if FakeRig.take_fg and any(c == "ui.pointerDrag" for c, _ in self.r.log):
@@ -115,18 +119,22 @@ def main(ctx_cls, real_main):
         keys = [kw.get("shift") for c, kw in log if c == "tour.key"]
         h16_drags = [kw for c, kw in log if c == "ui.pointerDrag"]
         expect("H16 ui.pointerDrag 2회·왼쪽(dx<0)", len(h16_drags) == 2 and all(d["dx"] < 0 for d in h16_drags), str(h16_drags[:1]))
-        # 420 폭 창(grab 60..110)을 2·rightInset+2·여유 = 700 으로 넓힌 뒤 PART_Header 가운데(x=60+350)를 누른다 → 끝점 영역 안쪽 4 DIP
-        expect("H16 끝점 = 영역 안쪽 4 DIP", h16_drags and h16_drags[0]["dx"] == round(10 + off.EDGE_DIP - (10 + 60 + 350), 1) and h16_drags[0]["id"] == "PART_Header", str(h16_drags[:1]))
-        marks = [kw for c, kw in log if c == "placement.markPlaced" and kw.get("w") == 700]
-        expect("H16 창 폭 700 으로 넓힘(grab 안 누름)", len(marks) == 2, str(marks[:1]))
+        # 420 폭 창(x=60, grab 영역 120..170)의 30% = 135(MDI 영역 DIP). PART_Header 는 창 DIP (70,100) 420x30 → 대상 좌표 x=10+135-70=75, y=40+76-100=16
+        # 누른 점(창 DIP 145,116) → 끝점(10+4, 40+400): dx=-131, dy=324
+        d0 = h16_drags[0] if h16_drags else {}
+        expect("H16 x·y = grab 30% 지점(PART_Header 좌표 75,16)", d0.get("id") == "PART_Header" and d0.get("x") == 75.0 and d0.get("y") == 16.0, str(d0))
+        expect("H16 끝점 = 영역 안쪽 4 DIP", d0.get("dx") == round(10 + off.EDGE_DIP - (70 + 75), 1) and d0.get("dy") == round(40 + 400 - (100 + 16), 1), str(d0))
+        widths = sorted({kw.get("w") for c, kw in log if c == "placement.markPlaced"})
+        expect("H16 창 폭 그대로(markPlaced 는 open_mdi 420 폭뿐)", widths == [420], str(widths))
         rows = res["items"]["H16"]["detail"]["rows"]
         expect("H16 회차 전후 기록(lastDrag·lastOutcome·doc_bounds·main_rect)", all(r["before"]["lastOutcome"] == "none" and r["after"]["lastOutcome"] == "snap"
                and r["after"]["doc_bounds"] and r["before"]["main_rect"] for r in rows), str(rows[0].get("after")))
-        expect("H16 window_resized_for_grab 표시·전경 전후 기록(변화 0)", res["items"]["H16"]["detail"]["window_resized_for_grab"] is True
-               and all(r["window_resized_for_grab"]["resized"] and r["foreground_before"] == r["foreground_after"] and r["foreground_changed"] is False for r in rows)
+        expect("H16 window_resized_for_grab=false·point_honored·전경 전후 기록(변화 0)", res["items"]["H16"]["detail"]["window_resized_for_grab"] is False
+               and all(r["window_resized_for_grab"] is False and r["point_honored"] and r["foreground_before"] == r["foreground_after"] and r["foreground_changed"] is False for r in rows)
                and res["items"]["F1"]["detail"].get("foreground_changed") is False, str({k: rows[0].get(k) for k in ("foreground_before", "foreground_after", "foreground_changed")}))
-        expect("grab 판정: 420폭 가운데(210)는 grab(60..110) 밖", off.grab_hit(0, {"x": 60, "w": 420}, {"x": 60, "w": 420}, {"left": 60, "rightInset": 310})[0] is False)
-        expect("grab 판정: 700폭 가운데는 grab 안", off.grab_hit(0, {"x": 60, "w": 700}, {"x": 60, "w": 700}, {"left": 60, "rightInset": 310})[0] is True)
+        area = {"dipW": 1200}
+        expect("grab 점: 420폭(x=60) → 120..170 의 30% = 135", off.grab_point(area, {"bounds": {"x": 60, "y": 60, "w": 420}, "grab": {"left": 60, "rightInset": 310, "titleBottom": 33}}) == (135.0, 76.0, 120, 170))
+        expect("grab 점: 구간 4 DIP 미만(360폭) → None", off.grab_point(area, {"bounds": {"x": 60, "y": 60, "w": 360}, "grab": {"left": 60, "rightInset": 310}}) is None)
         f1 = res["items"]["F1"]["detail"]
         expect("F1 tour.key Tab,Tab,Shift+Tab,Shift+Tab", [k["key"] for k in f1.get("keys", [])] == ["Tab", "Tab", "Shift+Tab", "Shift+Tab"], str(f1.get("keys")))
         expect("H16 마지막 rig 에 tour.key 없음", keys == [], str(keys))
@@ -159,6 +167,13 @@ def main(ctx_cls, real_main):
         rows4 = r4["items"]["H16"]["detail"]["rows"]
         expect("시험 앱 전경 → 회차 중단·FAIL·real_input_calls 0", rc4 == 1 and len(rows4) == 1 and rows4[0].get("aborted") and rows4[0]["foreground_changed"]
                and r4["real_input_calls"] == 0, "rc=%s rows=%d" % (rc4, len(rows4)))
+        # 3-2) 옛 빌드(ui.pointerDrag 가 x·y 를 모름 → point 없음)는 가운데를 눌렀을 수 있어 PASS 로 세지 않는다
+        FakeRig.old_build = True
+        o = SimpleNamespace(run_dir="x", work=os.path.join(tmp, "old"), items="H16", runs=1, monitor="DISPLAY3", user_pid=None)
+        rc5 = off.run(o, ctx_cls, rig_cls=FakeRig, resolve=lambda args: True, virtual_screen=lambda: (-1920, -200, 3840, 1280))
+        FakeRig.old_build = False
+        r5 = json.load(open(os.path.join(o.work, "snap_assist_fg.json"), encoding="utf-8"))["items"]["H16"]["detail"]["rows"]
+        expect("옛 빌드(point 없음) → H16 FAIL·point_honored=false", rc5 == 1 and r5 and r5[0]["point_honored"] is False, "rc=%s" % rc5)
         # 4) offscreen rig 의 실입력 함수는 실행하지 않고 세어 막는다
         rig = FakeRig(SimpleNamespace(monitor="DISPLAY3", user_pid=None), os.path.join(tmp, "rig"))
         refused = 0
