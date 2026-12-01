@@ -8,6 +8,7 @@
 #   앱 인자 예: --open grid:5,gantt:5,form:10 --layout tile --screenshot /mnt/c/.../a.png --perf-out /mnt/c/.../p.json
 #   --exit-after 미지정 시 30 을(앱 인자에 --remote-control 이 있으면 생략 — 종료는 pdctl app.shutdown), --bg-pos 미지정 시 auto(VirtualScreen 밖)를 자동 추가한다.
 #   '/' 로 시작하는 인자는 Windows 경로로 변환한다. 앱 로그는 --log 로 logs/desktop_<시각>.log 에 남긴다.
+#   PD_PKG=1: 패키지 모드 빌드(PD_PKG=1 build_desktop.sh) 산출물 bin_pkg/bin/<구성>/net11.0 의 EXE 를 띄운다(B17 D10).
 # 금지: cmd.exe /c start, powershell Start-Process (L-022 — stdio 점유로 셸 무한 대기)
 set -u
 TOOLS="$(cd "$(dirname "$0")" && pwd)"
@@ -38,6 +39,8 @@ while [ $# -gt 0 ]; do
 done
 
 EXE="$ROOT/$PROJ_DIR/bin/$CONF/net11.0/$IMAGE"
+# 패키지 모드(B17 D10, PD_PKG=1): build_desktop.sh 패키지 모드 출력(bin_pkg/bin)의 EXE 를 띄운다. 미설정이면 기존 경로 그대로
+[ "${PD_PKG:-}" = "1" ] && EXE="$ROOT/$PROJ_DIR/bin_pkg/bin/$CONF/net11.0/$IMAGE"
 TS="$(date +%Y%m%d_%H%M%S_%3N)" # ms 까지 — 같은 초 동시 기동 시 로그 파일 충돌 방지
 mkdir -p "$ROOT/logs"
 APP_LOG="$ROOT/logs/desktop_$TS.log"

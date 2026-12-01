@@ -15,9 +15,14 @@
     <PackageReference Include="Avalonia" Version="12.1.4" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- B17 D6: 일반 모드는 src 를 직접 참조하고, 패키지 모드(XkxkUiUsePackages=true)는 로컬 피드의 같은 이름 패키지를 쓴다(판은 testbed/Directory.Build.props) -->
+  <ItemGroup Condition="'$(XkxkUiUsePackages)' != 'true'">
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.shell\xkxk.frameworks.ui.shell.csproj" />
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.views\xkxk.frameworks.ui.views.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(XkxkUiUsePackages)' == 'true'">
+    <PackageReference Include="xkxk.frameworks.ui.shell" Version="$(XkxkUiPackageVersion)" />
+    <PackageReference Include="xkxk.frameworks.ui.views" Version="$(XkxkUiPackageVersion)" />
   </ItemGroup>
 
   <!-- 시험대 사전(B14 D9): testbed.{lang}.json(상시)·testbed.extend.{lang}.json(testbed-extend 인자일 때만)을 avares:// 로 읽는다 -->

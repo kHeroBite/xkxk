@@ -34,4 +34,16 @@
     <AdditionalFiles Include="PublicAPI\diagnostics\PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
+  <!-- B17 D8 소비자 문서 동봉(UTODO-0035): tools/pack_docs_stage.py 가 pack 전에 영역 docs/ 를 bin_pkg/docs_stage/docs/ 로 복사하고
+       docs 밖을 가리키는 링크를 docs/_repo/ 아래로 고친다. 루트 패키지는 모든 소비자에게 전이되므로 이 패키지 하나만 docs/ 를 싣는다(D16 ④).
+       단계 폴더가 없으면 docs/ 와 readme 메타를 빼고(NU5039 방지) pack_check 가 FAIL 로 잡는다. pack 에만 쓰이고 빌드 산출은 바뀌지 않는다 -->
+  <PropertyGroup>
+    <XkxkUiDocsStage>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..', '..', 'bin_pkg', 'docs_stage', 'docs'))</XkxkUiDocsStage>
+    <PackageReadmeFile Condition="Exists('$(XkxkUiDocsStage)README.md')">docs/README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup Condition="Exists('$(XkxkUiDocsStage)README.md')">
+    <!-- PackagePath 가 폴더(끝이 /)이면 NuGet pack 이 항목의 RecursiveDir 를 스스로 붙인다. %(RecursiveDir) 를 함께 쓰면 docs/api/api/ 처럼 이중 경로가 된다(W3 pack_check 58건) -->
+    <None Include="$(XkxkUiDocsStage)**\*" Pack="true" PackagePath="docs/" Visible="false" />
+  </ItemGroup>
+
 </Project>

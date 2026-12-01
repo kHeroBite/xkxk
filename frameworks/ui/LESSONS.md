@@ -4,6 +4,15 @@
 > 2026-11-24 에 Pd 저장소(`Pd:LESSONS.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-01 — 별별UI B17 사이클 교훈(conv_179594258694, odone)
+
+1. **다른 담당이 실행 중인 스크립트는 종료 통지를 받은 뒤 고친다.** odev-4 가 obuild-1 의 `pack_consume.sh` 실행 종료 통지 전에 `tools/pack_local.sh` 를 고쳤다(리드 지시는 '종료 통지 뒤 수정'). 셸은 실행 중에도 스크립트 파일을 이어 읽으므로 도중 수정은 실행을 깨거나 판본이 섞인 결과를 낼 수 있다. 이번에는 obuild-1 이 다시 확인해 피해가 없었다. 수정이 급해도 실행 담당에게 멈춤을 먼저 묻는다.
+2. **패키지 모드 `RestoreSources` 는 nuget.org 를 먼저, 로컬 피드를 뒤에 둔다(NU1301).** 로컬 피드를 앞에 둔 첫 실행이 NU1301 로 restore 에 실패했고, 순서를 `https://api.nuget.org/v3/index.json%3B<피드>` 로 뒤집자 통과했다(build_desktop·build_browser·build_android). 순서가 왜 영향을 주는지 원인은 확인하지 않았다. 소스 목록을 바꾸면 3호스트 restore 를 바로 실측한다.
+3. **`PackagePath` 에 폴더를 주면 NuGet 이 `%(RecursiveDir)` 를 스스로 붙인다.** ui csproj 에 `PackagePath=docs/%(RecursiveDir)` 를 쓰자 `docs/api/api/` 같은 이중 경로가 생겨 `pack_check` 가 58건 FAIL 을 냈다. 폴더 대상이면 `PackagePath="docs/"` 만 쓰고, pack 직후 nupkg 안 경로를 검사기로 본다.
+4. **MSBuild 는 속성을 항목보다 먼저 평가한다.** DataGrid 억제 targets 에서 이중 추가를 막으려 둔 표식 속성이 항목 조건보다 먼저 정해져 항목 조건이 늘 거짓이 됐다(odev-3 지적). 표식 속성을 없애고 같은 경로를 `Remove` 한 뒤 `Include` 해 몇 번 읽어도 항목이 하나만 남게 했다. 항목의 중복 방지는 속성 표식 말고 항목 연산으로 한다.
+5. **판정기 회귀는 DEV 끝에 미리 돌린다.** TEST 단계 AC-713 1차에서 `check_i18n`(소비자 Program.cs 한글)·`host_paths_check`(pack 도구의 패키지 id, D-47)가 새 실패 2건을 냈고 역라우팅으로 고쳤다. 둘 다 정적 검사라 DEV 마지막에 회귀 묶음을 한 번 돌렸으면 TEST 실패 2건과 왕복을 줄였다. 새 파일을 만든 odev 는 끝내기 전에 전수 판정기 회귀를 돌린다.
+6. **하네스 CRUD 판정기가 삭제 파일을 판독 불가로 보고 차단했다(D-48).** 시험대 웹의 `ILLink.Suppressions.DataGrid.xml` 을 옮겨 지운 뒤 otest 완료 기록이 F-CRUD-1(DB_SCAN_UNVERIFIABLE, Errno 2)로 막혔다. 증거를 꾸미거나 삭제 파일을 임시로 되살리는 우회는 하지 않고, 하네스 세션(ai-a2)에 인계해 판정기가 고쳐진 뒤(release dfdcf696) 통과했다. 하네스 결함은 고치지 말고 인계하며, 그동안 다른 작업을 이어 간다.
+
 ## 2026-11-30 — 별별UI B16 사이클 교훈(conv_179594258694, odone)
 
 1. **판정기 정규식은 실제 로그로 양성·음성을 둘 다 돌려 본 뒤 적용한다(D-39·D-41).** b16 판정기가 `rc=0` 을 로그 맨 끝 300자에서만 찾아, 빌드 스크립트가 `end rc=0` 뒤에 `BUNDLE=`·`APK=` 줄을 더 쓰는 웹·Android 로그를 거짓 FAIL 로 냈다(A9·A10). 고치는 사람이 두 번 틀렸고(정규식·`.rc` 경로), 세 번째에 실제 로그 사본으로 end rc=1 사본·`.rc` 없는 사본이 FAIL, 원본이 PASS 임을 확인하고서야 확정했다. 같은 사이클 `aot_warnings_check.py` 도 `Trim analysis warning IL` 접두 줄을 놓쳐 75건 중 1건만 셌다(거짓 통과 위험). 판정기를 고칠 때는 상상한 문자열이 아니라 실제 로그 파일을 입력으로, 반드시 통과해야 할 것과 반드시 실패해야 할 것을 각각 1개 이상 돌린 뒤 적용한다. 판정 대상 출력 형식(빌드 스크립트)은 다른 도구가 읽으므로 판정기 쪽을 맞춘다.

@@ -1,7 +1,7 @@
 <!-- 프레임워크화 계획 부록 a15 — 라이브러리 8개 패키지 메타·IsAotCompatible·트리밍/AOT 경고 0·PublicAPI 분석기 확대·DI 재검토 설계 정본(B16) -->
 # 부록 a15 — 패키지 메타·AOT 경고 0·공개 API 고정
 
-> 상태: 계획 확정·batch 2 실측 반영(B16, §5.1 억제 표·§5.2 실측 수치·§8.5 DI 결론 확정) · 최종 갱신일: 2026-11-30 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(호환 검사·트리밍·AOT)·§11 결정 7
+> 상태: 계획 확정·batch 2 실측 반영(B16, §5.1 억제 표·§5.2 실측 수치·§8.5 DI 결론 확정) · B17 갱신(DataGrid 억제 XML 셸 `buildTransitive/` 이동 — §5·§5.1·§10, 판 0.1.0-alpha.1 은 `a16_패키지_로컬피드_소비시험.md` §2) · 최종 갱신일: 2026-11-30 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(호환 검사·트리밍·AOT)·§11 결정 7
 > 근거: 결정 UADR-0022, 원칙 UADR-0007(층별 NuGet)·UADR-0009(공개 API 100% 호환)·UADR-0015(문서 끝 조건)·UADR-0018(호스팅 공개 진입점), 부록 `a3_시험대_검증계획.md` §6 검증 표("AOT 경고 0"·"공개 API 고정")·§7 도구 표, `a4_단계별_배치계획.md` B16 행, `a1_방법론_전수조사.md` M7(DI 확장점).
 > 표기: 경고 수·선언 수는 계획 시점 실측값이며 확정값은 판정기 출력(`logs/b16/`)과 `HISTORY.md` 가 정본이다. 코드 담당은 이 문서의 속성 이름·파일 경로·명령을 그대로 따른다.
 
@@ -65,7 +65,7 @@
 - 코드로 못 고치는 지점만 `[UnconditionalSuppressMessage]`(지점 단위, `Justification` 필수) 또는 서드파티 어셈블리용 ILLink 억제 XML 로 개별 억제한다.
 - 모든 억제는 등록부 `test/framework/judge/aot_suppressions.json` 과 아래 억제 표에 함께 올린다. 등록부 형식은 `{"suppressions":[{id,code,file,member,reason,doc,verify}]}` 이고 `reason` 은 20자 이상, `doc` 은 `"a15 §5"` 처럼 이 문서 절을 가리킨다.
 - `python3 -B test/framework/judge/aot_warnings_check.py --audit` 가 소스·csproj 의 억제 흔적과 등록부를 대조해 미등록 억제·`<NoWarn>IL….`·`SuppressTrimAnalysisWarnings=true` 를 FAIL 로 낸다. goal 판정기 A11 이 같은 규칙을 다시 본다.
-- D8 서드파티 IL2104(`Avalonia.Controls.DataGrid` 12.1.2, 웹 진단판 실측): 먼저 그 어셈블리만 `TrimmerSingleWarn` 을 끈 진단 빌드로 원 경고를 펼쳐 우리 사용 경로가 원인인지 본다. 우리 코드로 피할 수 있으면 고치고, 라이브러리 내부 경로면 개별 ILLink 억제(`testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml`)와 그리드 동작 회귀 판정을 억제 표 `verify` 칸에 적는다. 다른 서드파티(Dock·ColorPicker 등)가 인벤토리에 새로 나오면 같은 절차를 따른다.
+- D8 서드파티 IL2104(`Avalonia.Controls.DataGrid` 12.1.2, 웹 진단판 실측): 먼저 그 어셈블리만 `TrimmerSingleWarn` 을 끈 진단 빌드로 원 경고를 펼쳐 우리 사용 경로가 원인인지 본다. 우리 코드로 피할 수 있으면 고치고, 라이브러리 내부 경로면 개별 ILLink 억제(B16 은 `testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml`, B17 부터 `src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml`)와 그리드 동작 회귀 판정을 억제 표 `verify` 칸에 적는다. 다른 서드파티(Dock·ColorPicker 등)가 인벤토리에 새로 나오면 같은 절차를 따른다.
 
 ### 5.1 억제 표
 
@@ -75,7 +75,7 @@
 | aot-shell-remoteui-propsjson | IL2075 | `src/xkxk.frameworks.ui.shell/Diagnostics/Remote/RemoteUiCommands.cs` | `PropsJson` | 진단판 전용 `ui.find props=` 가 임의 컨트롤의 CLR 속성을 이름으로 읽어 정적 분석이 불가하다. 속성이 빠지면 '(속성 없음)' 응답 | 시나리오 판정·전수 회귀(AC-624·625)에서 응답 불변 |
 | ui-shell-d12-viaframes | IL2026 | `src/xkxk.frameworks.ui.shell/Docking/WindowCommands.cs` | `ViaFrames` | 진단판 전용 D-12 호출 위치 추적(`StackFrame.GetMethod`). 메서드 정보가 없으면 그 프레임만 건너뛰고, 대체하면 via= 출력 형식이 바뀐다 | 진단판 웹·Android Release 로그 이 파일 IL2026 0건, `[d12] … via=` 로그 출력 |
 | ui-shell-theme-token-uri | IL2026 | `src/xkxk.frameworks.ui.shell/Theming/ThemeCatalog.Configured.cs` | `LoadSource` | `ConfigureTheme` 토큰 사전 URI 는 실행 중에만 알 수 있어 `ResourceInclude` 외 수단이 없다. 로더를 보존하면 웹 Release 에서 적용됨을 B13 AC-202 에서 실측했다 | 웹 Release `--testbed-customize` 토큰 3종 색 적용(AC-202 방식)·A25 설정 화면 |
-| aot-3p-datagrid-generatecolumn | IL2026 | `testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml` | `DataGrid.GenerateColumn(Type,String,String)` | 서드파티 DataGrid 12.1.2 내부 열 자동 생성 경로(우리 코드 지점 0, 아래 공통 사유) | 아래 공통 확인 |
+| aot-3p-datagrid-generatecolumn | IL2026 | `src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml`(B17 이동, B16 은 `testbed/xkxk.frameworks.ui.testbed.browser/`) | `DataGrid.GenerateColumn(Type,String,String)` | 서드파티 DataGrid 12.1.2 내부 열 자동 생성 경로(우리 코드 지점 0, 아래 공통 사유) | 아래 공통 확인 |
 | aot-3p-datagrid-convert | IL2026 | 같은 XML | `DataGridValueConverter.Convert(Object,Type,Object,CultureInfo)` | 서드파티 내부 `DefaultValueConverter` 사용(공통 사유) | 공통 확인 |
 | aot-3p-datagrid-convertback | IL2026 | 같은 XML | `DataGridValueConverter.ConvertBack(Object,Type,Object,CultureInfo)` | 서드파티 내부 `DefaultValueConverter` 사용(공통 사유) | 공통 확인 |
 | aot-3p-datagrid-findgenerictype | IL2070 | 같은 XML | `TypeHelper.FindGenericType(Type,Type)` | 서드파티 내부 형식 도우미 `GetInterfaces`(공통 사유) | 공통 확인 |
@@ -84,7 +84,8 @@
 | aot-3p-datagrid-updatedataproperties | IL2075 | 같은 XML | `DataGridDataConnection.UpdateDataProperties()` | 서드파티 내부 데이터 속성 목록 `GetProperties`(공통 사유) | 공통 확인 |
 
 - 행 원문(사유 전문)은 등록부 `test/framework/judge/aot_suppressions.json`(11건)이 정본이고, 이 표는 같은 id·code·파일·멤버를 줄여 옮긴 것이다. `aot_warnings_check.py --audit` rc=0(AC-612 PASS).
-- DataGrid 공통 사유: `TrimmerSingleWarn=false` 진단 빌드(`logs/build_browser_20261130_162228.log`·`logs/build_android_20261130_163629.log`)로 펼친 지점이 모두 `Avalonia.Controls.DataGrid` 12.1.2 내부다. 웹 진단 로그 기준 경고 10줄·메서드 7개이고 등록부는 메서드 단위 7건이다. 라이브러리에 트리밍 주석이 없고 경로가 정적으로 묶여 있어 사용 방식(`AutoGenerateColumns=False`·명시 열)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. 웹·Android csproj 가 SDK 내부 항목 `_ILLinkSuppressions` 로 이 XML 을 넘긴다(§10 한계).
+- DataGrid 공통 사유: `TrimmerSingleWarn=false` 진단 빌드(`logs/build_browser_20261130_162228.log`·`logs/build_android_20261130_163629.log`)로 펼친 지점이 모두 `Avalonia.Controls.DataGrid` 12.1.2 내부다. 웹 진단 로그 기준 경고 10줄·메서드 7개이고 등록부는 메서드 단위 7건이다. 라이브러리에 트리밍 주석이 없고 경로가 정적으로 묶여 있어 사용 방식(`AutoGenerateColumns=False`·명시 열)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. B16 에는 시험대 웹·Android csproj 가 SDK 내부 항목 `_ILLinkSuppressions` 로 이 XML 을 넘겼다(§10 한계).
+- B17 이동(UTODO-0072, `a16_패키지_로컬피드_소비시험.md` §7): XML 을 셸 `src/xkxk.frameworks.ui.shell/buildTransitive/` 로 옮기고(내용·건수 동일) 같은 폴더 `xkxk.frameworks.ui.shell.targets` 가 `PocGrid` 가 Pro 가 아닐 때 `_ILLinkSuppressions` 항목을 더한다(속성 `_XkxkUiShellSuppressionsAdded` 로 이중 Import 방지). 셸 패키지가 두 파일을 `buildTransitive/` 로 실어 패키지 소비 앱은 NuGet 이 자동 Import 하고, 일반(ProjectReference) 모드 시험대 웹 csproj 는 그 targets 를 직접 Import 한다. 등록부 `aot_suppressions.json` 의 file 값도 새 경로로 바꾼다.
 - DataGrid 공통 확인: 웹·Android Release 진단·제품 4판 로그 `warning IL` 0(IL2104 포함) + 그리드 회귀(`testbed_smoke` docs.open grid·AC-625) 무변화. DataGrid 판을 올릴 때 `TrimmerSingleWarn=false` 진단 빌드로 지점을 다시 센다.
 - Android 는 SDK 기본 TrimMode 가 partial 이라 표식 없는 서드파티 4개(Avalonia.DesignerSupport·Dock.Avalonia·Dock.MarkupExtension·Avalonia.Controls.DataGrid)를 통째로 남기고 쓰지 않는 코드까지 IL2104 로 냈다. 시험대 Android csproj Release 에 이 4개만 `TrimmableAssembly` 로 두어 앱에 남는 코드만 분석하게 했다. 경고를 숨기는 억제가 아니라 웹(TrimMode=full)과 같은 트리밍 범위로 맞춘 것이다.
 
@@ -182,11 +183,11 @@
 ## 10. 한계
 
 - 라이선스 식·`RepositoryUrl` 은 B18(UTODO-0026)에서 정한다.
-- pack·패키지 검증 baseline(`EnablePackageValidation`)은 B17 이다. 그 전까지 바이너리 호환은 PublicAPI txt 비교 수준에서만 검출한다(a3 §6 검출 한계).
+- pack·패키지 검증 baseline(`EnablePackageValidation`)은 B17 이다(기준판 0.1.0-alpha.0, 설계 `a16_패키지_로컬피드_소비시험.md` §3). 그 전까지 바이너리 호환은 PublicAPI txt 비교 수준에서만 검출한다(a3 §6 검출 한계).
 - 데스크톱 로그 IL 경고는 판정 대상이 아니고 참고 기록이다.
 - Android 트리밍 경고 기본 숨김 여부는 SDK 판마다 다를 수 있어 D5 로 명시 해제해 측정한다.
 - MS.DI AOT 상태의 공식 문서 근거는 미확인이다(§8.3).
 - Fold5 실기기·포그라운드 시험은 F5 끝 B18 이다(UTODO-0029). 단 Android `TrimmableAssembly` 4개를 트리밍한 Release 앱의 런타임 확인은 B16 A25(AC-628, Android Release 진단·제품판 기동)에서 한다.
-- DataGrid 억제 파일(`testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml`)은 시험대 안에 있어 별별UI 를 쓰는 다른 앱은 이 억제를 자동으로 받지 못한다. 소비 앱도 같은 XML 과 `_ILLinkSuppressions` 항목을 넣어야 IL2104 가 0 이 된다(배포 방법은 UTODO 후보).
+- (B16 한계, B17 에서 해소 — UTODO-0072) DataGrid 억제 파일이 시험대 안(`testbed/xkxk.frameworks.ui.testbed.browser/`)에 있어 다른 앱이 자동으로 받지 못했다. B17 에 셸 패키지 `buildTransitive/`(`xkxk.frameworks.ui.shell.targets` + XML)로 옮겨 패키지 소비 앱이 자동으로 받는다. ProjectReference 로 셸을 참조하는 앱은 그 targets 를 직접 Import 해야 한다(시험대 웹 csproj 와 같은 방식). 확인은 패키지 모드 웹·Android Release IL 0(B17 AC-707)이다.
 - Android `TrimmableAssembly` 4항목 적용 전후의 APK 크기 증감은 비교하지 못했다. 적용 전 제품판 APK 는 이후 빌드로 덮였고 크기 기록이 없으며, 대조 빌드는 하지 않기로 했다(적용 후 제품판 Signed APK 57,857,198 B, `logs/build_android_20261130_173857.log` 판).
 - `_ILLinkSuppressions` 는 .NET SDK 내부 항목이라 공개 문서가 없다. SDK 를 올릴 때 이름이 바뀌거나 사라지면 DataGrid IL2104 가 다시 나온다. SDK 갱신 때 웹·Android Release 4판을 `aot_warnings_check.py` 로 다시 판정한다.

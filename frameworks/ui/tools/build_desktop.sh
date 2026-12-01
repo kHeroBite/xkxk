@@ -5,6 +5,8 @@
 #   환경변수: PD_OUT_NAME=<bin 하위 폴더>(Work/Product 출력 폴더 이름 바꾸기), PD_EXTRA_PROPS="-p:이름=값 …"(대조 빌드 속성)
 #   Work: Release 최적화로 bin/Work/net11.0 에만 출력(실행 중이거나 판본 고정된 bin/Release·bin/R2R 를 건드리지 않는 작업 빌드). 실행은 run_desktop_bg.sh --conf Work
 #   R2R : Release 를 win-x64 ReadyToRun 으로 게시(bin/R2R/net11.0). 기동 JIT 비용 절감. 실행은 run_desktop_bg.sh --conf R2R
+#   PD_PKG=1: 패키지 모드(B17 D10) — 시험대가 src 대신 로컬 피드(artifacts/feed·진단은 feed-diag) 패키지를 참조(-p:XkxkUiUsePackages=true),
+#             복원은 bin_pkg/nuget-<product|diag> 격리, 출력은 bin 대신 bin_pkg/bin. 로그 머리에 '# pkg=1 feed=…'. 미설정이면 기존 동작 그대로
 #   --bg : 분리 실행(setsid nohup). 로그 경로와 rc 파일 경로를 출력하고 즉시 반환한다.
 # 직렬화: 같은 Configuration 빌드는 build_lock.sh 의 flock 으로 순서를 기다린다(Work·Product·R2R 은 Release 잠금).
 # 끝에서 check_assembly_closure.py 로 출력 폴더 프로젝트 어셈블리 참조 폐포를 검사한다(누락이면 rc=4).
@@ -38,9 +40,23 @@ mkdir -p "$ROOT/logs"
 LOG="${BUILD_LOG:-$ROOT/logs/build_desktop_$(date +%Y%m%d_%H%M%S).log}"
 rm -f "$LOG.rc"
 PROJ_WIN="$(wslpath -w "$ROOT/$CSPROJ")"
+DIAG=true
+[ "$CONF" = "Product" ] && DIAG=false
+# 패키지 모드(PD_PKG=1, 계약 I3): 피드·복원 격리 속성과 출력 폴더 이름. 미설정이면 PKG_PROPS 비어 있고 BIN=bin(기존 그대로)
+BIN=bin
+PKG_PROPS=()
+if [ "${PD_PKG:-}" = "1" ]; then
+  FEED=feed; NUGET=product
+  [ "$DIAG" = "true" ] && { FEED=feed-diag; NUGET=diag; }
+  ROOT_WIN="$(wslpath -w "$ROOT")"
+  PKG_PROPS=(-p:XkxkUiUsePackages=true "-p:RestorePackagesPath=$ROOT_WIN\\bin_pkg\\nuget-$NUGET" "-p:RestoreSources=https://api.nuget.org/v3/index.json%3B$ROOT_WIN\\artifacts\\$FEED")
+  # 순서 주의: 로컬 피드를 앞에 두면 dotnet.exe 가 뒤의 URL 을 상대 로컬 경로로 해석해 NU1301 로 실패한다(B17 W3 obuild-1 실측) — URL 을 앞에 둔다
+  BIN=bin_pkg/bin
+fi
 
 {
   echo "# build_desktop start $(date '+%Y-%m-%d %H:%M:%S') conf=$CONF"
+  [ "${PD_PKG:-}" = "1" ] && echo "# pkg=1 feed=$ROOT_WIN\\artifacts\\$FEED"
   echo "# project=$PROJ_WIN"
 } >"$LOG"
 
@@ -48,19 +64,17 @@ LOCK_CONF="$CONF"
 case "$CONF" in Work|Product|R2R) LOCK_CONF=Release ;; esac
 pd_build_lock "$ROOT" "$LOCK_CONF" "$LOG"
 cd "$ROOT" || exit 2
-DIAG=true
-[ "$CONF" = "Product" ] && DIAG=false
 # shellcheck disable=SC2206
-EXTRA=(-p:PdDiagnostics=$DIAG ${PD_EXTRA_PROPS:-})
+EXTRA=(-p:PdDiagnostics=$DIAG ${PKG_PROPS[@]+"${PKG_PROPS[@]}"} ${PD_EXTRA_PROPS:-})
 echo "# props: ${EXTRA[*]}" >>"$LOG"
 if [ "$CONF" = "Work" ] || [ "$CONF" = "Product" ]; then
   # 출력 폴더를 비운 뒤 빌드한다(이전 빌드가 남긴 위성 폴더·고아 파일이 판정에 섞이지 않게). win-x64 고정 = 다른 RID 네이티브 런타임(약 550MB) 복사 방지
-  OUT_DIR="$ROOT/$PROJ_DIR/bin/${PD_OUT_NAME:-$CONF}"
+  OUT_DIR="$ROOT/$PROJ_DIR/$BIN/${PD_OUT_NAME:-$CONF}"
   rm -rf "${OUT_DIR:?}"
   OUT_WIN="$(wslpath -w "$OUT_DIR/net11.0")"
   "$DOTNET" build "$PROJ_WIN" -c Release -r win-x64 --self-contained false -p:OutDir="$OUT_WIN\\" "${EXTRA[@]}" --no-incremental -nologo -v:minimal -clp:Summary >>"$LOG" 2>&1 9>&-
 elif [ "$CONF" = "R2R" ]; then
-  R2R_DIR="$ROOT/$PROJ_DIR/bin/${PD_OUT_NAME:-R2R}"
+  R2R_DIR="$ROOT/$PROJ_DIR/$BIN/${PD_OUT_NAME:-R2R}"
   rm -rf "${R2R_DIR:?}"
   OUT_WIN="$(wslpath -w "$R2R_DIR/net11.0")"
   "$DOTNET" publish "$PROJ_WIN" -c Release -r win-x64 --self-contained false -p:PublishReadyToRun=true "${EXTRA[@]}" -o "$OUT_WIN" -nologo -v:minimal -clp:Summary >>"$LOG" 2>&1 9>&-
@@ -72,7 +86,7 @@ if [ "$rc" -eq 0 ]; then
   case "$CONF" in
     Work|Product) CHK="$OUT_DIR/net11.0" ;;
     R2R) CHK="$R2R_DIR/net11.0" ;;
-    *) CHK="$ROOT/$PROJ_DIR/bin/$CONF/net11.0" ;;
+    *) CHK="$ROOT/$PROJ_DIR/$BIN/$CONF/net11.0" ;;
   esac
   pd_closure_check "$TOOLS" "$LOG" "$CHK" || { echo "# 어셈블리 폐포 누락" >>"$LOG"; rc=4; }
 fi

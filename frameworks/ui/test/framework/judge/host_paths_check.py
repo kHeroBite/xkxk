@@ -43,6 +43,9 @@ LIB_PATHS = {
     # inspect_specs_ui28.json 은 문서 점검 문구의 라이브러리 이름이다.
     "test/desktop/judge/pcaway_gate.py",
     "test/desktop/judge/inspect_specs_ui28.json",
+    # B17: 패키지 id(라이브러리 이름)만 다룬다. 실측 R1 만, R2~R5 0건(pack_check.py 4·21·22행, pack_local.sh 21·108행).
+    "test/framework/judge/pack_check.py",
+    "tools/pack_local.sh",
 }
 
 # 허용 목록: 경로 -> 사유 (B11-3 끝에 해당 항목 제거)

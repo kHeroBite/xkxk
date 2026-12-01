@@ -11,11 +11,11 @@
 | Data | 84 |
 | Diag | 94 |
 | Host | 81 |
-| Testbed | 80 |
+| Testbed | 81 |
 | Ui | 26 |
 | Views | 195 |
 
-합계 891개(.cs·.axaml).
+합계 892개(.cs·.axaml).
 
 ## 끊어야 하는 참조(현재 기준 금지 방향)
 
@@ -853,6 +853,7 @@
 | `xkxk.frameworks.ui.testbed.browser/AutomationExports.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed.browser/LifecycleExports.cs` | Testbed |  | 시험대 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.testbed.browser/Program.cs` | Testbed |  | 시험대 프로젝트 |  |  | Program |
+| `xkxk.frameworks.ui.testbed.consumer/Program.cs` | Testbed |  | 시험대 프로젝트 |  |  | Program, ConsumerModule |
 | `xkxk.frameworks.ui.testbed.desktop/Program.cs` | Testbed |  | 시험대 프로젝트 | O |  | Program |
 | `xkxk.frameworks.ui.testbed/Bench/AllocMark.cs` | Testbed |  | 시험대 프로젝트 |  |  | AllocMark |
 | `xkxk.frameworks.ui.testbed/Bench/BenchDocumentView.axaml` | Testbed |  | 시험대 프로젝트 | O |  |  |

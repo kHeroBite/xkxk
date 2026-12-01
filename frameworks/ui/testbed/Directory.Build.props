@@ -1,0 +1,25 @@
+<!-- 별별UI 시험대(testbed/ 아래 실행 프로젝트·시험대 모듈·최소 소비자) 공통 속성 — 영역 루트 props 를 잇고 패키지 모드 스위치와 소비할 패키지 판을 둔다(B17 D6, UADR-0023, design_contract I4) -->
+<Project>
+  <!-- MSBuild 는 가장 가까운 Directory.Build.props 하나만 자동으로 읽는다. 영역 루트 props(PdDiagnostics·PdChannel·PocGrid 등)를 잃지 않도록 위 폴더 props 를 명시로 가져온다(src/Directory.Build.props 와 같은 방식) -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- XkxkUiUsePackages(기본 false): true 면 시험대 csproj 가 src ProjectReference 대신 로컬 피드의 같은 이름 PackageReference 를 쓴다(-p:XkxkUiUsePackages=true 또는 빌드 스크립트 PD_PKG=1).
+       XkxkUiPackageVersion: 소비할 별별UI 패키지 판. src/Directory.Build.props 의 PackageVersion 과 같아야 하며 pack_check 가 대조한다(판 드리프트 방지).
+       시험대·소비자는 패키지로 배포하지 않는다(IsPackable=false).
+       bin_pkg 아래는 패키지 모드 obj·bin 이라 일반 모드 기본 항목(Compile·AvaloniaXaml 등)에서 늘 뺀다(남은 생성 파일이 일반 빌드에 섞이지 않게) -->
+  <PropertyGroup>
+    <XkxkUiUsePackages Condition="'$(XkxkUiUsePackages)' == ''">false</XkxkUiUsePackages>
+    <XkxkUiPackageVersion>0.1.0-alpha.1</XkxkUiPackageVersion>
+    <IsPackable>false</IsPackable>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin_pkg/**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <!-- 패키지 모드는 obj·bin 을 bin_pkg 아래로 분리한다. 일반 모드 산출물(bin·obj)과 복원 결과(project.assets.json)를 덮지 않는다.
+       공통 props(Microsoft.Common.props)보다 먼저 읽히는 이 파일에서만 설정한다(MSB3539 방지).
+       SDK 는 바뀐 BaseOutputPath·BaseIntermediateOutputPath 만 기본 항목에서 빼므로, 일반 모드가 남긴 bin·obj(생성 .cs 포함)도 여기서 뺀다(어셈블리 특성 중복 방지) -->
+  <PropertyGroup Condition="'$(XkxkUiUsePackages)' == 'true'">
+    <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)/bin_pkg/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildProjectDirectory)/bin_pkg/bin/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin/**;obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

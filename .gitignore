@@ -32,6 +32,9 @@ publish/
 # patches·feed(빌드 필수 nupkg)·NOTICE-pd.md 는 저장소에 넣는다
 frameworks/ui/vendor/avalonia-12.1.4/
 
+# 별별UI 로컬 피드·기준판 nupkg(tools/pack_local.sh 산출물 — 커밋에서 다시 만들 수 있다, B17 D2·D4)
+frameworks/ui/artifacts/
+
 # 모바일 패키지
 *.apk
 *.aab

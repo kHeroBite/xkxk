@@ -4,6 +4,8 @@
 #   두 번째 인자 PdDiagnostics 기본 true(시험 빌드). false 면 제품 확인용 진단 제거 빌드.
 #   환경변수: PD_EXTRA_PROPS="-p:이름=값 …"(예: -p:PdChannel=prod), PD_BUILD_LOCK_WAIT=<초>
 #   --bg : 분리 실행(setsid nohup). 로그 경로와 rc 파일 경로를 출력하고 즉시 반환한다.
+#   PD_PKG=1: 패키지 모드(B17 D10) — 로컬 피드(진단 artifacts/feed-diag·PdDiagnostics=false 면 feed) 패키지 참조(-p:XkxkUiUsePackages=true),
+#             복원 bin_pkg/nuget-<product|diag> 격리, APK 는 bin_pkg/bin. 로그 머리 '# pkg=1 feed=…'. 미설정이면 기존 동작 그대로
 # 직렬화: 같은 Configuration 빌드는 build_lock.sh 의 flock 으로 순서를 기다린다(데스크톱·브라우저와 obj 공유).
 # 끝에서 check_assembly_closure.py 로 APK 안 프레임워크 어셈블리 참조 폐포를 검사한다(누락이면 rc=4).
 # 결과: logs/build_android_<시각>.log, 같은 이름 .rc. 마지막 줄 APK=...
@@ -48,17 +50,29 @@ export WSLENV="${WSLENV:+$WSLENV:}PD_ANDROID_SDK:PD_JAVA_SDK"
 LOG="${BUILD_LOG:-$ROOT/logs/build_android_$(date +%Y%m%d_%H%M%S).log}"
 rm -f "$LOG.rc"
 PROJ_WIN="$(wslpath -w "$ROOT/$ANDROID_CSPROJ")"
-APK="$ROOT/$ANDROID_DIR/bin/$CONF/net11.0-android/$ANDROID_APK_NAME"
+# 패키지 모드(PD_PKG=1, 계약 I3): 피드·복원 격리 속성과 출력 폴더 이름. 미설정이면 PKG_PROPS 비어 있고 BIN=bin(기존 그대로)
+BIN=bin
+PKG_PROPS=()
+if [ "${PD_PKG:-}" = "1" ]; then
+  FEED=feed-diag; NUGET=diag
+  [ "$DIAG" = "false" ] && { FEED=feed; NUGET=product; }
+  ROOT_WIN="$(wslpath -w "$ROOT")"
+  PKG_PROPS=(-p:XkxkUiUsePackages=true "-p:RestorePackagesPath=$ROOT_WIN\\bin_pkg\\nuget-$NUGET" "-p:RestoreSources=https://api.nuget.org/v3/index.json%3B$ROOT_WIN\\artifacts\\$FEED")
+  # 순서 주의: 로컬 피드를 앞에 두면 dotnet.exe 가 뒤의 URL 을 상대 로컬 경로로 해석해 NU1301 로 실패한다(B17 W3 obuild-1 실측) — URL 을 앞에 둔다
+  BIN=bin_pkg/bin
+fi
+APK="$ROOT/$ANDROID_DIR/$BIN/$CONF/net11.0-android/$ANDROID_APK_NAME"
 
 {
   echo "# build_android start $(date '+%Y-%m-%d %H:%M:%S') conf=$CONF PdDiagnostics=$DIAG"
+  [ "${PD_PKG:-}" = "1" ] && echo "# pkg=1 feed=$ROOT_WIN\\artifacts\\$FEED"
   echo "# project=$PROJ_WIN"
 } >"$LOG"
 
 pd_build_lock "$ROOT" "$CONF" "$LOG"
 cd "$ROOT" || exit 2
 # shellcheck disable=SC2206
-EXTRA=(-p:PdDiagnostics=$DIAG ${PD_EXTRA_PROPS:-})
+EXTRA=(-p:PdDiagnostics=$DIAG ${PKG_PROPS[@]+"${PKG_PROPS[@]}"} ${PD_EXTRA_PROPS:-})
 echo "# props: ${EXTRA[*]}" >>"$LOG"
 rm -f "$APK" # 이전 판본 APK 가 실패한 빌드의 산출물로 오인되지 않게 지운다
 "$DOTNET" build "$PROJ_WIN" -c "$CONF" -f net11.0-android "${EXTRA[@]}" --no-incremental -nologo -v:minimal -clp:Summary >>"$LOG" 2>&1 9>&-

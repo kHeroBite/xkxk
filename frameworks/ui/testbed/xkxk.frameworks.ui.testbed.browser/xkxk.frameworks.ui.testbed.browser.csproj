@@ -92,28 +92,42 @@
     <DefineConstants>$(DefineConstants);PD_FONT_ASSEMBLY</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(PdFontAssembly)' == 'true'">
-    <ProjectReference Include="..\..\src\xkxk.frameworks.ui.fonts\xkxk.frameworks.ui.fonts.csproj" />
     <TrimmerRootAssembly Include="xkxk.frameworks.ui.fonts" />
+  </ItemGroup>
+  <!-- B17 D6: 글꼴 어셈블리도 일반 모드는 src 직접 참조, 패키지 모드는 같은 이름 패키지 -->
+  <ItemGroup Condition="'$(PdFontAssembly)' == 'true' and '$(XkxkUiUsePackages)' != 'true'">
+    <ProjectReference Include="..\..\src\xkxk.frameworks.ui.fonts\xkxk.frameworks.ui.fonts.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PdFontAssembly)' == 'true' and '$(XkxkUiUsePackages)' == 'true'">
+    <PackageReference Include="xkxk.frameworks.ui.fonts" Version="$(XkxkUiPackageVersion)" />
   </ItemGroup>
   <ItemGroup Condition="'$(PdFontAssembly)' != 'true'">
     <!-- 글꼴 원본은 fonts 폴더에 있다(D7). 링크 경로를 옛 Assets\Fonts 로 유지해 avares 경로를 보존한다 -->
     <AvaloniaResource Include="..\..\src\xkxk.frameworks.ui.fonts\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- B17 D6: 일반 모드는 src 를 직접 참조하고, 패키지 모드(XkxkUiUsePackages=true)는 로컬 피드의 같은 이름 패키지를 쓴다(판은 testbed/Directory.Build.props) -->
+  <ItemGroup Condition="'$(XkxkUiUsePackages)' != 'true'">
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.hosting.browser\xkxk.frameworks.ui.hosting.browser.csproj" />
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.shell\xkxk.frameworks.ui.shell.csproj" />
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.views\xkxk.frameworks.ui.views.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(XkxkUiUsePackages)' == 'true'">
+    <PackageReference Include="xkxk.frameworks.ui.hosting.browser" Version="$(XkxkUiPackageVersion)" />
+    <PackageReference Include="xkxk.frameworks.ui.shell" Version="$(XkxkUiPackageVersion)" />
+    <PackageReference Include="xkxk.frameworks.ui.views" Version="$(XkxkUiPackageVersion)" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- 시험대 모듈(B10): 데모 창·명령·벤치는 셸이 아니라 시험대가 등록한다. 트리밍은 AddModule<TestbedModule> 의 직접 참조로 정적으로 잡힌다. -->
     <ProjectReference Include="..\xkxk.frameworks.ui.testbed\xkxk.frameworks.ui.testbed.csproj" />
   </ItemGroup>
 
   <!-- B16 D8: 서드파티 Avalonia.Controls.DataGrid 내부 트리밍 경고 9개 지점만 메서드 단위로 억제한다(등록부 test/framework/judge/aot_suppressions.json, a15 §5).
        ILLink.targets 11.0.0 PrepareForILLink 가 이 항목을 link-attributes 로 넘긴다. 밑줄로 시작하는 SDK 내부 항목이라 공개 문서가 없고 SDK 갱신 때 이름이 바뀔 수 있다(a15 한계).
-       이름이 바뀌면 억제가 빠져 IL2104 가 다시 드러나므로 조용히 깨지지 않는다 -->
-  <ItemGroup>
-    <_ILLinkSuppressions Include="$(MSBuildThisFileDirectory)ILLink.Suppressions.DataGrid.xml" />
-  </ItemGroup>
+       이름이 바뀌면 억제가 빠져 IL2104 가 다시 드러나므로 조용히 깨지지 않는다.
+       B17 D9(UTODO-0072): 억제 XML 과 항목 추가는 셸 buildTransitive(xkxk.frameworks.ui.shell.targets)로 옮겼다. 패키지 모드는 NuGet 이 그 targets 를 자동 Import 하고,
+       일반 모드는 같은 targets 를 여기서 직접 Import 한다(두 경로가 겹치지 않게 패키지 모드에서는 Import 하지 않는다) -->
+  <Import Project="..\..\src\xkxk.frameworks.ui.shell\buildTransitive\xkxk.frameworks.ui.shell.targets" Condition="'$(XkxkUiUsePackages)' != 'true'" />
 
   <!-- 제품 빌드(PdDiagnostics≠true)에서는 웹 자동화 브리지 diag.js 를 산출물에서 뺀다(main.js 동적 import 와 이중 방어) -->
   <ItemGroup Condition="'$(PdDiagnostics)' != 'true'">

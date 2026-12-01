@@ -68,4 +68,12 @@
     <PackageReference Include="ProDataGrid" Version="12.1.0.6" />
   </ItemGroup>
 
+  <!-- B17 D9(UTODO-0072): DataGrid 트리밍 경고 억제 XML 과 그것을 등록하는 targets 를 패키지 buildTransitive/ 에 싣는다.
+       패키지 소비자는 NuGet 자동 Import 로, 일반 모드 시험대 웹은 직접 Import 로 같은 억제를 받는다(design_contract I7).
+       억제 XML 은 B16 때 시험대 웹 폴더에 있던 파일을 내용 그대로 옮긴 것이다. pack 에만 쓰이고 빌드 산출은 바뀌지 않는다 -->
+  <ItemGroup>
+    <None Include="buildTransitive\xkxk.frameworks.ui.shell.targets" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="buildTransitive\ILLink.Suppressions.DataGrid.xml" Pack="true" PackagePath="buildTransitive/" />
+  </ItemGroup>
+
 </Project>

@@ -40,7 +40,7 @@
     {
       "id": "aot-3p-datagrid-generatecolumn",
       "code": "IL2026",
-      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "file": "src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml",
       "member": "DataGrid.GenerateColumn(Type,String,String)",
       "reason": "열 자동 생성 경로(Binding(String)). 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
       "doc": "a15 §5",
@@ -49,7 +49,7 @@
     {
       "id": "aot-3p-datagrid-convert",
       "code": "IL2026",
-      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "file": "src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml",
       "member": "DataGridValueConverter.Convert(Object,Type,Object,CultureInfo)",
       "reason": "내부 DefaultValueConverter 사용. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
       "doc": "a15 §5",
@@ -58,7 +58,7 @@
     {
       "id": "aot-3p-datagrid-convertback",
       "code": "IL2026",
-      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "file": "src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml",
       "member": "DataGridValueConverter.ConvertBack(Object,Type,Object,CultureInfo)",
       "reason": "내부 DefaultValueConverter 사용. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
       "doc": "a15 §5",
@@ -67,7 +67,7 @@
     {
       "id": "aot-3p-datagrid-findgenerictype",
       "code": "IL2070",
-      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "file": "src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml",
       "member": "TypeHelper.FindGenericType(Type,Type)",
       "reason": "내부 형식 도우미 GetInterfaces. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
       "doc": "a15 §5",
@@ -76,7 +76,7 @@
     {
       "id": "aot-3p-datagrid-getpropertyorindexer",
       "code": "IL2070",
-      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "file": "src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml",
       "member": "TypeHelper.GetPropertyOrIndexer(Type,String,Object[]&)",
       "reason": "내부 속성 경로 해석(GetProperty·GetInterfaces·GetDefaultMembers, 4건). 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
       "doc": "a15 §5",
@@ -85,7 +85,7 @@
     {
       "id": "aot-3p-datagrid-getitemtype",
       "code": "IL2075",
-      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "file": "src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml",
       "member": "DataGridCollectionView.GetItemType(Boolean)",
       "reason": "내부 항목 형식 추론 GetInterfaces. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
       "doc": "a15 §5",
@@ -94,7 +94,7 @@
     {
       "id": "aot-3p-datagrid-updatedataproperties",
       "code": "IL2075",
-      "file": "testbed/xkxk.frameworks.ui.testbed.browser/ILLink.Suppressions.DataGrid.xml",
+      "file": "src/xkxk.frameworks.ui.shell/buildTransitive/ILLink.Suppressions.DataGrid.xml",
       "member": "DataGridDataConnection.UpdateDataProperties()",
       "reason": "내부 데이터 속성 목록 GetProperties. 서드파티 Avalonia.Controls.DataGrid 12.1.2 내부 지점(TrimmerSingleWarn=false 진단 빌드 logs/build_browser_20261130_162228.log·logs/build_android_20261130_163629.log 실측, 우리 코드 지점 0). 라이브러리에 트리밍 주석이 없어 우리 코드로 고칠 수 없고, 메서드 경로는 정적으로 묶여 있어 사용 방식(AutoGenerateColumns=False·명시 열 PdTextColumn)을 바꿔도 사라지지 않는다. 억제는 진단만 바꾸고 트리밍 결과물은 바꾸지 않는다. SDK 내부 항목 _ILLinkSuppressions 로 넘긴다(공개 문서 없음, a15 §5 한계).",
       "doc": "a15 §5",

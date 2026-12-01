@@ -46,9 +46,10 @@
     <TrimmableAssembly Include="Dock.Avalonia" />
     <TrimmableAssembly Include="Dock.MarkupExtension" />
     <TrimmableAssembly Include="Avalonia.Controls.DataGrid" />
-    <!-- 남는 DataGrid 내부 경고(웹 진단 로그 기준 10줄·메서드 7개, 등록부 7건)는 웹과 같은 억제 파일을 쓴다(SDK 내부 항목 _ILLinkSuppressions, 등록부 aot-3p-datagrid, a15 §5 한계) -->
-    <_ILLinkSuppressions Include="$(MSBuildThisFileDirectory)..\xkxk.frameworks.ui.testbed.browser\ILLink.Suppressions.DataGrid.xml" />
   </ItemGroup>
+  <!-- 남는 DataGrid 내부 경고(웹 진단 로그 기준 10줄·메서드 7개, 등록부 7건)는 웹과 같은 억제 파일을 쓴다(SDK 내부 항목 _ILLinkSuppressions, 등록부 aot-3p-datagrid, a15 §5 한계).
+       B17 D9: 억제 XML 은 셸 buildTransitive 로 옮겼다. 패키지 모드는 NuGet 이 셸 targets 를 자동 Import 하고, 일반 모드는 같은 targets 를 여기서 직접 Import 한다(전과 같이 Release 만) -->
+  <Import Project="..\..\src\xkxk.frameworks.ui.shell\buildTransitive\xkxk.frameworks.ui.shell.targets" Condition="'$(XkxkUiUsePackages)' != 'true' and '$(Configuration)' == 'Release'" />
 
   <ItemGroup>
     <PackageReference Include="Avalonia.Android" Version="12.1.4" />
@@ -59,10 +60,18 @@
     <AvaloniaResource Include="..\..\src\xkxk.frameworks.ui.fonts\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- B17 D6: 일반 모드는 src 를 직접 참조하고, 패키지 모드(XkxkUiUsePackages=true)는 로컬 피드의 같은 이름 패키지를 쓴다(판은 testbed/Directory.Build.props). 시험대 모듈은 두 모드 모두 직접 참조한다 -->
+  <ItemGroup Condition="'$(XkxkUiUsePackages)' != 'true'">
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.hosting.android\xkxk.frameworks.ui.hosting.android.csproj" />
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.shell\xkxk.frameworks.ui.shell.csproj" />
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.views\xkxk.frameworks.ui.views.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(XkxkUiUsePackages)' == 'true'">
+    <PackageReference Include="xkxk.frameworks.ui.hosting.android" Version="$(XkxkUiPackageVersion)" />
+    <PackageReference Include="xkxk.frameworks.ui.shell" Version="$(XkxkUiPackageVersion)" />
+    <PackageReference Include="xkxk.frameworks.ui.views" Version="$(XkxkUiPackageVersion)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\xkxk.frameworks.ui.testbed\xkxk.frameworks.ui.testbed.csproj" />
   </ItemGroup>
 </Project>

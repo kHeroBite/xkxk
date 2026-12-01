@@ -24,9 +24,16 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
   </ItemGroup>
 
-  <ItemGroup>
+  <!-- B17 D6: 일반 모드는 src 를 직접 참조하고, 패키지 모드(XkxkUiUsePackages=true)는 로컬 피드의 같은 이름 패키지를 쓴다(판은 testbed/Directory.Build.props). 시험대 모듈은 두 모드 모두 직접 참조한다 -->
+  <ItemGroup Condition="'$(XkxkUiUsePackages)' != 'true'">
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.hosting.desktop\xkxk.frameworks.ui.hosting.desktop.csproj" />
     <ProjectReference Include="..\..\src\xkxk.frameworks.ui.views\xkxk.frameworks.ui.views.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(XkxkUiUsePackages)' == 'true'">
+    <PackageReference Include="xkxk.frameworks.ui.hosting.desktop" Version="$(XkxkUiPackageVersion)" />
+    <PackageReference Include="xkxk.frameworks.ui.views" Version="$(XkxkUiPackageVersion)" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\xkxk.frameworks.ui.testbed\xkxk.frameworks.ui.testbed.csproj" />
   </ItemGroup>
 </Project>
