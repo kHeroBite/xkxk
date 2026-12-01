@@ -1,0 +1,4 @@
+# XKXK 모노레포 공용 CI 진입점 — 영역별 CI 정의를 include 로만 모은다(영역 작업은 각 영역 파일에 둔다)
+# 새 영역은 아래 목록에 자기 파일 한 줄만 더한다. 이 파일에 작업·workflow·전역 variables 를 두지 않는다(다른 영역에 영향).
+include:
+  - local: frameworks/ui/ci/gitlab-ci.yml

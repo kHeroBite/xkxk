@@ -2,7 +2,7 @@
 # 결정기록 (ADR) — ui
 
 - 상태: 작성 중
-- 최종 갱신일: 2026-11-30
+- 최종 갱신일: 2026-12-01
 - 카탈로그 키: `decisions`
 
 ## 작성 규칙
@@ -263,4 +263,15 @@
 - 결과: 별별UI 를 저장소 밖에서 피드 패키지로 소비할 수 있음을 데스크톱 소비자와 시험대 3호스트(패키지 모드)로 확인하고, 패키지 소비 시험이 매 게시 게이트가 된다. 실측 수치는 `logs/b17/`·`HISTORY.md` 가 정본이다.
 - 영향: `src/Directory.Build.props`, `xkxk.frameworks.ui`·셸 csproj, 셸 `buildTransitive/`(targets·억제 XML 이동), 시험대 `Directory.Build.props`(신설)·csproj 4개·소비자 앱(신설), `tools/host_identity.json`·빌드 스크립트 3개·`run_desktop_bg.sh`·`pack_local.sh`·`pack_docs_stage.py`, `test/framework/judge/pack_check.py`·`aot_suppressions.json`, `test/framework/measure/pack_consume.sh`, `verify_framework.sh`, 루트 `.gitignore`(`frameworks/ui/artifacts/`), `docs/README.md` 패키지로 쓰기 절, 부록 a16 신설·a3 §3.1·§6·§7·a15 §5.1·§10·a4 B17 행.
 - 한계: ① 사내 피드 게시·CI 게이트는 B18 이며 정본 원격 이전·러너 등록·피드 주소·토큰(UTODO-0026, 사용자 조치)이 선행한다. ② `PackageValidationBaselinePath` 는 미확인 속성이다. ③ `_ILLinkSuppressions` 내부 항목 의존은 그대로다(UTODO-0073). ④ 소비자 앱은 데스크톱 1종이고 웹·Android 소비는 시험대 패키지 모드 빌드로 대신한다. ⑤ Fold5 실기기·성능 실측은 B18·B20 이다.
+- 상태: 채택
+
+## UADR-0024 사내 피드 게시·서버 소비·CI 게이트를 도구와 파이프라인 정의로 만들고 설정은 환경변수·INFRA.md 4키로만 읽으며 사용자 조치 전에는 rc=3 WAIT_USER_ACTION 으로 멈추고 ohoops 알림은 게시·소비 PASS 때만 낸다 (REQ-121, REQ-122)
+- 일자: 2026-12-01
+- 결정: ① 설정 — `tools/feed_config.py` 가 키 4개(`XKXK_FEED_URL`·`XKXK_FEED_USER`·`XKXK_FEED_PUSH_TOKEN`·`XKXK_FEED_READ_TOKEN`)를 환경변수 → INFRA.md §10 순으로 읽는다. 값이 비었거나 자리표시 문구(`사용자 기재`·`<…`·`TODO`·`미정`)면 missing 이고 rc=3 `WAIT_USER_ACTION <키>` 다(부재는 통과가 아니다). 자격증명은 임시 nuget.config 로만 넘기고 trap 으로 지운다. ② 게시 — `tools/publish_feed.sh` 가 `pack_check.py` 통과 뒤 제품판 9개(라이브러리 8 + `Avalonia.Browser` 12.1.4-pd.1)를 `--skip-duplicate` 로 올리고 `--dry-run` 을 둔다. 진단판은 게시하지 않는다. ③ 서버 소비 — `pack_consume.sh --feed server`(consumer·smoke·testbed), 정리 전 `dotnet build-server shutdown`·잔여 파일 수 `residual`(합격 0, UTODO-0081), 회차 사본·단계 병합 결과(UTODO-0083). ④ CI — 저장소 루트 `/.gitlab-ci.yml` 은 영역 `ci/gitlab-ci.yml` 을 include 만 하고, 영역 정의는 stages verify·pack·publish·consume, 태그 `xkxk-win-shell`·`resource_group: xkxk-ui-build`, publish·consume 은 main 수동이다. Windows shell 러너의 기본 셸 pwsh 에서 `wsl.exe -e bash test/framework/ci/ci_job.sh` 로 넘기고, CI 전용 판정 로직 없이 `verify_framework.sh --ci`·기존 도구를 부른다. `ci_config_check.py` 가 정의를 검사한다. ⑤ ohoops 알림 — `tools/ohoops_notice.py` 가 게시(AC-812)·서버 소비(AC-813) PASS 증거 둘 다일 때만 READY 를 내고, NOT_READY 면 ohoops 세션에 보내지 않는다. ⑥ 범위 — 사용자 조치(UTODO-0026~0028)가 끝나지 않은 이번 사이클은 실게시·서버 소비·러너 실행·'가능' 알림을 이월하고 `PackageVersion` 은 올리지 않는다.
+- 근거: a4 B18 행·§3 이월 규칙·§5 ohoops 조건, a3 §8(경로·토큰을 박지 않음)·§9(로컬 Windows shell 러너·빌드 잠금 공유·같은 스크립트), Q1·Q2 확정이다. 2026-12-01 실측으로 xkxk 원격은 GitHub 하나, INFRA.md 에 피드·토큰·러너 기재 0건, 로컬 Windows 에 `gitlab-runner` 없음. Windows shell 실행기 기본 셸이 pwsh 라는 근거는 https://docs.gitlab.com/runner/shells/ 이고, `include:local`·`resource_group` 은 https://docs.gitlab.com/ci/yaml/ 이다. GitLab NuGet 형식·WSLENV·러너 실행 계정 등 나머지 외부 사실과 확인 상태는 부록 a17 §3.2·§6.3 이 정본이다.
+- UADR-0009 와의 관계: 공개 API·`src/` 변경 0(Shipped·Unshipped 무변경)이다. 게시 후보는 B17 에서 패키지 검증을 통과한 0.1.0-alpha.1 제품판이다.
+- 대안: ① 로컬 피드로 ohoops 에 착수 알림 — a4 §5 조건 위반이라 기각했다. ② GitHub Packages 임시 게시 — Q1 위반·토큰 필요로 기각했다. ③ WSL 리눅스 러너 — Q2 위반·Windows `dotnet.exe`·adb 경로 차이로 기각했다. ④ CI 작업 본문을 YAML 에 직접 — a3 §9 위반이라 기각했다. ⑤ 토큰을 저장소 nuget.config 에 — 자격증명 커밋 금지라 기각했다.
+- 결과: 사용자 조치 3건만 끝나면 도구·CI 정의를 바꾸지 않고 게시·소비·CI 를 실행할 수 있는 상태가 된다. 이번 사이클 판정 수치(dry-run·설정 부재 rc·로컬 리허설·F5 끝 시험)는 `logs/b18/`·`HISTORY.md` 가 정본이다.
+- 영향: `tools/feed_config.py`·`publish_feed.sh`·`ohoops_notice.py`(신설), `test/framework/ci/ci_job.sh`·`test/framework/judge/ci_config_check.py`(신설), `test/framework/measure/pack_consume.sh`·`verify_framework.sh`, `/.gitlab-ci.yml`·`ci/gitlab-ci.yml`(신설), INFRA.md §10(커밋 안 함), `docs/README.md` 사내 피드 절, `tools/README.md`·`test/README.md`, 부록 a17 신설·a3 §7·§9, `../05_아키텍처/01_XKXK_저장소구조.md`, `plan/index.json`.
+- 한계: ① 실게시·서버 소비·러너 실행은 사용자 조치(UTODO-0026~0028) 뒤에만 실측된다. ② 로컬 리허설은 WSL 안에서 `wsl.exe` 재진입으로 러너 진입을 흉내 낸 것이라 러너 실행 계정·builds 폴더 차이는 실러너에서만 확인된다. ③ ohoops 알림(UTODO-0025)은 열림으로 남는다.
 - 상태: 채택

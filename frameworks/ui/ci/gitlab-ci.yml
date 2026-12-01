@@ -1,0 +1,74 @@
+# 별별UI(frameworks/ui) CI 정의 — 저장소 루트 .gitlab-ci.yml 이 include local 로 불러온다(B18 D5, 설계 정본 plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a17_사내피드_CI게이트.md)
+# 러너: 로컬 Windows gitlab-runner shell 실행기(태그 xkxk-win-shell, concurrent = 1, config.toml 에 shell = "pwsh" 명시).
+# 작업 본문은 길게 쓰지 않는다 — pwsh 가 wsl.exe -e bash 로 test/framework/ci/ci_job.sh 를 부르기만 한다(a3 §9 같은 스크립트).
+# 자격증명(XKXK_FEED_URL·XKXK_FEED_USER·XKXK_FEED_PUSH_TOKEN·XKXK_FEED_READ_TOKEN)은 러너/프로젝트 CI 변수(masked)로만 두고
+# 이 파일에는 값을 쓰지 않는다. WSL 로는 WSLENV(콜론 구분, /u = Win32 에서 WSL 을 띄울 때만 전달)로 넘긴다.
+# 모든 작업은 같은 resource_group 으로 파이프라인끼리도 동시 1개만 돈다(에이전트 빌드와는 build_lock 을 공유한다).
+# rules 안의 when: manual 은 allow_failure 기본값이 false(파이프라인 blocked)라 allow_failure: true 를 명시한다.
+# 검사: python3 -B frameworks/ui/test/framework/judge/ci_config_check.py --root <저장소 루트>
+
+stages:
+  - verify
+  - pack
+  - publish
+  - consume
+
+.xkxk_ui_job:
+  tags:
+    - xkxk-win-shell
+  resource_group: xkxk-ui-build
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - frameworks/ui/logs/ci/
+
+xkxk_ui_verify:
+  extends: .xkxk_ui_job
+  stage: verify
+  rules:
+    - changes:
+        - frameworks/ui/**/*
+  script:
+    - '$env:WSLENV = "XKXK_FEED_URL/u:XKXK_FEED_USER/u:XKXK_FEED_PUSH_TOKEN/u:XKXK_FEED_READ_TOKEN/u"'
+    - 'wsl.exe -e bash frameworks/ui/test/framework/ci/ci_job.sh --from-windows "$env:CI_PROJECT_DIR" verify'
+    - 'if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'
+
+xkxk_ui_pack:
+  extends: .xkxk_ui_job
+  stage: pack
+  rules:
+    - changes:
+        - frameworks/ui/**/*
+  script:
+    - '$env:WSLENV = "XKXK_FEED_URL/u:XKXK_FEED_USER/u:XKXK_FEED_PUSH_TOKEN/u:XKXK_FEED_READ_TOKEN/u"'
+    - 'wsl.exe -e bash frameworks/ui/test/framework/ci/ci_job.sh --from-windows "$env:CI_PROJECT_DIR" pack'
+    - 'if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'
+
+xkxk_ui_publish:
+  extends: .xkxk_ui_job
+  stage: publish
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - frameworks/ui/**/*
+      when: manual
+      allow_failure: true
+  script:
+    - '$env:WSLENV = "XKXK_FEED_URL/u:XKXK_FEED_USER/u:XKXK_FEED_PUSH_TOKEN/u:XKXK_FEED_READ_TOKEN/u"'
+    - 'wsl.exe -e bash frameworks/ui/test/framework/ci/ci_job.sh --from-windows "$env:CI_PROJECT_DIR" publish'
+    - 'if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'
+
+xkxk_ui_consume:
+  extends: .xkxk_ui_job
+  stage: consume
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - frameworks/ui/**/*
+      when: manual
+      allow_failure: true
+  script:
+    - '$env:WSLENV = "XKXK_FEED_URL/u:XKXK_FEED_USER/u:XKXK_FEED_PUSH_TOKEN/u:XKXK_FEED_READ_TOKEN/u"'
+    - 'wsl.exe -e bash frameworks/ui/test/framework/ci/ci_job.sh --from-windows "$env:CI_PROJECT_DIR" consume'
+    - 'if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }'

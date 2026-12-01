@@ -2,7 +2,7 @@
 # 별별UI 소비자 문서
 
 - 상태: 사전판(0.x 이전). 공개 API 는 전부 미출시(Unshipped) 표면이라 다음 판에서 바뀔 수 있다.
-- 최종 갱신일: 2026-11-30
+- 최종 갱신일: 2026-12-01
 - 대상: 별별UI(XKXK 제품군 공용 UI 프레임워크, Avalonia 기반)를 자기 솔루션에 넣어 쓰는 개발자와 그 솔루션에서 일하는 AI 에이전트.
 
 이 폴더는 별별UI 를 **쓰는 쪽**을 위한 문서다. 별별UI 자체를 고치는 사람의 설계 문서는 영역의 `plan/` 에 있으며, 쓰는 쪽은 그 문서를 읽지 않아도 된다.
@@ -47,7 +47,7 @@
 
 - **저장소 참조**: XKXK 모노레포를 받아 `frameworks/ui/src/xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj` 를 자기 프로젝트에서 ProjectReference 로 참조한다. 자세한 절차는 [01_시작하기.md](01_시작하기.md) 에 있다.
 - **로컬 피드 패키지(사전판)**: 저장소에서 만든 로컬 피드의 nupkg 를 PackageReference 로 쓴다. 아래 "패키지로 쓰기" 절을 따른다.
-- **예정**: 사내 NuGet 피드 게시는 다음 배포 단계에서 한다. 게시되면 피드 주소만 바꾸면 되고 참조 방법은 같다.
+- **사내 피드 패키지**: 사내 NuGet 피드(서버 GitLab)에 게시된 패키지를 쓴다. 아래 "사내 피드로 쓰기" 절을 따른다. 게시는 배포 담당이 피드를 준비한 뒤 시작하며, 게시 전에는 로컬 피드를 쓴다. 참조 방법은 로컬 피드와 같다.
 
 ## 패키지로 쓰기
 
@@ -68,6 +68,33 @@
 - 문서 위치: nupkg 안에 이 `docs/` 폴더가 그대로 들어 있다. `xkxk.frameworks.ui` 패키지만 싣고, restore 뒤 `<패키지 폴더>/xkxk.frameworks.ui/<판>/docs/README.md` 에서 읽는다. 저장소 밖을 가리키던 링크는 패키지 안 `docs/_repo/` 사본으로 바뀌어 있다.
 - 트리밍 억제: 서드파티 DataGrid 의 트리밍 경고 억제가 셸 패키지 `buildTransitive/` 에 들어 있어 패키지로 쓰면 자동으로 적용된다. 저장소 참조(ProjectReference)로 쓸 때는 셸의 `buildTransitive/xkxk.frameworks.ui.shell.targets` 를 직접 Import 해야 같은 효과가 난다.
 - 별별UI 저장소 안 시험대는 `-p:XkxkUiUsePackages=true`(빌드 스크립트는 환경변수 `PD_PKG=1`)로 같은 피드 패키지를 소비해 빌드된다. 쓰는 쪽은 이 속성을 쓸 필요가 없다.
+
+## 사내 피드로 쓰기
+
+- 피드: 사내 피드에는 제품판만 올라간다(진단판은 시험 전용이라 게시하지 않는다). 라이브러리 8개와 패치판 `Avalonia.Browser` 12.1.4-pd.1 이 같은 피드에 있다. 판은 로컬 피드와 같은 번호다.
+- 피드 주소와 읽기용 사용자 이름은 배포 담당에게 받는다. 이 문서에는 주소·토큰 값을 적지 않는다.
+- 읽기 토큰은 파일에 쓰지 않고 환경변수 `XKXK_FEED_READ_TOKEN` 으로 받는다. nuget.config 값은 `%이름%` 꼴로 환경변수를 읽는다(NuGet 3.4 이상, 출처 https://learn.microsoft.com/nuget/reference/nuget-config-file). 정의되지 않은 변수는 글자 그대로 남아 인증이 실패하므로 restore 전에 변수를 설정한다.
+- nuget 소스: 자기 솔루션의 `nuget.config` 에 nuget.org 와 사내 피드를 넣는다. `<clear />` 는 사용자·머신 수준 설정의 다른 소스가 섞이지 않게 한다.
+
+```xml
+<configuration>
+  <packageSources>
+    <clear />
+    <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+    <add key="xkxk-feed" value="<배포 담당이 알려 준 피드 주소>" />
+  </packageSources>
+  <packageSourceCredentials>
+    <xkxk-feed>
+      <add key="Username" value="<배포 담당이 알려 준 사용자 이름>" />
+      <add key="ClearTextPassword" value="%XKXK_FEED_READ_TOKEN%" />
+    </xkxk-feed>
+  </packageSourceCredentials>
+</configuration>
+```
+
+- 참조: PackageReference 와 판 적기는 위 "패키지로 쓰기" 절과 같다. 로컬 피드에서 사내 피드로 옮길 때는 nuget.config 의 소스만 바꾼다.
+- 같은 판 번호가 로컬 피드와 사내 피드에 함께 있으면 어느 쪽에서 받았는지 섞일 수 있다. 사내 피드로 옮긴 뒤에는 NuGet 캐시의 같은 판을 지우거나 격리 폴더(`RestorePackagesPath`)를 새로 두고 restore 한다.
+- 토큰이 든 nuget.config 를 저장소에 올리지 않는다. 위 예처럼 환경변수 참조만 적은 파일은 올려도 된다.
 
 ## 호환 규칙 요약
 

@@ -5,6 +5,8 @@
 rig(retest_real_input.Rig)가 앱을 임시 data·profile 로 띄우고 safe_click·safe_key 로 실입력을 보낸다. 입력 앞마다 user_away_guard.check 와 전경 pid 게이트를 거친다.
 성능(H16)은 실제 측정 시간으로 판정한다(load 로 무효 처리 안 함 — 참고 기록만). 결과는 --work/snap_assist_fg.json.
 종료 코드: 0=전 항목 PASS, 1=FAIL 있음, 2=기동 실패, 5=사용자 복귀(중단).
+화면 밖 모드(기본 권장, D-54): ... --offscreen --items F1,H16 — --bg-pos auto 기동, tour.key·ui.pointerDrag(L0)만, 실입력 0(snap_assist_fg_offscreen.py).
+자기시험: python3 -B snap_assist_fg.py --self-test
 """
 import argparse
 import glob
@@ -1196,13 +1198,23 @@ PCAWAY_ITEMS.update(k11.ITEMS)  # K11-② 실입력 4케이스(k11_card_click·k
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--run-dir", required=True)
-    p.add_argument("--work", required=True)
+    p.add_argument("--run-dir")
+    p.add_argument("--work")
     p.add_argument("--items", default="F1,H16,H17,B")
     p.add_argument("--runs", type=int, default=5)
     p.add_argument("--monitor", default="DISPLAY3")
     p.add_argument("--user-pid", type=int, default=None)
+    p.add_argument("--offscreen", action="store_true", help="화면 밖(--bg-pos auto)·L0 원격 명령만(F1·H16), 실입력 0, 복귀 플래그·pc_away 검사 생략(D-54)")
+    p.add_argument("--self-test", action="store_true", help="가짜 rig 로 offscreen 모드 자기시험(앱 미기동)")
     a = p.parse_args()
+    if a.self_test:
+        import snap_assist_fg_offscreen_selftest as st
+        return st.main(Ctx, main)
+    if not a.run_dir or not a.work:
+        p.error("--run-dir 와 --work 가 필요하다")
+    if a.offscreen:
+        import snap_assist_fg_offscreen as off
+        return off.run(a, Ctx)
     args = SimpleNamespace(run_dir=a.run_dir, monitor=a.monitor, user_pid=a.user_pid, dry_run_endpoints=False, allow_outside_main=False)
     os.makedirs(a.work, exist_ok=True)
     if away.user_returned():

@@ -28,8 +28,8 @@
 
 ## 3. 경계(루트 대 영역)
 
-- 루트 xkxk(git toplevel)에는 Tier1 링크(CLAUDE·AGENTS·.mcp.json), `README.md`, `INFRA.md`(영역 INFRA 로의 symlink), `docs/`, 빈 영역 자리 README(modules·apps·libraries·tooling), `.claude/`(하네스 링크 + `rules/docs-map.md` + `docs_gate.json` + `archive/` 미추적), `.gitignore`·`.gitattributes` 를 둔다.
-- 영역 frameworks/ui 에는 `AGENTS.md`·`CLAUDE.md`, `.claude/`(링크 + `rules/docs-map.md` + `docs_gate.json`), `plan/`, `src/ test/ tools/ assets/ vendor/ ref/`, `HISTORY.md`·`LESSONS.md`·`INFRA.md`(미추적), PoC 루트 파일(`xkxk.frameworks.ui.slnx`·`Directory.Build.props`·`global.json`·`LAYERS.md`·`README.md`)을 둔다.
+- 루트 xkxk(git toplevel)에는 Tier1 링크(CLAUDE·AGENTS·.mcp.json), `README.md`, 공용 CI 진입점 `.gitlab-ci.yml`(영역 include 목록만), `INFRA.md`(영역 INFRA 로의 symlink), `docs/`, 빈 영역 자리 README(modules·apps·libraries·tooling), `.claude/`(하네스 링크 + `rules/docs-map.md` + `docs_gate.json` + `archive/` 미추적), `.gitignore`·`.gitattributes` 를 둔다.
+- 영역 frameworks/ui 에는 `AGENTS.md`·`CLAUDE.md`, `.claude/`(링크 + `rules/docs-map.md` + `docs_gate.json`), `plan/`, `ci/`(영역 CI 정의), `src/ test/ tools/ assets/ vendor/ ref/`, `HISTORY.md`·`LESSONS.md`·`INFRA.md`(미추적), PoC 루트 파일(`xkxk.frameworks.ui.slnx`·`Directory.Build.props`·`global.json`·`LAYERS.md`·`README.md`)을 둔다.
 - 하네스 해석 정합은 이렇다. 정본 루트 해석기 `canon_root.py` 는 위로 올라가며 `.git` 또는 `.claude/` 를 가진 첫 폴더를 프로젝트 루트로 보므로 영역 경로는 `frameworks/ui` 로 풀린다. 문서 갱신 게이트와 ofinish 보관은 git toplevel(xkxk) 기준이라, 루트 `.claude/docs_gate.json` 에 `docs.history="frameworks/ui/HISTORY.md"`, `canon.plan_root="frameworks/ui/plan"`, `canon.test_root="frameworks/ui/test"`, `canon.tools_root="frameworks/ui/tools"` 를 둔다.
 - INFRA 경로는 영역 `frameworks/ui/INFRA.md` 실파일이고, 루트 `INFRA.md` 는 symlink 다. 둘 다 미추적이다. 루트 symlink 는 루트 docs-map 현행 표에 행으로 등재한다(md_audit 가 루트 md 로 수집하기 때문이다).
 - 다중 영역(다음 영역이 생길 때)에서 루트 docs_gate 가 한 영역만 가리키는 한계는 남는다. 하네스 수정은 AI 프로젝트 세션 소관이다.
@@ -41,6 +41,7 @@
 ├── CLAUDE.md -> Tier1 (미추적) · AGENTS.md -> Tier1 (미추적) · .mcp.json -> 공용 (미추적)
 ├── INFRA.md -> frameworks/ui/INFRA.md (미추적, 루트 docs-map 등재)
 ├── README.md · .gitignore · .gitattributes
+├── .gitlab-ci.yml                         # 공용 CI 진입점 — 영역 CI 정의 include local 한 묶음만(B18 D5, 작업·workflow 를 두지 않는다)
 ├── .claude/  (ocopy 링크 미추적 · locks/ · archive/ 미추적)
 │   ├── rules/docs-map.md · docs_gate.json
 ├── docs/ (README · architecture/overview.md · architecture/source/ · decisions · standards · products · modules)
@@ -53,14 +54,16 @@
 │   │   ├── xkxk.frameworks.ui · .data · .shell · .views · .fonts
 │   │   └── xkxk.frameworks.ui.hosting.desktop · .browser · .android   # 호스팅 라이브러리 3개 = 호스트 공통 코드(F3 B11 소스 분리, 공개 진입점 7형식, 패키지화는 F5)
 │   ├── testbed/                           # 시험대(IsPackable=false) — 모듈 1(testbed/xkxk.frameworks.ui.testbed, B10)·실행 프로젝트 3(testbed/xkxk.frameworks.ui.testbed.desktop·.browser·.android, B11, 처음엔 옛 AssemblyName 고정)·consumer·scenarios/ (F3 B10~)
+│   ├── ci/gitlab-ci.yml                   # 영역 CI 정의(B18 D5) — 단계 verify·pack·publish·consume, 작업은 wsl.exe 로 test/framework/ci/ci_job.sh 만 부른다
 │   ├── test/(README.md)
-│   │   └── framework/                     # 프레임워크 검증 스크립트·일괄 실행기 verify_framework (B02~)
+│   │   └── framework/                     # 프레임워크 검증 스크립트·일괄 실행기 verify_framework (B02~)·ci/ci_job.sh(CI 작업 실행기, B18)
 │   ├── tools/(README.md 신규) · assets/ · vendor/ · ref/README.md
 ├── modules/README.md · apps/README.md · libraries/README.md · tooling/README.md
 ```
 
 - 시험대 `testbed/` 와 검증 스크립트 `test/framework/` 는 2026-11-26 프레임워크화 F0 에서 정했다(UADR-0008). 구성·검증 표는 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a3_시험대_검증계획.md` 가 정본이다. 두 폴더는 각 batch 에서 생긴다.
 - 시험대를 저장소 루트 `apps/` 에 두지 않는다. `apps/` 는 제품 앱 자리(§1·§2 의 GPT 제안 구조)이고, 시험대는 제품이 아니라 프레임워크를 공개 API 만으로 검증하는 영역 내부 자산이다. 영역 안에 두면 test_root·tools_root·빌드 스크립트·빌드 잠금을 그대로 쓴다.
+- CI 정의는 2026-12-01 B18 에서 정했다(D5, 설계 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a17_사내피드_CI게이트.md`). 저장소 루트 `.gitlab-ci.yml` 은 여러 영역이 함께 쓰는 자리라 `include: - local: <영역>/ci/gitlab-ci.yml` 목록만 두고, 작업은 각 영역의 `ci/gitlab-ci.yml` 에 둔다. 새 영역은 루트 목록에 자기 파일 한 줄만 더한다. 별별UI 작업은 모두 `rules: changes: frameworks/ui/**/*` 로 이 영역이 바뀐 파이프라인에서만 돈다. 정합 검사는 `test/framework/judge/ci_config_check.py`(verify_framework 의 `ci` 단계)다.
 - `src/xkxk.frameworks.ui.hosting.*` 는 a4 Q3 확정에 따라 F3(B11)에서 지금 호스트의 공통 코드(Win32 훅·SDI 창·저장소)를 소스로만 분리한 자리다. 남는 Program·csproj·wwwroot·Android 특성·아이콘은 `testbed/` 의 실행 프로젝트로 옮긴다(UADR-0018). 공개 진입점은 `DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`XkxkAndroidApplication<TApp>`·`XkxkMainActivity`·`AndroidHostOptions` 7개다. NuGet 패키지화는 F5 에서 한다.
 
 ## 5. 하네스 산출물과의 대응

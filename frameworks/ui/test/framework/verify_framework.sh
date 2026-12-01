@@ -1,6 +1,6 @@
 #!/bin/bash
-# 별별UI 프레임워크 검증 일괄 실행기 — contract(계약 시험+카나리아)·layers(레이어 검사)·api(공개 API 표면 검사)·inject·context·services·registry·menus·docs(소비자 문서·API 명세 불일치)·windows(창 레지스트리)·testbed(시험대 이동)·scenario(시나리오 판정기 자체 시험·형식 검사)·aot(AOT·트리밍 경고 판정)·pack(로컬 피드 nupkg 검사) 단계를 돌려 요약 JSON 을 남긴다
-# 사용: verify_framework.sh [--stage contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack] [--ci] [--help]
+# 별별UI 프레임워크 검증 일괄 실행기 — contract(계약 시험+카나리아)·layers(레이어 검사)·api(공개 API 표면 검사)·inject·context·services·registry·menus·docs(소비자 문서·API 명세 불일치)·windows(창 레지스트리)·testbed(시험대 이동)·scenario(시나리오 판정기 자체 시험·형식 검사)·aot(AOT·트리밍 경고 판정)·pack(로컬 피드 nupkg 검사)·ci(CI 정의 정합) 단계를 돌려 요약 JSON 을 남긴다
+# 사용: verify_framework.sh [--stage contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack,ci] [--ci] [--help]
 #   contract : 빌드 잠금(Release) 안에서 dotnet.exe run 으로 ContractCheck 를 돌린다 → logs/contract_check.json(rc 0 이어야 함)
 #              이어서 --canary 로 한 번 더 돌린다 → logs/contract_check_canary.json(rc 1·failed>=1 이어야 함, 시험 장치 거짓 PASS 방지)
 #   layers   : tools/check_layers.py, 같은 파일 --self-test, tools/classify_layers.py --check
@@ -18,7 +18,10 @@
 #   aot      : aot_warnings_check.py --self-test, 이어서 --audit(B16 D7 — 소스·csproj 억제가 aot_suppressions.json 에 전부 등록됐는지), 이어서 최신 logs/build_browser_*.log·logs/build_android_*.log 를 로그 인자로 넘긴 본 검사(Release 로그의 IL2xxx·IL3xxx 경고 0건, 로그가 하나도 없으면 rc=2)
 #   pack     : pack_check.py --self-test·tools/pack_docs_stage.py --self-test, 이어서 artifacts/feed·feed-diag 를 pack_check.py 로 검사(B17 D12) → logs/pack_check.json
 #              피드가 하나도 없으면 SKIP 표기·rc=2(부재는 통과가 아님, tools/pack_local.sh 먼저). 피드는 git 밖 산출물이라 기본 단계 목록에는 넣지 않는다(--stage 로 지정)
-#   --ci     : 예약(지금은 동작 동일)
+#   ci       : ci_config_check.py --self-test, 이어서 --root <저장소 루트>(B18 D6 — 루트 .gitlab-ci.yml include local·영역 ci/gitlab-ci.yml 의
+#              tags·resource_group·wsl.exe·ci_job.sh·rules changes·publish·consume manual+main·비밀 리터럴 0, 끝 줄 ci_config_check … result=PASS)
+#   --ci     : CI 모드(B18 D6, test/framework/ci/ci_job.sh 가 붙인다). rc 2(SKIP·판정불가) 단계를 'CI 실패' 로 따로 출력하고,
+#              요약 사본을 logs/ci/verify_framework_<YYYYmmdd_HHMMSS>.json 에 남긴다(최근 10개). 단계 판정·종료코드는 같다
 # 결과: logs/verify_framework_summary.json {"stages":{"<단계>":{"rc":n},...},"rc":n} (고정 경로 덮어쓰기), 종료코드 0=전부 PASS
 #       contract 단계의 빌드·실행 출력은 logs/verify_framework_contract.log (고정 경로 덮어쓰기)
 # 종료코드: 0 전부 PASS, 1 단계 실패, 2 인자 오류·알 수 없는 단계
@@ -28,18 +31,19 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 DOTNET="${DOTNET_EXE:-/mnt/c/Program Files/dotnet/dotnet.exe}"
 LOGS="$ROOT/logs"
 SUMMARY="$LOGS/verify_framework_summary.json"
-STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot"
+STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,ci"
+CI_MODE=0
 MENU_BASE="${MENU_BASE:-e8950ea}"  # B07 메뉴 이관 기준 커밋(옛 4메뉴 axaml·NavMenuCatalog 자체 행이 있는 마지막 커밋)
 
 usage() {
-  sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --stage) [ $# -ge 2 ] || { echo "--stage 값이 없습니다" >&2; exit 2; }; STAGES="$2"; shift 2 ;;
     --stage=*) STAGES="${1#--stage=}"; shift ;;
-    --ci) shift ;;
+    --ci) CI_MODE=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "알 수 없는 인자: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -48,7 +52,7 @@ done
 IFS=',' read -r -a LIST <<<"$STAGES"
 [ "${#LIST[@]}" -gt 0 ] || { echo "단계가 비었습니다" >&2; exit 2; }
 for s in "${LIST[@]}"; do
-  case "$s" in contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack) ;; *) echo "알 수 없는 단계: $s (contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack)" >&2; exit 2 ;; esac
+  case "$s" in contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci) ;; *) echo "알 수 없는 단계: $s (contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci)" >&2; exit 2 ;; esac
 done
 
 mkdir -p "$LOGS"
@@ -180,18 +184,39 @@ stage_pack() {
   python3 -B "$tool" "$ROOT/artifacts/feed" "$ROOT/artifacts/feed-diag" --json "$LOGS/pack_check.json"
 }
 
+stage_ci() {
+  local tool="$ROOT/test/framework/judge/ci_config_check.py" repo
+  python3 -B "$tool" --self-test || return 1
+  repo="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)"
+  if [ -z "$repo" ]; then
+    echo "  ci: git 저장소 루트를 찾지 못했습니다 — 판정 불가"
+    return 2
+  fi
+  python3 -B "$tool" --root "$repo"
+}
+
 TOTAL=0
 JSON=""
+SKIPPED=""
 for s in "${LIST[@]}"; do
   echo "== $s"
   "stage_$s"
   rc=$?
   echo "== $s rc=$rc"
   [ "$rc" -eq 0 ] || TOTAL=1
+  [ "$rc" -ne 2 ] || SKIPPED="${SKIPPED:+$SKIPPED,}$s"
   JSON="${JSON:+$JSON,}\"$s\":{\"rc\":$rc}"
 done
 
 printf '{"stages":{%s},"rc":%d,"generated_at":"%s"}\n' "$JSON" "$TOTAL" "$(date '+%Y-%m-%dT%H:%M:%S%z')" >"$TMP/summary.json"
 cp "$TMP/summary.json" "$SUMMARY"
 echo "요약: $SUMMARY rc=$TOTAL"
+if [ "$CI_MODE" -eq 1 ]; then
+  [ -z "$SKIPPED" ] || echo "CI 실패: rc=2(SKIP·판정불가) 단계 $SKIPPED — 부재는 통과가 아님"
+  mkdir -p "$LOGS/ci"
+  CI_COPY="$LOGS/ci/verify_framework_$(date +%Y%m%d_%H%M%S).json"
+  cp "$TMP/summary.json" "$CI_COPY"
+  ls -t "$LOGS/ci"/verify_framework_*.json 2>/dev/null | tail -n +11 | while IFS= read -r f; do rm -f "$f"; done
+  echo "CI 요약 사본: $CI_COPY"
+fi
 exit "$TOTAL"

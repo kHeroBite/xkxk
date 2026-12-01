@@ -25,6 +25,16 @@
 | `tools/pdctl.py` | 실행 중 PoC 앱 원격 제어 서버에 명령 전달 | 시험 자동화 클라이언트 | `python3 -B tools/pdctl.py <명령>` | 2026-11-24 경로 고정 해소(동작 줄에 옛 경로 없음) |
 | `tools/host_identity.json`·`tools/host_identity.py` | 실행 호스트 정체성·경로 값의 단일 출처(실행 파일·프로세스 이름, 프로젝트 폴더, APK·패키지, 데이터 폴더 세그먼트, 인스턴스 접두 — 영역 루트 기준 상대 경로)와 그 접근자 | 호스트 이름·위치(호스팅 라이브러리·시험대 실행 프로젝트 포함)가 바뀌어도 스크립트·시험은 이 값만 읽게 해 하드코딩을 막는다(`test/framework/judge/host_paths_check.py` 가 감시) | 파이썬 `import host_identity`(`load()`·`get(키)`·`path(키, …)`), 셸 `python3 -B tools/host_identity.py get <키>`(없는 키 rc=2) | 2026-11-28 신설(B11-1). `test/common/_paths.py`·`tools/pdctl.py` 가 재노출 |
 
+## 사내 피드·알림(B18)
+
+> 피드 주소·토큰 값은 이 색인과 저장소 파일·로그에 적지 않는다. 환경변수 `XKXK_FEED_URL`·`XKXK_FEED_USER`·`XKXK_FEED_PUSH_TOKEN`·`XKXK_FEED_READ_TOKEN`(CI 는 러너 변수) 또는 `INFRA.md` §10 에서만 읽는다. 값이 없거나 자리표시 문구(`사용자 기재` 등)면 rc 3 과 `WAIT_USER_ACTION <키>` 이며 통과가 아니다. 설계는 `plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a17_사내피드_CI게이트.md`.
+
+| 경로 | 용도 | 재사용 이유 | 실행 명령 | 상태 |
+|---|---|---|---|---|
+| `tools/feed_config.py` | 사내 피드 설정 4키를 환경변수 → `INFRA.md` §10 순서로 읽어 유무를 보이고(값은 `***`), 자격증명이 든 임시 nuget.config 를 만든다(토큰을 셸 변수·로그에 내지 않는다) | 게시(`publish_feed.sh`)·서버 소비(`pack_consume.sh --feed server`)·CI 작업이 같은 설정 읽기 경로를 쓴다 | `python3 -B tools/feed_config.py status` · `nugetconfig --mode push\|read --out <파일> [--source-name xkxk-feed]` · `mask`(표준입력의 값·URL 을 `***` 로 가림) — 셋 다 `[--infra <INFRA.md>]` · `targets --feed-dir <폴더> --version <판>`(게시 대상 9개를 `pack_check.py` 상수로 확인) · `--self-test`(16사례, 자리표시 문구 사례의 `placeholder_rc=3` 출력). rc 0=정상·1=targets 누락·자기시험 실패·2=인자 오류·3=`WAIT_USER_ACTION <빠진 키>` | 2026-12-01 신설(B18 D2) |
+| `tools/publish_feed.sh` | 로컬 제품 피드(`artifacts/feed`)의 nupkg 를 `pack_check.py` 로 검사한 뒤 사내 피드에 게시. `--dry-run` 은 게시하지 않고 자격증명도 읽지 않으며 `DRY-RUN <nupkg 이름>` 9줄만 낸다. 임시 nuget.config 는 끝나면 지운다 | 사전판 게시를 매 판 같은 검사·같은 순서로 반복한다. CI publish 작업(`ci_job.sh publish`)이 부르고, 소비 쪽(`pack_consume.sh --feed server`)과 설정 읽기를 같이 쓴다 | `bash tools/publish_feed.sh [--feed-dir artifacts/feed] [--infra <INFRA.md>] [--dry-run] [--self-test(9사례)] [--help]` → 결과 `logs/publish_feed/<시각>.json`(최근 10개), 끝 줄 `# publish_feed end … rc=<n>`. rc 0=성공·1=pack_check 실패·대상 누락·push 실패·2=인자 오류·3=`WAIT_USER_ACTION` | 2026-12-01 신설(B18 D3). 실게시는 사용자 조치(UTODO-0026~0028) 뒤 |
+| `tools/ohoops_notice.py` | ohoops(저장소 밖 소비 제품) UI 개발 가능 알림 판정. 증거 폴더의 게시(AC-812)·서버 소비(AC-813) 증거가 둘 다 PASS 면 READY, 아니면 NOT_READY 로 알림문(`status:` 줄·판·조건 표·빠진 사용자 조치·문서 진입점 `frameworks/ui/docs/README.md`·통지 문안)을 쓴다. 알림문에 UUID 형식·`team_name`·`state` 낱말이 들어가면 쓰지 않는다. 통지 자체는 하지 않는다(odone 에서 리드가 한다) | 피드 게시·소비 결과가 바뀔 때마다 같은 조건으로 알림 여부를 다시 판정한다(UTODO-0025) | `python3 -B tools/ohoops_notice.py check [--evidence-dir logs/b18] [--out <md, 기본 <증거 폴더>/ohoops_notice.md>] [--version V]` · `--self-test`(15사례: READY 1·NOT_READY 8·금지 문자열 거부 4·입력 오류 2). rc 0=READY·3=NOT_READY·2=입력 오류·쓰기 거부 | 2026-12-01 신설(B18 D7) |
+
 ## 계층·정적 검사
 
 | 경로 | 용도 | 재사용 이유 | 실행 명령 | 상태 |
