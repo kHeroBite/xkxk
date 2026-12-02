@@ -79,12 +79,15 @@ internal sealed partial class UiLocalizationRegistry : IUiLocalizationRegistry
             read += LoadPattern(loc, pattern, code) ? 1 : 0;
         }
 
+        UiModuleTimings.Mark("localization.load_loop"); // 진단판 전용(D-116 W-M6) — probe 뒤 언어 루프 끝까지(보류 등록·'사전 보류' 로그·나머지 언어)
+
         if (read == 0 && !IsDeferred(pattern))
         {
             Report(UiDiagnosticIds.LocalizationSourceUnreadable, UiDiagnosticSeverity.Warning, $"사전 패턴 '{pattern}' 로 읽은 언어 파일이 없다(기동은 계속)."); // i18n-ok 개발자 진단
         }
 
         loc.NotifyMerged();
+        UiModuleTimings.Mark("localization.notify"); // 진단판 전용(D-116 W-M6) — 보류 확인·변경 알림
         return this;
     }
 
@@ -186,6 +189,11 @@ internal sealed partial class UiLocalizationRegistry : IUiLocalizationRegistry
     private bool LoadPattern(Loc loc, string pattern, string code)
     {
         var path = pattern.Replace(LangToken, code, StringComparison.Ordinal);
+        if (DeferDuringBuild(path) && TryDefer(pattern, path))
+        {
+            return false; // Build 중 avares:// 이고 자산 로더가 없음이 확인됨 — 열어 보지 않고 바로 보류(D-102, 예외 0). 적재는 FlushDeferred 가 한다(UiLocalizationRegistry.Build.cs)
+        }
+
         Stream? stream;
         try
         {

@@ -41,7 +41,9 @@ internal sealed partial class UiLocalizationRegistry
 
         if (added)
         {
+            UiModuleTimings.Mark("localization.pre_log"); // 진단판 전용(D-117) — 보류 등록까지
             Loc.LogMerge($"사전 보류 pattern={pattern} — Avalonia 자산 로더 준비 뒤(UseXkxkUi) 적재"); // i18n-ok 개발자 진단
+            UiModuleTimings.Mark("localization.log"); // 진단판 전용(D-117) — 시각 포맷 뒤 콘솔 출력(loc.warn_format 이 앞을 끊는다)
         }
 
         return true;

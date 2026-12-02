@@ -14,6 +14,7 @@
 순서(계획서 §4.5 v2 — git worktree 를 쓰지 않는다)
   0. PC 비움은 요구하지 않는다(D-58, 결과 pc_away_required=false·measure_mode=offscreen). --away-state 를 주면 측정 전·매 회차 직전 상태를 evidence 에 기록만 하고(record_only) 멈추지 않는다.
   1. 기준판 실행 파일 — perf_alt_hosts_cache.obtain_base(host=desktop). 캐시(%TEMP%/xkxk_perfbase_cache, 커밋·Work 구성 키) 적중이면 그대로.
+     --target-conf R2R 이면 R2R 구성 키(<커밋>_desktop_R2R_diag-true, PD_OUT_NAME=R2R build_desktop.sh R2R)를 따로 쓴다(D-102, 같은 구성끼리 비교).
      없으면 %TEMP%/xkxk_b12_base_<uuid 8자> 를 만들고 곧바로 --out 에 위치를 쓴 뒤 git archive <기준 커밋> frameworks/ui → PD_OUT_NAME=Work build_desktop.sh Work
      (현재 저장소 빌드 잠금 아래, rc·오류 0개 확인) → 출력 폴더를 캐시에 담고 트리를 지운다(finally).
      실행 파일 위치는 기준 트리 자신의 host_identity.json 이 있으면 그 값, 없으면(25c31b6) 트리의 net11.0 + OutputType Exe/WinExe csproj 정확히 1개와

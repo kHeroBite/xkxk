@@ -2,7 +2,7 @@
 # 결정기록 (ADR) — ui
 
 - 상태: 작성 중
-- 최종 갱신일: 2026-12-01
+- 최종 갱신일: 2026-12-02
 - 카탈로그 키: `decisions`
 
 ## 작성 규칙
@@ -285,4 +285,14 @@
 - 결과: 성능(A15 이월)·포그라운드(A16 재정의) 시험이 PC 사용 중에도 진행돼 이월이 끊긴다. 판정 수치는 `logs/b19/`·`HISTORY.md` 가 정본이다.
 - 영향: `test/framework/measure/perf_baseline.py`·`perf_alt_hosts.py`·`perf_menu_open.py`(+보조·자기시험), `fg_web_headless.py`(신설), `test/desktop/measure/snap_assist_fg_offscreen.py`, 셸 진단 원격 `RemotePointerInputCommands.cs`, `verify_framework.sh`·`verify_stages_live.sh`(신설)·`judges_bundle.py`·`judges_list.json`(신설), `test/README.md`, 부록 a3 §6·§6.1·§7·§7.1·§7.2·§9, `plan/index.json`.
 - 한계: ① 화면 밖 시험은 실제 화소가 화면에 표시된 시각과 OS 실입력 경로를 재지 않는다(B20 실입력 첫 화소 후보). ② 부하는 기록만 하므로 고부하 회차가 기준을 넘으면 FAIL 이고, 교대 회차를 늘려 재측정·원인 분석한다(기준 완화 없음). ③ 사용자 전경 변화(D-57)는 판정하지 않는다.
+- 상태: 채택
+
+## UADR-0026 성능 예산 최종 판정은 본문 §7 지표 7종을 판정 id 16개로 D-58 조건에서 재고 perf_budget_judge.py 로 종합하며 데스크톱 Work 상대는 두 기준판 모두, 웹 PERF-05 는 절대·상대 모두 만족해야 PASS 다 (관련 D-58, REQ-121)
+- 일자: 2026-12-02
+- 결정: ① 지표 — 본문 §7 지표 7종을 id 16개(PERF-01-Work·PERF-01-R2R·PERF-05·WEB-BUNDLE·PERF-09-open·PERF-09-cover·PERF-09-rel·PERF-11·PERF-12-rel-desktop·PERF-12-rel-web·PERF-12-effect-desktop·PERF-12-effect-web·MENU-desktop·MENU-web·MODULES-desktop·MODULES-web)로 D-58 조건(화면 밖·헤드리스, 실측 값, 부하는 기록만)에서 재고 `test/framework/judge/perf_budget_judge.py` 로 종합한다. ② 목표값 — "후보" 값(메뉴 50ms·모듈 20ms·번들 +3%·PERF-12 +5%)도 완화 없이 판정하며 정식 확정은 사용자 질문 후보다. ③ 기준판 — PERF-01-Work(판당 10회)는 `b06954b` 대비와 `25c31b6` 대비를 각각 재어 두 값 모두 +5% 이내일 때만 PASS 다(하위 칸 `vs_b06954b`·`vs_25c31b6`, 하나라도 FAIL·부재면 FAIL). 그 밖의 상대 비교 기준판은 `25c31b6` 이다. ④ PERF-05 — 절대(중앙값 ≤5000ms)와 상대(`25c31b6` 대비 ≤+5%)를 모두 만족해야 PASS 다(하위 칸 `abs`·`rel`).
+- 근거: a4 B20 끝 조건, 본문 §7·§11 결정 9(+5%, 기준판 25c31b6), D-58(UADR-0025)이다. `b06954b` 는 B13 부터 데스크톱 상대 비교에 쓴 판이지만 B12 에서 25c31b6 대비 +4.66% 였던 뒤의 커밋이라 그것만 보면 PoC 대비 누적 퇴행을 놓치며, 기준판을 옮긴 사용자 결정 근거는 찾지 못했다. PERF-05 상한은 `Pd:plan/05_아키텍처/02_성능_최적화.md` §2 "브라우저 3~5초" 의 상한이다. 상세는 부록 a18 이다.
+- 대안: ① 동결 도구 `test/perf/measure/*` 개조 — PC 비움·승인 전제를 고치면 동결이 깨지므로 새 도구가 화면 밖에서 같은 절차를 수행해 기각했다. ② PERF-12 를 한쪽만 판정 — §7(등록 대 직접 +5%)과 a3 §6.1 이 유지하는 절대 기준(효과 켬/끔 ×1.15) 중 하나가 빠져 기각했다. ③ PERF-05 생략·절대만 판정 — §7 웹 첫 화면의 절대 기준이나 상대 +5% 가 빠져 기각했다. ④ Work 상대를 한 기준판만 판정 — `b06954b` 만이면 누적 퇴행을 놓치고 `25c31b6` 만이면 B13 부터의 비교 방식과 완료 기준이 어긋나 기각했다.
+- 결과: 종합 결과 `logs/b20/perf_budget.json` 의 16개 id 전부 PASS·누락 0 이 B20 예산 판정이다. 부재·표본 부족은 PASS 가 아니며 수치는 `logs/b20/`·`HISTORY.md` 가 정본이다.
+- 영향: 새 측정기 `perf_budget_desktop.py`·`perf_budget_web.py`·`web_bundle_size.py`·`perf_fold5_budget.py`, 판정기 `perf_budget_judge.py`, 본문 §7, 부록 a18 신설·a3·a4 B20 행, `plan/index.json`. 공개 API·PublicAPI Shipped 는 바꾸지 않는다(UADR-0009).
+- 한계: ① 웹 PERF-05 측정값 `web_startup_ms` 는 압축 전송 첫 프레임의 대리 지표다(추정, 부록 a18). ② 화면 밖 측정의 한계는 UADR-0025 와 같다.
 - 상태: 채택

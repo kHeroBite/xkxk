@@ -5,7 +5,9 @@
   python3 -B main_titlebar_contrast.py --run-dir <bin/run/복사본> --out <결과.json> --shots <캡처 폴더> [--monitor DISPLAY3] [--user-pid N] [--activate]
   python3 -B main_titlebar_contrast.py --self-test
 종료 코드: 0=전 테마 통과, 1=기준 미달, 2=기동·연결 실패, 3=유휴 부족 또는 --activate 인데 사용자 Pd 를 확정 못 해 기동 안 함, 5=시험 중 입력 감지.
-안전: 새 임시 data·profile 로 앱 1개만 띄우고 자기 PID 만 종료한다. 실입력을 보내지 않고 비전경(--bg-pos)으로 기동한다. 기동 전 유휴 --min-idle 초(기본 300)를 확인하고, 시험 중 입력이 있으면 멈춘다.
+안전: 새 임시 data·profile 로 앱 1개만 띄우고 자기 PID 만 종료한다. 실입력을 보내지 않고 비전경·화면 밖(--bg-pos auto, D-54·D-123)으로 기동한다.
+  캡처는 앱 안 렌더(원격 screenshot = RenderTargetBitmap)라 화면 밖에서도 같다. 기동 전 유휴 --min-idle 초(기본 300)를 확인한다.
+  시험 중 입력 감지(rc=5)는 --activate(전경을 가져감)거나 --min-idle>0 일 때만 켠다. 실입력 없는 경로에서 --min-idle 0 이면 끈다(guard_mode, D-123).
 실제 바탕은 그때 창 상태(결과의 live_state)만 실측하고, 나머지 상태는 토큰 값으로 잰다. --activate 는 전경을 가져가므로 사용자가 PC 를 안 쓸 때만 쓴다.
 기준(임시, 05_창크롬·01 §4.2 에 수치 없음): 활성 바탕 대 제목 줄 3.0 이상(WCAG 2.1 SC 1.4.11 비텍스트 3:1 준용), 활성 글자 대 바탕 4.5 이상(SC 1.4.3),
 비활성 글자(투명도 반영) 대 바탕 3.0 이상, 비활성 바탕 대 제목 줄 1.2 이상, 활성과 비활성 바탕이 다름, 끌기 빈칸 픽셀이 제목 줄과 다름.
@@ -123,6 +125,20 @@ class IdleWatch:
             raise UserActive("기동 뒤 입력 감지: 유휴 %.1f초, 경과 %.1f초" % (idle / 1000.0, elapsed / 1000.0))
 
 
+def guard_mode(activate, min_idle):
+    """시험 중 입력 가드 켬 여부와 이유. 전경을 가져가거나 유휴를 요구하면 켜고, 실입력 없는 화면 밖 경로에서 --min-idle 0 이면 끈다(D-123)."""
+    if activate:
+        return True, "--activate 는 전경을 가져간다"
+    if min_idle > 0:
+        return True, "--min-idle %d 요구" % min_idle
+    return False, "실입력 없음·화면 밖(--bg-pos auto)·--min-idle 0(D-54·D-58·D-123)"
+
+
+def guard_start(watch, guard_on):
+    """가드 off 면 start 를 부르지 않아 입력 상태를 읽지 않는다(D-126). on 이면 start 결과(유휴 부족이면 False)."""
+    return watch.start() if guard_on else True
+
+
 def same_rgb(a, b, tol=PIXEL_TOL):
     return bool(a and b) and all(abs(x - y) <= tol for x, y in zip(a, b))
 
@@ -138,6 +154,19 @@ def self_test():
     good = token_row({"PdBrushMainTitleBar": "#40568D", "PdBrushMainTitleBarInactive": "#6E6E6E", "PdBrushMainTitleText": "#FFFFFF", "PdBrushMenuBar": "#FFFFFF", "PdBrushBackground": "#FFFFFF", "PdBrushText": "#000000", "PdBrushToolBar": "#FFFFFF"})
     assert not token_fails(good), good
     assert same_rgb((1, 2, 3), (2, 3, 4)) and not same_rgb((0, 0, 0), (9, 9, 9)) and not same_rgb(None, (1, 1, 1))
+    assert guard_mode(False, 0)[0] is False and guard_mode(True, 0)[0] is True and guard_mode(False, 300)[0] is True  # D-123
+    assert guard_mode(True, 300)[0] is True
+
+    class FakeWatch:
+        calls = 0
+
+        def start(self):
+            self.calls += 1
+            return False
+
+    off, on = FakeWatch(), FakeWatch()
+    assert guard_start(off, guard_mode(False, 0)[0]) is True and off.calls == 0  # 가드 off 면 start 미호출(D-126)
+    assert guard_start(on, guard_mode(True, 0)[0]) is False and on.calls == 1
     print("self-test ok")
     return 0
 
@@ -222,9 +251,12 @@ def main():
     if args.activate and not ri.resolve_user_pid(args):
         return 3
     watch = IdleWatch(away.read_probe, args.min_idle)
-    if not watch.start():
+    guard_on, guard_why = guard_mode(args.activate, args.min_idle)
+    if not guard_start(watch, guard_on):
         print("유휴 부족 — 기동하지 않음 rc=3", flush=True)
         return 3
+    placement = "foreground" if args.activate else "auto"  # 화면 밖(VirtualScreen 밖, 호스트 BgPlacement auto)
+    print("배치=%s 시험 중 입력 가드=%s(%s)" % (placement, "on" if guard_on else "off", guard_why), flush=True)
 
     class QuietRig(ri.Rig):
         """전경을 가져가지 않는다(--activate 일 때만 기존 경로)."""
@@ -239,14 +271,14 @@ def main():
     rows, code = [], 2
     try:
         try:
-            work_area = rig.monitor["work"]
-            rig.start(extra=() if args.activate else ("--bg-pos", "%d,%d" % (work_area["r"] - ri.MAIN_W - 180, work_area["t"] + 150)))
+            rig.start(extra=() if args.activate else ("--bg-pos", "auto"))
         except SystemExit as e:
             print("기동 실패:", e, flush=True)
             return 2
         themes = json.loads(rig.r.call("themes.get")) if isinstance(rig.r.call("themes.get"), str) else rig.r.call("themes.get")
         for theme in themes["builtinThemes"]:
-            watch.check()
+            if guard_on:
+                watch.check()
             row = measure_theme(rig, app, theme, work, args.shots)
             rows.append(row)
             print(theme, "PASS" if row["pass"] else "FAIL", json.dumps(row["tokens"], ensure_ascii=False), json.dumps(row["live"], ensure_ascii=False), row["fails"], flush=True)
@@ -258,7 +290,7 @@ def main():
         rig.stop()
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as f:
-            json.dump({"rc": code, "criteria": {"bar_strip": MIN_BAR_STRIP, "text": MIN_TEXT, "text_inactive": MIN_TEXT_INACTIVE, "inactive_strip": MIN_INACTIVE_STRIP}, "themes": rows}, f, ensure_ascii=False, indent=1)
+            json.dump({"rc": code, "placement": placement, "input_guard": {"on": guard_on, "why": guard_why}, "criteria": {"bar_strip": MIN_BAR_STRIP, "text": MIN_TEXT, "text_inactive": MIN_TEXT_INACTIVE, "inactive_strip": MIN_INACTIVE_STRIP}, "themes": rows}, f, ensure_ascii=False, indent=1)
         shutil.rmtree(work, ignore_errors=True)
     print("rc=%d 결과=%s" % (code, args.out), flush=True)
     return code

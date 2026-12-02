@@ -1,5 +1,6 @@
 // 별별UI 빌더의 마지막 Build 1회분 모듈별 구성 시간을 보관하는 내부 기록기(UADR 공개 멤버 없음)
 using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace xkxk.frameworks.ui.shell.Framework;
 
@@ -16,6 +17,22 @@ internal static class UiModuleTimings
     private static readonly List<(int Order, string Id, double ConfigureMs, bool Ok)> Entries = new();
     private static bool _recorded;
     private static double? _buildMs;
+    private static double? _frameworkInitMs;
+
+    /// <summary>
+    /// 마지막 Build 의 프레임워크 선행 초기화 시간(ms, D-85·D-90). 모듈 구성 시간에는 들어가지 않고 Build 전체 시간에는 포함된다.
+    /// Build 전이거나 모듈이 0개라 선행 초기화를 하지 않았으면 null 이다.
+    /// </summary>
+    internal static double? FrameworkInitMs
+    {
+        get
+        {
+            lock (Gate)
+            {
+                return _frameworkInitMs;
+            }
+        }
+    }
 
     /// <summary>새 Build 기록을 시작한다. 이전 기록을 지우고 Complete 전까지 Recorded=false 다.</summary>
     internal static void Begin()
@@ -25,6 +42,69 @@ internal static class UiModuleTimings
             Entries.Clear();
             _recorded = false;
             _buildMs = null;
+            _frameworkInitMs = null;
+#if PD_DIAGNOSTICS
+            _stageCount = 0;
+            _stagesOpen = true;
+            _lastMark = Stopwatch.GetTimestamp();
+#endif
+        }
+    }
+
+    /// <summary>
+    /// 진단판 전용 하위 구간 기록(D-102·D-113). 직전 표시(Begin 또는 앞 Mark) 뒤 흐른 ms 를 이름과 함께 더한다.
+    /// Begin~Complete 사이(Build 1회분)만 기록하고, 미리 잡은 고정 배열(용량 32)에 넣는다 — 할당·제네릭 인스턴스화·문자열 연결 없음(M1).
+    /// 이름은 호출부의 고정 문자열이다. 제품판(PD_DIAGNOSTICS 없음)에서는 [Conditional] 로 호출 자체가 빠진다.
+    /// </summary>
+    [Conditional("PD_DIAGNOSTICS")]
+    internal static void Mark(string name)
+    {
+#if PD_DIAGNOSTICS
+        lock (Gate)
+        {
+            if (!_stagesOpen || _stageCount >= StageCapacity)
+            {
+                return;
+            }
+
+            var now = Stopwatch.GetTimestamp();
+            StageNames[_stageCount] = name;
+            StageMs[_stageCount++] = Stopwatch.GetElapsedTime(_lastMark, now).TotalMilliseconds;
+            _lastMark = now;
+        }
+#endif
+    }
+
+#if PD_DIAGNOSTICS
+    private const int StageCapacity = 32;
+    private static readonly string[] StageNames = new string[StageCapacity];
+    private static readonly double[] StageMs = new double[StageCapacity];
+    private static int _stageCount;
+    private static bool _stagesOpen;
+    private static long _lastMark;
+
+    /// <summary>진단판 전용: 마지막 Build 의 하위 구간 사본(기록 순서). perf.modules 의 stages 용(사본은 Build 밖에서 만든다).</summary>
+    internal static IReadOnlyList<(string Name, double Ms)> StageSnapshot()
+    {
+        lock (Gate)
+        {
+            var copy = new (string Name, double Ms)[_stageCount];
+            for (var i = 0; i < _stageCount; i++)
+            {
+                copy[i] = (StageNames[i], StageMs[i]);
+            }
+
+            return copy;
+        }
+    }
+#endif
+
+    /// <summary>프레임워크 선행 초기화 시간을 기록한다(Begin 뒤, 모듈 구성 전 1회).</summary>
+    internal static void SetFrameworkInit(double ms)
+    {
+        lock (Gate)
+        {
+            _frameworkInitMs = ms;
         }
     }
 
@@ -44,6 +124,9 @@ internal static class UiModuleTimings
         {
             _buildMs = buildMs;
             _recorded = true;
+#if PD_DIAGNOSTICS
+            _stagesOpen = false; // Build 뒤(실행 중 등록)의 Mark 는 기록하지 않는다
+#endif
         }
     }
 

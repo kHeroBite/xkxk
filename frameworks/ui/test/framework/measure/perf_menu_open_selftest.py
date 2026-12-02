@@ -1,5 +1,6 @@
 # B08 메뉴 열기 측정기 자체 시험(앱 없음) — 가짜 원격 응답으로 rc 0~4·nearest-rank·INVALID 조건·비움 비요구·부하 기록(D-58)을 덮는다. perf_menu_open.py --self-test 가 부른다
 import contextlib
+import os
 import shutil
 import tempfile
 
@@ -10,9 +11,11 @@ import perf_menu_open as pm
 class Fake:
     """가짜 앱. ms=시행별 첫 프레임 ms 생성 함수, timeout_at=그 순번부터 timed_out, missing=없는 메뉴, opened=이미 열린 메뉴."""
 
-    def __init__(self, ms=lambda i: 10.0, timeout_at=None, missing=(), already=(), modules=True, refresh=True, build=True):
+    def __init__(self, ms=lambda i: 10.0, timeout_at=None, missing=(), already=(), modules=True, refresh=True, build=True, tc=6.0, count=None,
+                 fw=None):
         self.ms, self.timeout_at, self.missing, self.already = ms, timeout_at, set(missing), set(already)
         self.modules, self.refresh, self.build, self.i, self.calls = modules, refresh, build, 0, []
+        self.tc, self.count, self.fw = tc, (2 if modules else 0) if count is None else count, fw  # fw=framework_init_ms(D-90), None 이면 키 없음(옛 앱)
 
     def __call__(self, cmd, **a):
         self.calls.append(cmd)
@@ -31,7 +34,10 @@ class Fake:
                 names = []
             return {"ok": True, "result": [{"name": n, "count": 1, "frame_p95_ms": 3.0} for n in names]}
         if cmd == "perf.modules":
-            return {"ok": True, "result": {"recorded": self.modules, "build_ms": 8.0, "total_configure_ms": 6.0, "count": 2 if self.modules else 0, "modules": []}}
+            md = {"recorded": self.modules, "build_ms": 8.0, "total_configure_ms": self.tc, "count": self.count, "modules": []}
+            if self.fw is not None:
+                md["framework_init_ms"] = self.fw
+            return {"ok": True, "result": md}
         return {"ok": True, "result": {}}
 
 
@@ -76,7 +82,7 @@ def self_test():
         case("load_recorded_per_menu", r["load"]["n"] == 4 and "기록만" in r["load"]["note"]
              and all("load1" in r["menus"][m]["load"] and "cpu_pct" in r["menus"][m]["load"] for m in r["menus"]))
         called = []
-        r, rc, _ = run(["--host", "desktop"], away=lambda: called.append(1) or 1, tmp=tmp)
+        r, rc, _ = run(["--host", "desktop", "--conf", "Release"], away=lambda: called.append(1) or 1, tmp=tmp)
         case("away_state_optional", rc == 0 and r["measure_mode"] == "offscreen" and not r["evidence"] and not called)
         r, rc, _ = run(["--n", "5"], tmp=tmp)
         case("invalid_too_few", rc == 2 and r["status"] == "INVALID" and "n=5<20" in r["reason"])
@@ -92,8 +98,16 @@ def self_test():
         case("port_reject", all(rejected) and rc == 0)
         r, rc, launched = run(["--functional", "--away-state", "/s"], away=lambda: 1, tmp=tmp)
         case("functional_runs_when_present", rc == 0 and r["status"] == "FUNCTIONAL_PASS" and launched and r["menus"]["shell.mnuFile"]["n"] == 3)
-        r, rc, _ = run(["--host", "desktop"], meta={"status": "WAIT", "carryover": "UTODO-0031", "reason": "사용자 파일 가드 rc=9"}, tmp=tmp)
+        r, rc, _ = run(["--host", "desktop", "--conf", "Release"], meta={"status": "WAIT", "carryover": "UTODO-0031", "reason": "사용자 파일 가드 rc=9"}, tmp=tmp)
         case("guard_rc9_wait", rc == 3 and r["status"] == "WAIT" and r["carryover"] == "UTODO-0031")
+        nores = []  # D-103 — 데스크톱 판 지정 없음은 기동·호출·결과 파일 쓰기 없이 rc 2(INVALID), --budget 도 같다
+        for extra in ([], ["--budget"]):
+            f = Fake()
+            r, rc, launched = run(["--host", "desktop"] + extra, f, tmp=tmp + "/noconf")
+            nores.append(rc == 2 and r["status"] == "INVALID" and "--conf" in r["reason"] and not launched and not f.calls
+                         and not os.path.exists(tmp + "/noconf/r.json"))
+        r, rc, _ = run(["--host", "desktop", "--conf", "Debug"], tmp=tmp)  # 명시한 판은 그대로 재고 조건에 남긴다
+        case("desktop_conf_required", all(nores) and rc == 0 and r["conditions"]["build_conf"] == "Debug")
         r, rc, _ = run(["--functional", "--menus", "shell.mnuNotExist"], Fake(missing={"shell.mnuNotExist"}), tmp=tmp)
         case("canary_missing_menu_fail", rc == 1 and r["status"] == "FAIL")
         r, rc, _ = run([], Fake(already={"shell.mnuView"}), tmp=tmp)
@@ -106,8 +120,48 @@ def self_test():
         zero = lambda cmd, **a: ({"ok": True, "result": {"recorded": True, "build_ms": 15.8, "total_configure_ms": 0, "count": 0, "modules": []}}
                                  if cmd == "perf.modules" else f0(cmd, **a))  # 실측과 같은 응답: Build 는 했고 모듈 0
         r, rc, _ = run(["--functional"], zero, tmp=tmp)
-        case("functional_modules_count0_note", rc == 0 and r["status"] == "FUNCTIONAL_PASS" and "모듈을 등록하지 않음" in r.get("modules_note", "")
-             and r["modules"]["count"] == 0 and r["modules_within_target"] is True)
+        case("functional_modules_count0_note", rc == 0 and r["status"] == "FUNCTIONAL_PASS" and "count=0" in r.get("modules_note", "")
+             and r["modules"]["count"] == 0 and r["modules_within_target"] is None)  # UTODO-0038 — count=0 은 true 가 아니라 null
+        r, rc, _ = run([], Fake(count=0, tc=0), tmp=tmp)  # UTODO-0038 — RECORDED 에도 사유를 남기고 null, 예산은 FAIL
+        case("recorded_modules_count0_null", rc == 0 and r["status"] == "RECORDED" and r["modules_within_target"] is None
+             and "UTODO-0038" in r.get("modules_note", "") and r["budget"]["modules_result"] == "FAIL" and r["budget"]["result"] == "FAIL")
+        r, rc, _ = run(["--budget"], Fake(count=0, tc=0), tmp=tmp)
+        case("budget_modules_count0_fail", rc == 1 and r["status"] == "FAIL" and r["modules_within_target"] is None
+             and r["budget"]["menu_result"] == "PASS" and "모듈 기록 없음" in r["reason"])
+        r, rc, _ = run(["--budget"], Fake(modules=False, count=3), tmp=tmp)
+        case("budget_modules_unrecorded_fail", rc == 1 and r["modules_within_target"] is None and r["budget"]["modules_result"] == "FAIL")
+        r, rc, _ = run(["--budget", "--host", "desktop", "--conf", "R2R"], tmp=tmp)
+        b = r["budget"]
+        case("budget_pass", rc == 0 and r["status"] == "PASS" and b["result"] == "PASS" and b["p95_ms"] == 10.0 and b["n"] == 80
+             and b["n_required"] == 80 and b["modules_total_configure_ms"] == 6.0 and r["modules_within_target"] is True and not r.get("modules_note"))
+        c = r["conditions"]  # UTODO-0039·D-74 — 측정 조건을 결과와 함께 남긴다
+        case("conditions_recorded", c["build_conf"] == "R2R" and c["warmup"] == 2 and c["n"] == 20 and c["n_total"] == 80
+             and c["measure_mode"] == "offscreen" and c["pc_away_required"] is False and len(c["load1"]) == 4
+             and all("load1" in x and "cpu_pct" in x and x["menu"] for x in c["load1"]) and "cpu_pct" in c and c["p95_method"] == "nearest-rank")
+        r, rc, _ = run(["--budget", "--host", "web"], tmp=tmp)
+        case("conditions_web", rc == 0 and r["conditions"]["measure_mode"] == "headless" and r["conditions"]["bundle"]
+             and r["conditions"]["build_conf"].startswith("Release"))
+        r, rc, _ = run(["--budget"], Fake(fw=55.5), tmp=tmp)  # D-90 — 선행 초기화는 기록만, MODULES 는 total_configure_ms 로 판정
+        case("framework_init_recorded", rc == 0 and r["status"] == "PASS" and r["modules"]["framework_init_ms"] == 55.5
+             and r["modules"]["build_ms"] == 8.0 and r["budget"]["framework_init_ms"] == 55.5 and r["budget"]["build_ms"] == 8.0
+             and r["budget"]["modules_result"] == "PASS")
+        r, rc, _ = run(["--budget"], Fake(tc=25.0, fw=1.0), tmp=tmp)
+        case("framework_init_not_offset", rc == 1 and r["budget"]["modules_result"] == "FAIL" and r["budget"]["framework_init_ms"] == 1.0)
+        r, rc, _ = run([], tmp=tmp)
+        case("framework_init_absent_null", r["modules"]["framework_init_ms"] is None and r["budget"]["framework_init_ms"] is None
+             and r["budget"]["build_ms"] == 8.0)
+        r, rc, _ = run(["--budget"], Fake(ms=lambda i: 50.0, tc=20.0), tmp=tmp)
+        case("budget_boundary_equal_pass", rc == 0 and r["status"] == "PASS" and r["budget"]["result"] == "PASS")
+        r, rc, _ = run(["--budget"], Fake(ms=lambda i: 50.5), tmp=tmp)
+        case("budget_menu_over_fail", rc == 1 and r["status"] == "FAIL" and r["budget"]["menu_result"] == "FAIL" and "p95" in r["reason"])
+        r, rc, _ = run(["--budget"], Fake(tc=20.1), tmp=tmp)
+        case("budget_modules_over_fail", rc == 1 and r["modules_within_target"] is False and r["budget"]["modules_result"] == "FAIL")
+        r, rc, _ = run(["--budget", "--n", "5"], tmp=tmp)
+        case("budget_too_few_invalid", rc == 2 and r["status"] == "INVALID" and r["budget"]["result"] == "FAIL"
+             and any("n=20<80" in w for w in r["budget"]["reasons"]))
+        r, rc, _ = run(["--budget"], Fake(timeout_at=1), tmp=tmp)
+        case("budget_p95_missing_fail", rc == 2 and r["budget"]["p95_ms"] is None and r["budget"]["result"] == "FAIL"
+             and "메뉴 p95 없음" in r["budget"]["reasons"])
         r, rc, _ = run(["--functional"], Fake(build=False), tmp=tmp)
         case("functional_build_missing_fail", rc == 1 and "ui.menu.build" in r["reason"])
         r, rc, _ = run(["--functional"], meta={"pageerror": 1}, tmp=tmp)

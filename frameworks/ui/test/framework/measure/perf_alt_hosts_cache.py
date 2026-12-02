@@ -4,6 +4,8 @@ perf_alt_hosts.py(web·fold5)와 perf_baseline.py(desktop)가 쓴다(각 Runner�
 
 캐시 폴더: <Windows %TEMP%>/xkxk_perfbase_cache/<커밋 12자>_<호스트>_<구성>_diag-<값>/{key.json, wwwroot/ | base.apk | app/ + exe.txt}
 - desktop 은 Work 출력 폴더(bin/Work/net11.0)를 통째로 app/ 에 담고 실행 파일 이름을 exe.txt 에 적는다.
+- desktop R2R 키(D-102): a.base_conf=R2R, 또는 대상판 --target-conf R2R 이면 build_desktop.sh R2R(PD_OUT_NAME=R2R, bin/R2R/net11.0)로
+  빌드해 <커밋>_desktop_R2R_diag-true 에 따로 담는다. 그 밖은 기존 Work 키 그대로다(같은 구성끼리만 비교 — profiles_match).
 - 고정 경로다(회차별 새 이름을 만들지 않는다). 키당 1벌이고 전체 키 폴더는 CACHE_MAX 개까지(오래된 것부터 삭제).
 - 재사용이 목적이라 측정이 끝나도 지우지 않는다(정리 대상 아님). 측정 끝에 지우는 것은 임시 트리 xkxk_b12_base_* 와 perfbase 앱뿐이다.
 - 적중 조건: key.json 내용이 요청 키와 정확히 같고 산출물(wwwroot/index.html 또는 base.apk)이 있다. 어긋나면 재빌드해 덮어쓴다.
@@ -26,18 +28,27 @@ import time
 import uuid
 
 import perf_alt_hosts_lib as L
+from perf_alt_hosts_cache_lib import BASE_TFM, base_exe_name, base_project_dir  # noqa: F401 — 기준판 트리 탐색(300줄 분할, 이름은 그대로 C.* 로 쓴다)
 
-CACHE_DIR, CACHE_MAX, CONF, DIAG = "xkxk_perfbase_cache", 4, "Release", "true"
+# CACHE_MAX 8: B20 기준판 7종 동시 보유(데스크톱 b06954b·25c31b6·62e9bcd, 웹 25c31b6 진단·제품, fold5 25c31b6, 웹 62e9bcd), D-95
+CACHE_DIR, CACHE_MAX, CONF, DIAG = "xkxk_perfbase_cache", 8, "Release", "true"
 LOG_KEEP_DIR = os.path.join(L.UI, "logs", "b12")
-# 기준판 트리 전용: host_identity 키, 그 키가 없는 옛 커밋(25c31b6 등)에서 실행 프로젝트를 찾을 대상 프레임워크
-BASE_TFM = {"web": ("browser.project_dir", "net11.0-browser"), "fold5": ("android.project_dir", "net11.0-android"),
-            "desktop": ("desktop.project_dir", "net11.0")}
 BUILD = {"web": ("build_browser.sh", [CONF]), "fold5": ("build_android.sh", [CONF, DIAG]), "desktop": ("build_desktop.sh", ["Work"])}
+DESKTOP_CONFS = ("Work", "R2R")  # 데스크톱 기준판 구성(D-102). 첫 값이 기본 키
 
 
-def cache_key(commit, host):
-    return {"format": 1, "commit": commit, "host": host, "conf": BUILD[host][1][0], "diag": DIAG,
+def cache_key(commit, host, diag=DIAG, conf=None):  # diag="false" 는 제품판(web_bundle_size.py, D-72), conf 는 데스크톱 R2R(D-102) — 기본은 그대로
+    conf = conf or BUILD[host][1][0]
+    if conf != BUILD[host][1][0] and not (host == "desktop" and conf in DESKTOP_CONFS):
+        raise ValueError("기준판 구성 %s 는 %s 에서 지원하지 않음" % (conf, host))
+    return {"format": 1, "commit": commit, "host": host, "conf": conf, "diag": diag,
             "app_id": L.PERFBASE_ID if host == "fold5" else None}
+
+
+def base_conf(a):
+    """기준판 구성. a.base_conf 가 있으면 그 값, 없으면 데스크톱 대상판 --target-conf 가 R2R 일 때 R2R(같은 구성끼리 비교), 그 밖은 기본 구성."""
+    tc = str(getattr(a, "target_conf", None) or "").upper()
+    return getattr(a, "base_conf", None) or ("R2R" if a.host == "desktop" and tc == "R2R" else BUILD[a.host][1][0])
 
 
 def cache_paths(root, key):
@@ -83,7 +94,9 @@ def prune(top, keep):
 def obtain_base(a, ops, res):
     """기준판 산출물 경로. 캐시 적중이면 그대로, 아니면 임시 트리(git archive)에서 빌드해 캐시에 넣고 트리를 반드시 지운다."""
     root = ops.win_temp()
-    key = cache_key(ops.resolve_commit(a.base_commit), a.host)
+    diag = getattr(a, "diag", DIAG)  # 제품판 요청(a.diag="false")만 ops.build_base 에 diag 를 넘긴다 — 기존 호출부·가짜 ops 무변경
+    conf = base_conf(a)
+    key = cache_key(ops.resolve_commit(a.base_commit), a.host, diag, conf)
     art = lookup(root, key)
     res.update(cache_key=key, cache="hit" if art else "miss", cache_dir=cache_paths(root, key)[0])
     if art:
@@ -94,46 +107,14 @@ def obtain_base(a, ops, res):
     L.write_json(a.out, res)  # 트리 생성 직후 위치를 먼저 남긴다(강제 종료 대비)
     try:
         ops.archive(tree)
-        return store(root, key, ops.build_base(tree, a.host))
+        if conf != BUILD[a.host][1][0]:  # R2R(D-102) — HostOps.build_base 는 구성 인자가 없어 이 모듈 build_base 를 부른다(가짜 ops 는 build_base_conf)
+            built = getattr(ops, "build_base_conf", lambda t, h, c: build_base(t, h, diag=diag, conf=c))(tree, a.host, conf)
+        else:
+            built = ops.build_base(tree, a.host) if diag == DIAG else ops.build_base(tree, a.host, diag=diag)
+        return store(root, key, built)
     finally:
         res["base_tree_removed"] = ops.remove_tree(tree)
         L.write_json(a.out, res)
-
-
-def base_project_dir(tree, host):
-    """기준판 트리 전용(현재판에는 쓰지 않는다). 트리 자신의 host_identity.json 키가 있으면 그 값,
-    없으면(25c31b6 처럼 host_identity 이전 커밋) 트리의 src·testbed 에서 대상 프레임워크 + OutputType Exe 인 csproj 가 정확히 하나일 때 그 폴더."""
-    ui = os.path.join(tree, "frameworks", "ui")
-    key, tfm = BASE_TFM[host]
-    hp = os.path.join(ui, "tools", "host_identity.json")
-    rel = json.load(open(hp, encoding="utf-8-sig")).get(key) if os.path.exists(hp) else None
-    if rel:
-        d = os.path.join(ui, *rel.split("/"))
-    else:
-        hits = []
-        for cp in glob.glob(os.path.join(ui, "src", "*", "*.csproj")) + glob.glob(os.path.join(ui, "testbed", "*", "*.csproj")):
-            t = open(cp, encoding="utf-8-sig", errors="replace").read()
-            if "<TargetFramework>%s</TargetFramework>" % tfm in t and re.search(r"<OutputType>(Win)?Exe</OutputType>", t):
-                hits.append(os.path.dirname(cp))
-        if len(hits) != 1:
-            raise RuntimeError("기준판 %s 실행 프로젝트를 하나로 특정하지 못함: %s" % (tfm, hits))
-        d = hits[0]
-    if not os.path.isdir(d):
-        raise RuntimeError("기준판 실행 프로젝트 폴더 없음: %s" % d)
-    return d
-
-
-def base_exe_name(tree, d):
-    """기준판 트리 전용 데스크톱 실행 파일 이름. 트리의 host_identity desktop.exe_name, 없으면 csproj(정확히 1개)의 AssemblyName, 그것도 없으면 프로젝트 이름."""
-    hp = os.path.join(tree, "frameworks", "ui", "tools", "host_identity.json")
-    name = json.load(open(hp, encoding="utf-8-sig")).get("desktop.exe_name") if os.path.exists(hp) else None
-    if name:
-        return name
-    cps = glob.glob(os.path.join(d, "*.csproj"))
-    if len(cps) != 1:
-        raise RuntimeError("기준판 데스크톱 csproj 를 하나로 특정하지 못함: %s" % cps)
-    m = re.search(r"<AssemblyName>\s*([^<\s]+)\s*</AssemblyName>", open(cps[0], encoding="utf-8-sig", errors="replace").read())
-    return (m.group(1) if m else os.path.splitext(os.path.basename(cps[0]))[0]) + ".exe"
 
 
 @contextlib.contextmanager
@@ -167,25 +148,26 @@ def _run_script(cmd, env):
         return subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL, capture_output=True, timeout=2400).returncode
 
 
-def build_base(tree, host, runner=_run_script, keep_dir=LOG_KEEP_DIR):
-    """기준판 빌드. 웹은 wwwroot 폴더, Fold5 는 Signed APK, desktop 은 Work 출력의 실행 파일 경로를 돌려준다. 실패하면 로그를 keep_dir 고정 이름으로 남기고 예외."""
+def build_base(tree, host, runner=_run_script, keep_dir=LOG_KEEP_DIR, diag=DIAG, conf=None):
+    """기준판 빌드. 웹은 wwwroot 폴더, Fold5 는 Signed APK, desktop 은 Work(또는 conf=R2R, D-102) 출력의 실행 파일 경로를 돌려준다. 실패하면 로그를 keep_dir 고정 이름으로 남기고 예외."""
     ui = os.path.join(tree, "frameworks", "ui")
-    sh, args = BUILD[host]
+    conf = cache_key("", host, diag, conf)["conf"]  # 지원하지 않는 구성은 ValueError
+    sh, args = BUILD[host][0], [conf] if host == "desktop" else [diag if x == DIAG else x for x in BUILD[host][1]]
     log = os.path.join(tree, "build_base_%s.log" % host)
     # 빌드 서버·노드 재사용을 끈다 — 상주 MSBuild·VBCSCompiler 가 임시 트리 폴더를 잡고 있으면 finally 삭제가 늦어진다
     props = "-p:UseSharedCompilation=false -nodeReuse:false"
     if host == "fold5":
         props = "-p:ApplicationId=%s %s" % (L.PERFBASE_ID, props)
-    env = dict(os.environ, BUILD_LOG=log, PD_EXTRA_PROPS=props, PD_DIAG=DIAG, PD_OUT_NAME="Work")  # 캐시 키와 일치(PD_OUT_NAME 은 build_desktop 만 읽는다)
+    env = dict(os.environ, BUILD_LOG=log, PD_EXTRA_PROPS=props, PD_DIAG=diag, PD_OUT_NAME=conf if host == "desktop" else "Work")  # 캐시 키와 일치(PD_OUT_NAME 은 build_desktop 만 읽는다)
     rc = runner(["bash", os.path.join(ui, "tools", sh)] + args, env)
     txt = open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else ""
     out, apks = None, []
     try:
         d = base_project_dir(tree, host)
         if host == "desktop":
-            out = os.path.join(d, "bin", "Work", "net11.0", base_exe_name(tree, d))
+            out = os.path.join(d, "bin", conf, "net11.0", base_exe_name(tree, d))
         elif host == "web":
-            out = os.path.join(d, "bin", CONF, "net11.0-browser", "publish", "wwwroot")
+            out = os.path.join(d, "bin", CONF, "net11.0-browser", "publish" if diag == "true" else "publish_product", "wwwroot")
         else:
             apks = sorted(glob.glob(os.path.join(d, "bin", CONF, "net11.0-android", "*-Signed.apk")))
             out = apks[0] if len(apks) == 1 else None
@@ -276,6 +258,42 @@ def self_test_cases(case):
              and exe == os.path.join(dd, "bin", "Work", "net11.0", "base_d.exe") and desk_runner.cmd[-1] == "Work"
              and desk_runner.env["PD_OUT_NAME"] == "Work" and key["conf"] == "Work" and lookup(os.path.join(td, "croot"), key) == cached
              and os.path.basename(cached) == "base_d.exe" and os.path.isfile(os.path.join(os.path.dirname(cached), "base_d.dll")))
+        def r2r_runner(cmd, env):  # build_desktop.sh R2R 처럼 bin/<PD_OUT_NAME>/net11.0 에 낸다
+            od = os.path.join(dd, "bin", env["PD_OUT_NAME"], "net11.0")
+            os.makedirs(od, exist_ok=True)
+            for n in ("base_d.exe", "base_d.dll"):
+                open(os.path.join(od, n), "w").write("r")
+            open(env["BUILD_LOG"], "w", encoding="utf-8").write("오류 0개")
+            desk_runner.cmd, desk_runner.env = cmd, env
+            return 0
+        exe_r = build_base(td, "desktop", runner=r2r_runner, keep_dir=keep, conf="R2R")
+        kr, croot = cache_key("d" * 40, "desktop", conf="R2R"), os.path.join(td, "croot")
+        cached_r = store(croot, kr, exe_r)  # D-102 — R2R 는 별도 키·폴더, Work 키(format·conf=Work)와 기존 적중은 그대로
+        mk = lambda **kw: type("A", (), dict({"host": "desktop", "target_conf": None}, **kw))()
+        case("desktop_r2r_key_and_build", exe_r == os.path.join(dd, "bin", "R2R", "net11.0", "base_d.exe") and desk_runner.cmd[-1] == "R2R"
+             and desk_runner.env["PD_OUT_NAME"] == "R2R" and kr["conf"] == "R2R" and cache_paths(croot, kr)[0].endswith("_desktop_R2R_diag-true")
+             and lookup(croot, kr) == cached_r and lookup(croot, key) == cached and cached_r != cached and key == dict(kr, conf="Work")
+             and base_conf(mk()) == "Work" and base_conf(mk(target_conf="Work")) == "Work" and base_conf(mk(target_conf="r2r")) == "R2R"
+             and base_conf(mk(base_conf="R2R")) == "R2R" and base_conf(mk(host="web", target_conf="R2R")) == CONF)
+        bad_conf = []
+        for h, c in (("web", "R2R"), ("desktop", "Debug"), ("fold5", "Work")):
+            try:
+                cache_key("x", h, conf=c)
+            except ValueError:
+                bad_conf.append(h)
+        calls = []
+
+        class FakeOps:  # obtain_base: R2R 는 build_base_conf, 기본 Work 는 기존 build_base 를 부른다
+            win_temp = staticmethod(lambda: os.makedirs(os.path.join(td, "oroot"), exist_ok=True) or os.path.join(td, "oroot"))
+            resolve_commit = staticmethod(lambda c: c * 40)
+            archive = staticmethod(lambda t: calls.append("archive"))
+            remove_tree = staticmethod(lambda t: L.remove_tree(t, tries=1, wait=0) or True)
+            build_base = staticmethod(lambda t, h: calls.append(("work", h)) or exe)
+            build_base_conf = staticmethod(lambda t, h, c: calls.append(("conf", h, c)) or exe_r)
+        got = [obtain_base(mk(base_commit="e", out=os.path.join(td, "o.json"), target_conf=tc), FakeOps(), {}) for tc in ("R2R", None, "R2R")]
+        case("desktop_r2r_obtain_base", bad_conf == ["web", "desktop", "fold5"] and calls == ["archive", ("conf", "desktop", "R2R"), "archive", ("work", "desktop")]
+             and got[0] == got[2] and got[0].endswith(os.path.join("e" * 12 + "_desktop_R2R_diag-true", "app", "base_d.exe"))
+             and "_desktop_Work_diag-true" in got[1])
         os.makedirs(os.path.join(ui, "tools"))
         L.write_json(os.path.join(ui, "tools", "host_identity.json"), {"browser.project_dir": "src/host_b", "desktop.exe_name": "hi.exe"})
         case("desktop_exe_from_tree_identity", base_exe_name(td, dd) == "hi.exe")

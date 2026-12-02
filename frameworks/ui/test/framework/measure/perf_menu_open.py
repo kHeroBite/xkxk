@@ -4,14 +4,18 @@
 사용:
   python3 -B perf_menu_open.py --host web [--bundle <진단판 wwwroot>] [--port 5833]            (헤드리스, PC 사용 중에도 성능 기록)
   python3 -B perf_menu_open.py --host web --functional                                        (기능 확인, 메뉴당 3회)
-  python3 -B perf_menu_open.py --host desktop [--conf Debug]                                  (run_desktop_bg 화면 밖·임시 데이터 폴더)
+  python3 -B perf_menu_open.py --host desktop --conf Release|R2R|Debug                        (run_desktop_bg 화면 밖·임시 데이터 폴더, --conf 필수 — 없으면 rc 2 거부, D-103)
+  python3 -B perf_menu_open.py --host desktop|web --budget [--out logs/b20/raw/menu_<host>.json] (B20 예산 판정 — PASS/FAIL)
   python3 -B perf_menu_open.py --self-test                                                    (앱 없음 — 판정 경로 전부)
+예산(B20, D-74): 결과의 budget 칸이 메뉴 통합 p95 ≤ --target-ms(50)·모듈 전체 Configure ≤ --modules-target-ms(20)를 판정한다.
+값 부재·표본 부족(메뉴당 20 미만)·모듈 기록 없음(count=0, UTODO-0038 → modules_within_target=null)은 FAIL 이다(부재는 통과가 아니다).
+측정 조건(UTODO-0039)은 conditions 칸에 남긴다 — 빌드 구성·준비 횟수·시행 수·측정 방식·PC 비움 비요구·메뉴별 load1·cpu_pct(기록만).
 흐름: (D-58) PC 비움은 요구하지 않는다 — 웹은 헤드리스 Chromium, 데스크톱은 run_desktop_bg 화면 밖이라 사용자 화면·입력과 겹치지 않는다.
 --away-state 를 주면 시작 때 상태를 evidence 에 기록만 한다(record_only). → 기동 → perf.ops op=ui.menu.build(기동 구성값, perf.reset 이
 지우므로 먼저 읽음) → perf.reset → 메뉴마다 warmup 회(버림) + n 회 menu.open close=true(사용자가 PC 를 써도 멈추지 않음)
 → perf.ops op=ui.menu. → perf.modules → 판정. p95 는 nearest-rank. 성능은 실측 ms 로만 판정하고 load1·cpu_pct(메뉴별·요약 load)는 기록만 남긴다.
-상태: RECORDED(within_target 참·거짓 모두)·WAIT·INVALID(n<20·timed_out>0·값 없음·메뉴 오류)·FUNCTIONAL_PASS·FAIL
-rc: 0=RECORDED/FUNCTIONAL_PASS 1=FAIL 2=INVALID·기동 실패 3=WAIT(사용자 파일 가드 rc=9, carryover UTODO-0031) 4=포트 거부
+상태: RECORDED(within_target 참·거짓 모두)·WAIT·INVALID(n<20·timed_out>0·값 없음·메뉴 오류)·FUNCTIONAL_PASS·FAIL, --budget 이면 RECORDED 대신 PASS·FAIL
+rc: 0=RECORDED/FUNCTIONAL_PASS/PASS 1=FAIL 2=INVALID·기동 실패 3=WAIT(사용자 파일 가드 rc=9, carryover UTODO-0031) 4=포트 거부
 결과는 logs/b08_menu_open_<host>.json(기능 실행은 _functional.json) 고정 경로에 덮어쓰고, 원자료는 같은 이름 _raw/ 에 둔다.
 """
 import argparse
@@ -33,7 +37,9 @@ REJECT_PORTS = (5180, 5220, 5242, 5791)  # 사용자 인스턴스·다른 세션
 MIN_N = 20  # RECORDED 에 필요한 메뉴당 최소 시행 수
 FUNCTIONAL_N = 3
 DEFAULT_MENUS = "shell.mnuFile,shell.mnuWindow,shell.mnuView,shell.mnuSys"
-RC = {"RECORDED": 0, "FUNCTIONAL_PASS": 0, "FAIL": 1, "INVALID": 2, "WAIT": 3, "REJECT": 4}
+RC = {"RECORDED": 0, "FUNCTIONAL_PASS": 0, "PASS": 0, "FAIL": 1, "INVALID": 2, "WAIT": 3, "REJECT": 4}
+MODULES_NOTE = "모듈 기록 없음(count=0 또는 perf.modules recorded=false) — modules_within_target=null, 예산 판정 FAIL(UTODO-0038)"
+CONF_REQUIRED = "데스크톱은 --conf(Release|R2R|Debug) 필수 — 판 지정 없이 옛 판을 재지 않도록 기동하지 않고 거부(D-103)"
 
 
 def nearest_rank(vals, p):
@@ -127,15 +133,19 @@ def judge(raw, a):
         res["ops"]["ui.menu.build"] = dict(pre[0], note="perf.reset 전에 읽은 기동 구성값")
     md = result_of(raw.get("modules"))
     if isinstance(md, dict):
+        md.setdefault("build_ms", None)  # D-90 — 프레임워크 선행 초기화(framework_init_ms)·Build 전체(build_ms)를 숨기지 않고 함께 기록(판정은 total_configure_ms)
+        md.setdefault("framework_init_ms", None)
         res["modules"] = md
-        tc = md.get("total_configure_ms")
-        res["modules_within_target"] = bool(md.get("recorded")) and isinstance(tc, (int, float)) and tc <= a.modules_target_ms
+        tc, cnt = md.get("total_configure_ms"), md.get("count")
+        if md.get("recorded") and isinstance(cnt, int) and not isinstance(cnt, bool) and cnt >= 1 and num_ok(tc):
+            res["modules_within_target"] = tc <= a.modules_target_ms
+    if res["modules_within_target"] is None:  # UTODO-0038 — 모듈 기록이 없으면 판정 불가(null)이고 RECORDED 에도 사유를 남긴다
+        res["modules_note"] = MODULES_NOTE
+    res["conditions"] = conditions(raw, a, res["load"])
     if a.functional:
         miss = [k for k in ("ui.menu.build", "ui.menu.refresh") if k not in res["ops"]]
         if not (md and md.get("recorded") and isinstance(md.get("build_ms"), (int, float))):
             bad.append("perf.modules recorded=false 또는 build_ms 없음")
-        elif not md.get("count"):  # count 는 기록만 하고 판정을 막지 않는다(team-lead 결정, AC-008 modules≥1 은 otest 가 판정)
-            res["modules_note"] = "호스트가 모듈을 등록하지 않음(BrowserUiHost·DesktopUiHost) — count 경로는 실측 불가"
         if miss:
             bad.append("조작 기록 없음 %s" % ",".join(miss))
         if raw.get("pageerror"):
@@ -143,7 +153,53 @@ def judge(raw, a):
         res.update(status="FAIL" if bad else "FUNCTIONAL_PASS", reason="; ".join(bad) or "기능 확인 통과")
     else:
         res.update(status="INVALID" if bad else "RECORDED", reason="; ".join(bad) or "기록 완료(목표 후보 대비 within_target 표기)")
+    res["budget"] = budget(res, a)
+    if getattr(a, "budget", False) and res["status"] == "RECORDED":  # --budget: 예산 판정으로 상태를 정한다(INVALID 는 그대로)
+        res["status"] = res["budget"]["result"]
+        res["reason"] = "; ".join(res["budget"]["reasons"]) or "예산 통과(메뉴 p95·모듈 Configure)"
     return res
+
+
+def num_ok(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def conditions(raw, a, load):
+    """UTODO-0039·D-74 측정 조건 — 결과와 함께 남긴다. 부하는 기록만 하고 시행 무효·결과 선택에 쓰지 않는다."""
+    ml = raw.get("menu_load") or {}
+    return {"host": a.host, "build_conf": a.conf if a.host == "desktop" else "Release(진단판 bundle)",
+            "bundle": a.bundle if a.host == "web" else None, "build": a.build, "warmup": a.warmup, "n": a.n,
+            "n_total": a.n * len(a.menu_list), "menus": list(a.menu_list), "functional": a.functional,
+            "measure_mode": S.MEASURE_MODE[a.host], "pc_away_required": S.PC_AWAY_REQUIRED, "p95_method": "nearest-rank",
+            "target_ms": a.target_ms, "modules_target_ms": a.modules_target_ms, "timeout_ms": a.timeout_ms,
+            "load1": [dict(menu=m, **{k: (ml.get(m) or {}).get(k) for k in ("load1", "cpu_pct")}) for m in a.menu_list],
+            "cpu_pct": (load or {}).get("cpu_pct_median"), "load_note": "기록만(D-58)"}
+
+
+def budget(res, a):
+    """B20 예산 판정(D-74) — 메뉴 통합 p95 ≤ target_ms, 모듈 전체 Configure ≤ modules_target_ms. 부재·표본 부족·INVALID 는 FAIL."""
+    p95, n, need = res["pooled"]["p95"], res["pooled"]["n"], MIN_N * len(a.menu_list)
+    tc = (res.get("modules") or {}).get("total_configure_ms")
+    why = []
+    if res["status"] not in ("RECORDED", "FUNCTIONAL_PASS"):
+        why.append("측정 무효(%s)" % res["status"])
+    if not num_ok(p95):
+        why.append("메뉴 p95 없음")
+    elif p95 > a.target_ms:
+        why.append("메뉴 p95 %.1fms > %gms" % (p95, a.target_ms))
+    if n < need:
+        why.append("메뉴 표본 n=%d<%d" % (n, need))
+    menu = "FAIL" if why else "PASS"
+    if res["modules_within_target"] is None:
+        why.append("모듈 기록 없음(count=0) — 판정 불가")
+    elif res["modules_within_target"] is False:
+        why.append("모듈 Configure %.1fms > %gms" % (tc, a.modules_target_ms))
+    mods = "PASS" if res["modules_within_target"] is True else "FAIL"
+    return {"p95_ms": p95, "n": n, "n_required": need, "menu_limit_ms": a.target_ms, "menu_result": menu,
+            "modules_total_configure_ms": tc, "modules_count": (res.get("modules") or {}).get("count"),
+            "framework_init_ms": (res.get("modules") or {}).get("framework_init_ms"), "build_ms": (res.get("modules") or {}).get("build_ms"),
+            "modules_limit_ms": a.modules_target_ms, "modules_within_target": res["modules_within_target"], "modules_result": mods,
+            "result": "PASS" if menu == "PASS" and mods == "PASS" else "FAIL", "reasons": why}
 
 
 def write_json(p, v):
@@ -163,6 +219,8 @@ def execute(a, launch, away, log=print):
         pass
     if a.host == "web" and a.port in REJECT_PORTS:
         return dict(base, status="REJECT", reason="포트 %d 거부(사용자 인스턴스·다른 세션 포트)" % a.port), RC["REJECT"]
+    if a.host == "desktop" and not a.conf:  # D-103 — 기동·결과 파일 쓰기 없이 거부(직전 결과를 덮지 않는다)
+        return dict(base, status="INVALID", reason=CONF_REQUIRED), RC["INVALID"]
     out = a.out
     S.away_record(lambda: (away(), "pc_away_monitor check rc"), a.away_state, base["evidence"])  # 기록만 — 비움이 아니어도 띄워 잰다(D-58)
     raw = None
@@ -191,7 +249,7 @@ def parse(argv):
     ap.add_argument("--host", choices=["web", "desktop"], default="web")
     ap.add_argument("--bundle", default=host_identity.path("browser.bundle_release"))
     ap.add_argument("--port", type=int, default=5833)
-    ap.add_argument("--conf", default="Debug", help="데스크톱 구성(run_desktop_bg.sh --conf)")
+    ap.add_argument("--conf", default=None, help="데스크톱 구성(run_desktop_bg.sh --conf). desktop 은 필수 — 없으면 rc 2(D-103)")
     ap.add_argument("--n", type=int, default=None, help="메뉴당 시행 수(기본 20, --functional 은 3)")
     ap.add_argument("--warmup", type=int, default=2)
     ap.add_argument("--menus", default=DEFAULT_MENUS)
@@ -200,6 +258,7 @@ def parse(argv):
     ap.add_argument("--timeout-ms", type=int, default=1000)
     ap.add_argument("--away-state", default=None, help="주면 PC 비움 상태를 기록만 한다(D-58, 측정 조건 아님)")
     ap.add_argument("--functional", action="store_true", help="메뉴당 3회 기능 확인")
+    ap.add_argument("--budget", action="store_true", help="B20 예산 판정 — RECORDED 대신 budget.result(PASS/FAIL)로 상태·rc 를 정한다")
     ap.add_argument("--out")
     ap.add_argument("--build", default="", help="빌드 식별(커밋 등)")
     ap.add_argument("--by", default=os.environ.get("PD_SLOT_OWNER", "perf_menu_open"))
@@ -219,7 +278,7 @@ def main(argv=None):
         return self_test()
     import perf_menu_open_hosts as hosts
     res, rc = execute(a, hosts.launch, lambda: away_check(a.away_state))
-    if rc == RC["REJECT"]:
+    if rc == RC["REJECT"] or res.get("reason") == CONF_REQUIRED:
         print(res["reason"])
     return rc
 

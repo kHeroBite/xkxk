@@ -120,14 +120,19 @@ public sealed class XkxkUiBuilder
         // 모듈별 구성 시간 기록(D3). 마지막 Build 1회분만 남는다.
         var buildStart = Stopwatch.GetTimestamp();
         UiModuleTimings.Begin();
+        var localization = PrepareFramework(); // 모듈 구성 시간과 따로 framework_init_ms 로 남긴다(D-85·D-90). build_ms 에는 포함
 
         var configured = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var session = new UiBuildSession();
+        localization?.SetBuildActive(true); // D-102: 모듈 구성 중 avares:// 사전은 열지 않고 보류(플랫폼 준비 콜백 FlushDeferred 가 적재)
         foreach (var module in _modules)
         {
             ConfigureModule(module, configured, seen, session);
+            UiModuleTimings.Mark("module"); // 진단판 전용(제품판은 호출 자체가 빠짐). 모듈 ID 는 modules[] 순서로 대응(문자열 연결 없음, M1)
         }
+
+        localization?.SetBuildActive(false);
 
         // 모듈 순서와 무관하게 메뉴의 명령(XKUI0405)과 명령 아이콘을 Build 끝에 검사한다. 이 뒤의 모듈 레지스트리 등록은 실행 중 등록이다(ErrorPolicy 미적용).
         if (UiAppContext.Instance.MenuStoreCreated)
@@ -136,14 +141,17 @@ public sealed class XkxkUiBuilder
         }
 
         session.Complete(UiAppContext.Instance.IconStore, Diagnostics);
+        UiModuleTimings.Mark("build.complete");
 
         // B13: 기능 켬·끔 고정 사본 전달, 토큰·글꼴 구성 적용(Build 마다 재적용, 기본 구성이면 무변화).
         UiAppContext.Instance.SetFeatures(Options.Shell.Features.Clone());
         ThemeCatalog.ApplyConfigured(Options.Theme, Diagnostics);
         UiFontsConfigured.Apply(Options.Fonts, Diagnostics);
+        UiModuleTimings.Mark("build.features_theme_fonts");
 
         // B14: 저장소 교체(비 null 만 Host 위에 덮음)와 로그 싱크 1회 등록. 아무것도 구성하지 않으면 무변화.
         ApplyStorage();
+        UiModuleTimings.Mark("build.storage");
 
         // return 과 Throw 양쪽 모두 기록이 끝나도록 분기 앞에서 Complete 한다.
         UiModuleTimings.Complete(Stopwatch.GetElapsedTime(buildStart).TotalMilliseconds);
@@ -154,6 +162,45 @@ public sealed class XkxkUiBuilder
         }
 
         return new XkxkUiApplication(Options, Services, Diagnostics, configured.AsReadOnly());
+    }
+
+    /// <summary>
+    /// 프레임워크 저장소(문구·아이콘·명령·메뉴·창·문구 레지스트리)를 첫 모듈 Configure 전에 만든다(B20 D-85).
+    /// </summary>
+    /// <remarks>
+    /// 이 저장소들은 처음 쓸 때 셸 기본 사전 26개 적재·문화권 적용·생성 아이콘 공급자·셸 기본 명령·메뉴 등록을 한다.
+    /// 지금까지는 첫 모듈이 처음 접근할 때 그 모듈의 Configure 시간에 들어가 모듈 구성 시간이 부풀었다.
+    /// 셸이 기동 때 어차피 만드는 것들이라 하는 일의 양은 같고, 시간만 모듈 구성 시간과 따로 남는다(Build 전체 시간에는 포함).
+    /// 실패하면 여기서는 삼킨다. Lazy 가 예외를 보관하므로 모듈이 접근할 때 같은 예외가 나서 예전처럼 XKUI 모듈 구성 진단으로 보고된다.
+    /// 모듈이 없으면 아무것도 하지 않고 null(예전 동작 유지). 저장소별 시간은 진단판에서만 Mark 로 남는다(D-102).
+    /// </remarks>
+    /// <returns>Build 구간 보류(D-102)에 쓸 문구 레지스트리. 모듈이 없거나 선행 생성이 실패하면 null(예전처럼 바로 연다).</returns>
+    private UiLocalizationRegistry? PrepareFramework()
+    {
+        if (_modules.Count == 0)
+        {
+            return null;
+        }
+
+        var start = Stopwatch.GetTimestamp();
+        var app = UiAppContext.Instance;
+        UiLocalizationRegistry? localization = null;
+        try
+        {
+            _ = app.CoreLoc; UiModuleTimings.Mark("framework.loc");
+            _ = app.IconStore; UiModuleTimings.Mark("framework.icons");
+            _ = app.CommandStore; UiModuleTimings.Mark("framework.commands");
+            _ = app.MenuStore; UiModuleTimings.Mark("framework.menus");
+            _ = app.WindowStore; UiModuleTimings.Mark("framework.windows");
+            localization = app.LocalizationStore; UiModuleTimings.Mark("framework.localization");
+        }
+        catch (Exception)
+        {
+            // 의도적으로 삼킨다. 같은 예외는 모듈 접근 때 다시 나서 모듈 구성 진단으로 남는다(위 remarks).
+        }
+
+        UiModuleTimings.SetFrameworkInit(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+        return localization;
     }
 
     private void ConfigureModule(UiModule module, List<string> configured, HashSet<string> seen, UiBuildSession session)

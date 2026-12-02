@@ -95,15 +95,25 @@ public static class AutomationBridge
         {
             exitCode = 1;
             perf.SetMetric("automation_error", 1);
-            await WriteAsync((o.PerfOut ?? o.Screenshot ?? "automation") + ".error.txt", Encoding.UTF8.GetBytes(ex.ToString()));
+            try { await WriteAsync((o.PerfOut ?? o.Screenshot ?? "automation") + ".error.txt", Encoding.UTF8.GetBytes(ex.ToString())); }
+            catch (Exception wex) { Console.Error.WriteLine("automation 오류 기록 실패: " + wex.Message + "\n" + ex); } // UTODO-0094 — 오류 기록 쓰기 실패도 종료 경로를 막지 않는다
         }
 
         perf.BeginPhase(null);
         if (o.PerfOut is { } perfOut)
         {
-            var json = perf.ToJson(Platform);
-            if (OperatingSystem.IsBrowser()) { Console.WriteLine("PERF_JSON:" + json.ReplaceLineEndings(" ")); } // headless 시험이 console 에서 회수
-            await WriteAsync(perfOut, Encoding.UTF8.GetBytes(json));
+            try // UTODO-0094 — perf.json 쓰기 실패(IOException 등)도 아래 RequestExit 종료 경로로 보낸다(전에는 예외가 빠져나가 앱이 끝나지 않았다)
+            {
+                var json = perf.ToJson(Platform);
+                if (OperatingSystem.IsBrowser()) { Console.WriteLine("PERF_JSON:" + json.ReplaceLineEndings(" ")); } // headless 시험이 console 에서 회수
+                await WriteAsync(perfOut, Encoding.UTF8.GetBytes(json));
+            }
+            catch (Exception ex)
+            {
+                exitCode = 1;
+                perf.SetMetric("automation_error", 1);
+                Console.Error.WriteLine("perf-out 쓰기 실패: " + perfOut + " — " + ex.Message);
+            }
         }
 
         if (o.ExitAfter is not null || exitCode != 0) { perf.Stop(); App.RequestExit(); }

@@ -12,7 +12,6 @@
 #   console_error_zero: Chrome 콘솔 오류 0건(console.error·예외·렌더러 충돌. pdchrome 의 탐색 기록 NAVIGATED·CONTEXTS_CLEARED 는 오류가 아니라 제외)
 import json, os, sys, time
 UI = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-ROOTD = os.path.abspath(os.path.join(UI, "..", ".."))
 sys.path.insert(0, os.path.join(UI, "test/web/measure"))
 sys.path.insert(0, os.path.join(UI, "test/desktop/measure"))
 import dc_common as dc  # noqa: E402

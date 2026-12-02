@@ -49,7 +49,14 @@ public sealed partial class Loc : INotifyPropertyChanged, IUiLocalizer
     //   00:27 기동 실패(TypeInitializationException ← NRE, odev-4b 실측)의 원인이었다.
 
     /// <summary>경고 기록(누락 키·중복 키). 기본은 Console(호스트 로그로 들어간다).</summary>
-    public static Action<string> Warn { get; set; } = m => Console.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [loc] {m}");
+    public static Action<string> Warn { get; set; } = m =>
+    {
+        var now = DateTime.Now;
+        UiModuleTimings.Mark("loc.warn_now"); // 진단판 전용(D-118) — 첫 지역 시각 조회(시간대 초기화)까지
+        var line = $"{now:yyyy-MM-dd HH:mm:ss.fff} [loc] {m}";
+        UiModuleTimings.Mark("loc.warn_format"); // 진단판 전용(D-117) — 시각 조회·포맷까지. 제품판은 호출이 빠지고 출력 글자는 같다
+        Console.WriteLine(line);
+    };
 
     /// <summary>앱 컨텍스트의 문구 서비스(<c>XkxkUi.Current.Localization</c>)로의 위임 접근자. B04 위임, B16 Obsolete 예고·B21 제거.</summary>
     public static Loc Instance => UiAppContext.Instance.CoreLoc;

@@ -1,0 +1,25 @@
+<!-- 문구 레지스트리 Build 구간 보류(D-102) 자기시험 — 셸을 참조하고 Avalonia.Headless 로 플랫폼 유무 3사례(UseXkxkUi 유무)를 자식 프로세스로 돌린다 -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>xkxk.frameworks.ui.test.unit.localization_build_defer</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 소비자 관점: 셸 공개 형식만 쓴다(InternalsVisibleTo·NonPublic 리플렉션 없음) -->
+    <ProjectReference Include="../../../src/xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj" />
+    <PackageReference Include="Avalonia.Headless" Version="12.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- avares://LocalizationBuildDeferCheck/Loc/ldc.{lang}.json -->
+    <AvaloniaResource Include="Loc/*.json" />
+  </ItemGroup>
+
+</Project>

@@ -26,7 +26,7 @@ internal static class RemoteMenuOpenCommands
     public static void Register(RemoteCommandRouter r)
     {
         r.Register("menu.open", "메뉴 열기 측정(B08) id=<메뉴 AutomationId> [close=true] [timeoutMs=1000] → {id,opened,sync_ms,first_frame_ms,timed_out,items,popup_kind:popup_root|overlay}. 이미 열린 메뉴는 오류(닫고 다시 잰다). PerfProbe 조작 ui.menu.open.firstframe(sync=열기 동기 구간, frame=첫 프레임까지)", OpenAsync);
-        r.Register("perf.modules", "빌더 모듈 구성 시간(B08) → {recorded,build_ms,total_configure_ms,count,modules:[{order,id,configure_ms,ok}]}. 마지막 Build 1회분, Build 전이면 recorded=false", _ => Modules());
+        r.Register("perf.modules", "빌더 모듈 구성 시간(B08) → {recorded,build_ms,framework_init_ms,total_configure_ms,count,modules:[{order,id,configure_ms,ok}],stages:[{name,ms}]}. 마지막 Build 1회분, Build 전이면 recorded=false. framework_init_ms 는 모듈 구성 전 프레임워크 선행 초기화(build_ms 에 포함, total_configure_ms 밖, 모듈 0개·Build 전이면 null — D-90). stages 는 하위 구간(framework.*·module.to_*·localization.*·module·build.*, 앞 구간 끝부터 ms, module 은 modules[] 순서 — D-102·D-113)", _ => Modules());
     }
 
     private static async Task<JsonNode?> OpenAsync(JsonObject a)
@@ -122,10 +122,24 @@ internal static class RemoteMenuOpenCommands
         {
             ["recorded"] = recorded,
             ["build_ms"] = buildMs is { } b ? Math.Round(b, 3) : null,
+            ["framework_init_ms"] = UiModuleTimings.FrameworkInitMs is { } fi ? Math.Round(fi, 3) : null, // D-90 — 선행 초기화를 숨기지 않고 공개(판정은 total_configure_ms)
             ["total_configure_ms"] = Math.Round(total, 3),
             ["count"] = modules.Count,
             ["modules"] = arr,
+            ["stages"] = Stages(),
         };
+    }
+
+    /// <summary>진단판 하위 구간(D-102) → [{name,ms}] 기록 순서. 이름은 framework.*·module.to_&lt;보기&gt;·localization.pre_probe·localization.probe·module(modules[] 순서)·build.* 이고 ms 는 앞 구간 끝부터의 경과다.</summary>
+    private static JsonArray Stages()
+    {
+        var arr = new JsonArray();
+        foreach (var (name, ms) in UiModuleTimings.StageSnapshot())
+        {
+            arr.Add((JsonNode)new JsonObject { ["name"] = name, ["ms"] = Math.Round(ms, 3) }); // 비제네릭 Add(JsonNode?) — IL2026 회피(위 modules 와 같음)
+        }
+
+        return arr;
     }
 
     /// <summary>대상이 속한 메뉴 표면(가장 가까운 MenuBase)의 최상위 항목 중 열린 것의 ID(없으면 머리글). 표면이 없으면 빈 배열.</summary>

@@ -178,22 +178,17 @@ public sealed partial class UiSettings : ObservableObject
             _themes.InstallWatchers(_app);
         }
 
+        SeedConfiguredFontSizes(); // 구성한 기본 크기를 첫 전체 적용 전에 넣는다(D-92 — 옛 3단계 재적용 생략). 필드만 바꿔 저장·알림 없음. 저장본이 있으면 LoadFromDto 가 덮는다
         Apply();
     }
 
     /// <summary>시작 3단계(휠·키 처리기 등록 뒤): 저장값 비동기 복원. 끝나면 Loaded 완료.</summary>
-    public void StartLoad()
-    {
-        SeedConfiguredFontSizes(); // 구성한 기본 크기를 저장 복원 전 기본값으로 둔다(저장값이 있으면 복원이 덮는다)
-        _ = _persist.LoadAndSignalAsync();
-    }
+    public void StartLoad() => _ = _persist.LoadAndSignalAsync();
 
     private void SeedConfiguredFontSizes()
     {
         if (UiFontsConfigured.ShellSize is { } shell) { _shellFontSize = shell; }
         if (UiFontsConfigured.DocumentSize is { } doc) { _documentDefault = doc; _baseFontSize = doc; }
-        // 2단계 Apply 가 내장 기본값으로 쓴 셸·문서 글자 토큰(PdFontBase 등)을 구성값으로 다시 쓴다(저장 안 함, 구성 없으면 무동작). 저장본이 있으면 LoadFromDto 가 사용자 값으로 다시 덮는다.
-        if (UiFontsConfigured.ShellSize is not null || UiFontsConfigured.DocumentSize is not null) { Apply(ApplyParts.Shell | ApplyParts.DocScope); }
     }
 
     private static bool EffectiveIsDark() => XkxkUi.Current.Themes.Requested.Base == ThemeBase.Dark;
@@ -241,8 +236,11 @@ public sealed partial class UiSettings : ObservableObject
 
     internal void ApplyAndSave(ApplyParts parts)
     {
+        // 복원 중(LoadFromDto)에는 부분 적용을 생략한다(D-92). 끝의 Apply() 가 전체를 강제로 한 번에 적용한다. 저장은 원래 복원 중에 하지 않았다
+        if (IsLoading) { return; }
+
         Apply(parts);
-        if (!IsLoading) { using (Op("ui.save.start")) { _ = SaveAsync(); } } // 저장 시작(동기 부분) 계측 — 제품판은 빈 범위
+        using (Op("ui.save.start")) { _ = SaveAsync(); } // 저장 시작(동기 부분) 계측 — 제품판은 빈 범위
     }
 
     /// <summary>저장 스냅샷. 채우는 순서는 분할 전과 같다(기본 → 테마 → 창 크롬·윈도우 → 언어 → 시스템).</summary>
@@ -268,6 +266,12 @@ public sealed partial class UiSettings : ObservableObject
     /// <summary>복원(UiSettingsStore.LoadAsync 가 Loading=true 로 호출). 사용자 테마를 먼저 불러와야 테마 Id 를 해석할 수 있다.</summary>
     internal void LoadFromDto(UiSettingsDto dto)
     {
+        try { LoadValuesFromDto(dto); }
+        finally { Apply(); } // 모드 값이 같아 setter 가 건너뛰어도 복원한 테마 Id 를 반영. 복원 중 부분 적용은 생략되므로(ApplyAndSave) 도중 예외가 나도 지금 값 전체를 적용한다
+    }
+
+    private void LoadValuesFromDto(UiSettingsDto dto)
+    {
         _themes.LoadDto(dto);
         _window.LoadDto(dto);
         _language.LoadDto(dto);
@@ -286,7 +290,6 @@ public sealed partial class UiSettings : ObservableObject
         ShellFontSize = _shellUser ?? UiFontsConfigured.ShellSize ?? DefaultFontSize;
         ShellTabStripHeight = dto.ShellTabStripHeight ?? DefaultShellTabStripHeight;
         LoadShellDto(dto); // 옛 저장본(키 없음)은 Auto
-        Apply(); // 모드 값이 같아 setter 가 건너뛰어도 복원한 테마 Id 를 반영
     }
 
     private void RelayChanging(object? sender, PropertyChangingEventArgs e) => OnPropertyChanging(e);
