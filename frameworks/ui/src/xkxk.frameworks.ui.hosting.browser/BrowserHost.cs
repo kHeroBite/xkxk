@@ -38,6 +38,7 @@ public static partial class BrowserHost
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(options);
         StartupTiming.TryMark("main-entered"); // 시작 구간 계측(main.js __pdStartup) — 런타임이 C# Main 에 들어온 시점
+        InstallPreFrameClock(); // 첫 프레임 전 지역 시각은 JS 오프셋으로(UTODO-0097) — 첫 프레임 뒤 StartupTiming 이 지운다
         var appArgs = new List<string>();
         string? layoutKey = null;
         string? formFactor = null;

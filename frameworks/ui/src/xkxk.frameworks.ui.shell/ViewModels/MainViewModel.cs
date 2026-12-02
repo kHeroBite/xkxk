@@ -207,7 +207,7 @@ public sealed class MainViewModel : ObservableObject
 
     public void AddLog(string line)
     {
-        LogLines.Insert(0, $"{DateTime.Now:HH:mm:ss} {line}");
+        LogLines.Insert(0, PreFrameClock.Format(PreFrameClock.LocalNow(), "HH:mm:ss") + " " + line); // $"{DateTime.Now:HH:mm:ss} {line}" 와 같은 글자(UTODO-0097·D-133)
         while (LogLines.Count > MaxLogLines)
         {
             LogLines.RemoveAt(LogLines.Count - 1);

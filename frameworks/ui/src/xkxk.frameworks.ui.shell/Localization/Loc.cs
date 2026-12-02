@@ -51,9 +51,9 @@ public sealed partial class Loc : INotifyPropertyChanged, IUiLocalizer
     /// <summary>경고 기록(누락 키·중복 키). 기본은 Console(호스트 로그로 들어간다).</summary>
     public static Action<string> Warn { get; set; } = m =>
     {
-        var now = DateTime.Now;
+        var now = PreFrameClock.LocalNow(); // DateTime.Now 와 같은 값 — 웹 첫 프레임 전에는 시간대 초기화 없이(UTODO-0097)
         UiModuleTimings.Mark("loc.warn_now"); // 진단판 전용(D-118) — 첫 지역 시각 조회(시간대 초기화)까지
-        var line = $"{now:yyyy-MM-dd HH:mm:ss.fff} [loc] {m}";
+        var line = PreFrameClock.Format(now, "yyyy-MM-dd HH:mm:ss.fff") + " [loc] " + m; // $"{now:…}" 와 같은 글자 — 첫 프레임 전에는 문화권 날짜 형식 적재 없이(D-133)
         UiModuleTimings.Mark("loc.warn_format"); // 진단판 전용(D-117) — 시각 조회·포맷까지. 제품판은 호출이 빠지고 출력 글자는 같다
         Console.WriteLine(line);
     };

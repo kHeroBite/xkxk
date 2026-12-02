@@ -83,7 +83,7 @@ public static class PdLog
             return;
         }
 
-        var entry = new PdLogEntry(DateTimeOffset.Now, level, category, message);
+        var entry = new PdLogEntry(PreFrameClock.LocalNowOffset(), level, category, message); // DateTimeOffset.Now 와 같은 값 — 웹 첫 프레임 전에는 시간대 초기화 없이(UTODO-0097)
         foreach (var sink in s_sinks) // 배열 교체 방식이라 순회 중 추가·제거에 안전
         {
             try

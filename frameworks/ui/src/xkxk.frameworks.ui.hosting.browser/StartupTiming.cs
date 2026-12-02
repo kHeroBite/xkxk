@@ -39,13 +39,18 @@ internal static partial class StartupTiming
         var view = (Application.Current?.ApplicationLifetime as ISingleViewApplicationLifetime)?.MainView;
         if (view is not null && TopLevel.GetTopLevel(view) is { } top)
         {
-            top.RequestAnimationFrame(_ => top.RequestAnimationFrame(_ => TryMark("first-frame")));
+            top.RequestAnimationFrame(_ => top.RequestAnimationFrame(_ =>
+            {
+                TryMark("first-frame");
+                BrowserHost.ReleasePreFrameClock(); // 첫 프레임 뒤부터 원래 DateTime.Now(UTODO-0097)
+            }));
             return;
         }
 
         if (tries >= MaxViewWait)
         {
             TryMark("first-frame-fallback"); // 화면 판정 실패 — 로딩 문구는 걷되, 측정값으로 쓰지 않게 이름을 달리한다
+            BrowserHost.ReleasePreFrameClock();
             return;
         }
 

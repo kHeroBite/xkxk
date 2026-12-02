@@ -23,6 +23,9 @@ globalThis.__pdRenderer = () => {
     return 'none';
 };
 
+// 첫 프레임 전 지역 시각 공급자(UTODO-0097) — BrowserHost 가 첫 프레임 전에만 JSImport 로 불러 .NET 시간대 초기화 없이 지역 시각을 만든다. 반환은 UTC 대비 분(동쪽 +, 예 서울 540)이며 호출마다 다시 계산한다
+globalThis.__pdLocalOffsetMinutes = () => -new Date().getTimezoneOffset();
+
 // OS '애니메이션 줄이기'(prefers-reduced-motion: reduce) — BrowserMotionPreference 가 JSImport 로 읽고 변경을 구독한다. matchMedia 미지원·예외면 false(웹 시험은 CDP Emulation.setEmulatedMedia 로 바꾼다)
 globalThis.__pdReducedMotion = () => {
     try { return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { return false; }

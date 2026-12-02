@@ -4,6 +4,17 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-03 — 별별UI B20 UTODO-0097 첫 프레임 전 지역 시각 구조 개선·rt5 판정 11/16(O4, B20 oroof 반복 1, conv_179594258694)
+- 결정. D-132(설계 승인)~D-138, 판정 D-139~D-141. 원인은 첫 프레임 전 첫 `DateTime.Now` 약 25ms 이며, odev-9 는 .NET 소스를 근거로 대부분이 ko-KR 문화권 날짜 형식(ICU) 첫 적재라고 추정했다(D-133).
+- 앱 변경. 신규 `src/xkxk.frameworks.ui.data/Logging/PreFrameClock.cs`·`src/xkxk.frameworks.ui.shell/Framework/PreFrameClock.cs`(internal)가 첫 프레임 전에는 JS 오프셋 공급자로 지역 시각을 만들고, 내장 4개 문화권(ko-KR·en-US·zh-CN·ja-JP)은 불변 문화권으로 포맷한다(글자 동일). `Loc.cs`·`MainViewModel.cs`(AddLog)·`NotificationPanelViewModel.cs`(TimeText, D-134)·`PdLog.cs` 를 한 줄씩 바꿨다. `BrowserHost.cs`·`BrowserHost.Interop.cs`·`StartupTiming.cs` 는 공급자 설치·첫 프레임 뒤 해제·Background 예열을 맡고 `host_bridge.js` 가 오프셋을 준다. 데스크톱·Android 는 `OperatingSystem.IsBrowser()` 로 경로를 막았다(D-135). `TestForce` 는 자동 속성으로 바꿔 CS0649 를 없앴다(D-138). 공개 API 0 변경, 새 경고 0, 최종 소스 지문 ee10817cb9db1d9707b7885e5321fa90, 8축 빌드 rc=0(AC-1004 갱신). 단위 시험 `test/unit/preframe_clock` 234/234 PASS.
+- 진단 wm9(D-134 판). 시간대·DTFI 적재가 7회 모두 첫 프레임 뒤로 옮겨졌다. 기준 62e9bcd 대비 `build_ms` 293.8 대 385.9ms, 첫 프레임 12774 대 14967ms. `loc.warn_format` 잔여 중앙값 11.1ms. 직접 만든 포맷터(안 X)는 Build 구조 차이가 더 커 보류했다(D-137, UTODO-0101).
+- rt5 최종 판정(`logs/b20/perf_budget.json`, 2026-12-03 01:50). 16개 중 11 PASS·5 FAIL·MISSING 0. 데스크톱 7개(PERF-01-Work +0.471%·+0.827%, R2R 1550.45ms, PERF-11·PERF-12 데스크톱 2종, MENU-desktop 10.356ms, MODULES-desktop 17.724ms·build −4.6%·hmc −2.0%), Fold5 3개(681·834ms·−1.739%), WEB-BUNDLE +1.0% 은 PASS 다. 웹 5개(PERF-05 abs 8367.2·10139.1ms, PERF-12-rel-web +20.97%, PERF-12-effect-web +20.62%, MENU-web 202.7ms, MODULES-web 371.2ms·build 245.5→369.25ms)는 D-75 2배 재측정 뒤에도 FAIL 이다. 웹 측정 때 다른 세션으로 CPU 가 포화됐다(load1 15~48, idle 1%, D-139). 기준판도 한도를 넘었고 같은 시간대 상대 비교인 PERF-05 rel 은 −26.19% 로 PASS 다. 정본 a18 §9.0.
+- A15(AC-1006) FAIL. `menu_icons_judge` 가 vsock 시간 초과로 실행되지 못했고, live 재실행은 Fold5 adb shell 무응답으로 중단했다(D-140). A16(AC-1020)은 GitLab 서버가 필요해 실행하지 않았다.
+- 사건. otest-1 이 보류 지시를 세 번 받고도 수정 전 판으로 rt4 를 끝까지 돌려 판정 파일을 덮어썼다. TaskStop 으로 바꿨고 rt4 값은 기록으로 남겼다(D-135·D-136, 원자료 `logs/b20/raw/*_rt4*`·rt2 사본 `logs/b20/raw/ac_rt2_snapshot/`).
+- goal otest_done 은 PARTIAL(A7·A10·A11·A12·A15·A16)이다. 사용자 결정 D-141 로 FAIL 을 유지하고 다음 사이클로 넘긴다. DONE 은 사용자 `/odonewaiver` 1회 면제로 들어왔다.
+- 향후 과제. UTODO-0097 진행분 기록, 새 과제 UTODO-0100~0105(웹 저부하 재측정·측정 정책, MODULES-web Build 구조 개선, A15 vsock 재시험, A16 로컬 Runner CI, done_gate 면제 소비 결함 하네스 인계, Fold5 adb shell 무응답 확인).
+- 결과. UTODO-0097 부분 완료(첫 프레임 전 이동 확인, 웹 판정 5건 이월).
+
 ## 2026-12-02 — 별별UI B20 F6 성능 예산 최종 판정 15/16·판정기 정본 맞춤·A15 판정기 화면 밖(O4, B20 단일 batch, conv_179594258694)
 - 결정(UADR-0026). 성능 예산 최종 판정은 본문 §7 지표 7종을 판정 id 16개로 화면 밖·헤드리스 조건(D-58)에서 재고 `test/framework/judge/perf_budget_judge.py` 로 종합한다. 후보 목표값은 완화 없이 쓰고 기준판은 데스크톱 상대 b06954b·나머지 25c31b6 이다. 정본은 `plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a18_성능예산_최종판정.md`(§9 결과 표).
 - 도구. 예산 측정 `perf_budget_desktop.py`·`perf_budget_web.py`(PERF-05 `perf_budget_web_perf05.py`·`perf_web_serve.py`)·`perf_fold5_budget.py`·`web_bundle_size.py` 와 자기시험, 종합 판정기 `perf_budget_judge.py`(모듈 판정 `perf_budget_judge_modules.py`·자기시험), 기준판 교대 비교 `d90_compare.py`(공식은 중앙값 규칙, 통계는 보조). Fold5 도구가 Android 16 print-state 숫자(D-97)·Displayed 형식(D-99)을 못 읽던 결함을 고쳐 PERF-09 를 냈다. `perf_menu_open.py` 는 데스크톱 `--conf` 필수(D-103), `RECORDED` 에도 `modules_note`·`count=0` 이면 null(UTODO-0038), 측정 조건 `conditions` 기록(UTODO-0039).

@@ -118,6 +118,74 @@ public static partial class BrowserHost
     [JSImport("globalThis.__pdRenderer")]
     private static partial string GetRenderer();
 
+    /// <summary>첫 프레임 전 지역 시각 공급자 키(UTODO-0097). data·shell 의 PreFrameClock.Key 와 같은 문자열이어야 한다.</summary>
+    private const string PreFrameClockKey = "xkxk.ui.preframe.localOffsetMinutes";
+
+    /// <summary>host_bridge.js __pdLocalOffsetMinutes: 지금 순간의 지역 오프셋(UTC 대비 분, 동쪽 +). 호출마다 다시 계산해 일광절약 전환도 따른다.</summary>
+    [JSImport("globalThis.__pdLocalOffsetMinutes")]
+    private static partial double LocalOffsetMinutes();
+
+    /// <summary>
+    /// 첫 프레임 전 지역 시각 공급자를 건다(UTODO-0097). 그동안 Loc.Warn·알림 seed·셸 로그·PdLog 가 .NET 시간대 초기화(WASM 약 24ms) 없이 같은 지역 시각을 만든다.
+    /// JS 함수가 없거나(다른 진입 페이지) 시험 호출이 실패하면 걸지 않는다 — 지금과 같은 DateTime.Now 경로다.
+    /// </summary>
+    private static void InstallPreFrameClock()
+    {
+        try
+        {
+            _ = LocalOffsetMinutes();
+            AppContext.SetData(PreFrameClockKey, (Func<double>)LocalOffsetMinutes);
+        }
+        catch (JSException)
+        {
+            // 공급자 없음 — 기본 경로
+        }
+    }
+
+    /// <summary>첫 프레임 뒤: 공급자를 지워 이후는 원래 DateTime.Now 로 돌리고, 문화권 날짜 형식 적재(D-133)·시간대 초기화(D-132)를 Background 우선순위로 1회 미리 한다.</summary>
+    internal static void ReleasePreFrameClock()
+    {
+        if (AppContext.GetData(PreFrameClockKey) is not Func<double> provider)
+        {
+            return;
+        }
+
+        AppContext.SetData(PreFrameClockKey, null);
+        Avalonia.Threading.Dispatcher.UIThread.Post(() => WarmTimeZone(provider), Avalonia.Threading.DispatcherPriority.Background);
+    }
+
+    private static void WarmTimeZone(Func<double> provider)
+    {
+#if PD_DIAGNOSTICS
+        // D-133 진단: ① 문화권 날짜 형식(DTFI·ICU) 첫 적재 ② 시간대 첫 초기화 ③ 시간대만 다시 만든 비용(문화권 적재 뒤 순수 시간대 비용)을 따로 잰다
+        StartupTiming.TryMark("tz-warm-start");
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        _ = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.TimeSeparator;
+        var dtfiMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        start = System.Diagnostics.Stopwatch.GetTimestamp();
+        var now = DateTimeOffset.Now; // 첫 실제 시간대 초기화 — 첫 프레임 뒤로 옮겨졌는지 진단판에서 비용을 남긴다
+        var ms = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        StartupTiming.TryMark("tz-warm-end");
+        TimeZoneInfo.ClearCachedData();
+        start = System.Diagnostics.Stopwatch.GetTimestamp();
+        _ = TimeZoneInfo.Local.BaseUtcOffset;
+        var reinitMs = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+        double js;
+        try { js = provider(); }
+        catch (JSException) { js = double.NaN; }
+        var net = now.Offset.TotalMinutes;
+        Console.WriteLine(FormattableString.Invariant($"[host] tz.warm ms={ms:F2} dtfi.ms={dtfiMs:F2} tz.reinit.ms={reinitMs:F2} offset.provider={js} offset.net={net} match={js == net}"));
+        if (js != net)
+        {
+            xkxk.frameworks.ui.shell.Localization.Loc.Warn(FormattableString.Invariant($"첫 프레임 전 지역 시각 공급자 오프셋 불일치 provider={js} net={net}(분) — 첫 프레임 전 시각이 .NET 지역 시각과 다를 수 있다"));
+        }
+#else
+        _ = provider;
+        _ = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.TimeSeparator; // 첫 프레임 전에 미룬 문화권 날짜 형식 적재(D-133)
+        _ = DateTime.Now; // 첫 실제 시간대 초기화를 첫 프레임 뒤 한가한 때로 옮긴다
+#endif
+    }
+
     // 임베드 한글 폰트(NotoSansKR-Regular-subset.ttf, 패밀리명 "Noto Sans KR"). 기본은 글꼴 전용 어셈블리 xkxk.frameworks.ui.fonts(-p:PdFontAssembly=false 면 실행 어셈블리 xkxk.frameworks.ui.browser, B11-3 에서 이름 전환)
 #if PD_FONT_ASSEMBLY
     private const string KoreanFont = "avares://xkxk.frameworks.ui.fonts/Assets/Fonts#Noto Sans KR";

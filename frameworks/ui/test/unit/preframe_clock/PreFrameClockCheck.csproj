@@ -1,0 +1,20 @@
+<!-- 첫 프레임 전 지역 시각 공급자(UTODO-0097) 자기시험 — data·shell 의 internal PreFrameClock 원본 파일을 그대로 넣어 컴파일한다(InternalsVisibleTo 없이) -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>xkxk.frameworks.ui.test.unit.preframe_clock</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 시험 대상 원본(복사 아님 — 링크). 두 사본은 BCL 만 참조해 다른 프로젝트 참조가 필요 없다 -->
+    <Compile Include="../../../src/xkxk.frameworks.ui.data/Logging/PreFrameClock.cs" Link="Src/DataPreFrameClock.cs" />
+    <Compile Include="../../../src/xkxk.frameworks.ui.shell/Framework/PreFrameClock.cs" Link="Src/ShellPreFrameClock.cs" />
+  </ItemGroup>
+
+</Project>

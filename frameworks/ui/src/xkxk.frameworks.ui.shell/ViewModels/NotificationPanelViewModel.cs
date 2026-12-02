@@ -13,7 +13,7 @@ namespace xkxk.frameworks.ui.shell.ViewModels;
 /// <summary>알림 1건(PoC 샘플). 분류·제목·내용은 표시 시점 언어로 만든 문자열이다.</summary>
 public sealed record NotificationItem(DateTime Time, string Category, string Title, string Message)
 {
-    public string TimeText => Time.ToString("HH:mm");
+    public string TimeText => PreFrameClock.Format(Time, "HH:mm"); // Time.ToString("HH:mm") 와 같은 글자 — 첫 프레임 전에는 문화권 날짜 형식 적재 없이(D-134)
 
     /// <summary>
     /// 사람이 읽는 이름(제목 — 내용, 분류 시각). 목록 항목(ListBoxItem)의 UIA 이름은 자식이 TextBlock 하나가 아니면
@@ -35,7 +35,7 @@ public sealed class NotificationPanelViewModel : Tool
         (2, "approval"), (9, "ticket"), (25, "contract"), (60, "messenger"), (180, "system"),
     };
 
-    private readonly DateTime _seededAt = DateTime.Now;
+    private readonly DateTime _seededAt = PreFrameClock.LocalNow(); // DateTime.Now 와 같은 값 — 웹 첫 프레임 전에는 시간대 초기화 없이(UTODO-0097)
 
     /// <summary>실행 중 들어온 알림(새것이 앞). 언어가 바뀌어도 남도록 문구가 아니라 사전 키로 보관한다.</summary>
     private readonly List<(DateTime Time, string CategoryKey, string TitleKey, string MessageKey)> _pushed = new();
