@@ -23,6 +23,9 @@ internal sealed partial class ManifestReader
 
     private readonly string _path;
     private readonly ImmutableArray<ManifestDiagnostic>.Builder _diagnostics = ImmutableArray.CreateBuilder<ManifestDiagnostic>();
+    private readonly ImmutableArray<ManifestWindow>.Builder _windows = ImmutableArray.CreateBuilder<ManifestWindow>();
+    private readonly ImmutableArray<ManifestIcon>.Builder _icons = ImmutableArray.CreateBuilder<ManifestIcon>();
+    private readonly ImmutableArray<ManifestString>.Builder _strings = ImmutableArray.CreateBuilder<ManifestString>();
     private bool _itemFailed;
 
     private ManifestReader(string path) => _path = path;
@@ -37,6 +40,9 @@ internal sealed partial class ManifestReader
         return new ManifestFile(path,
             new EquatableArray<ManifestCommand>(commands.ToImmutable()),
             new EquatableArray<ManifestMenu>(menus.ToImmutable()),
+            new EquatableArray<ManifestWindow>(reader._windows.ToImmutable()),
+            new EquatableArray<ManifestIcon>(reader._icons.ToImmutable()),
+            new EquatableArray<ManifestString>(reader._strings.ToImmutable()),
             new EquatableArray<ManifestDiagnostic>(reader._diagnostics.ToImmutable()));
     }
 
@@ -92,9 +98,13 @@ internal sealed partial class ManifestReader
                         ReadArray(property.Value, "menus", (e, p, i) => ReadMenu(e, p, i, menus));
                         break;
                     case "windows":
+                        ReadArray(property.Value, "windows", ReadWindow);
+                        break;
                     case "icons":
+                        ReadArray(property.Value, "icons", ReadIcon);
+                        break;
                     case "strings":
-                        Report("XKUIGEN003", "UnsupportedSection", property.Name);
+                        ReadArray(property.Value, "strings", ReadString);
                         break;
                     default:
                         UnknownKey(property.Name);
@@ -214,12 +224,19 @@ internal sealed partial class ManifestReader
         return value.Text.Trim();
     }
 
-    /// <summary>점으로 이은 C# 식별자인지 본다. 기호를 해석하지는 않는다(a20 §3.4).</summary>
+    /// <summary>
+    /// 점으로 이은 C# 식별자인지 본다. 기호를 해석하지는 않는다(a20 §3.4).
+    /// 한 마디짜리 기본 제공 형식 키워드(예 <c>string</c>)는 형식 참조(<c>args: "@string"</c>, a20 §9.9)로 허용한다.
+    /// </summary>
     internal static bool IsSymbol(string text)
     {
         if (text.Length == 0)
         {
             return false;
+        }
+        if (SyntaxFacts.IsPredefinedType(SyntaxFacts.GetKeywordKind(text)))
+        {
+            return true;
         }
         foreach (var part in text.Split('.'))
         {
@@ -244,10 +261,13 @@ internal sealed partial class ManifestReader
 
     private void UnknownKey(string path) => Report("XKUIGEN002", "UnknownKey", path);
 
-    private void Fail(string key, params string[] args)
+    private void Fail(string key, params string[] args) => FailWith("XKUIGEN004", key, args);
+
+    /// <summary>항목을 실패로 표시하고 진단을 남긴다(실패 항목은 모델에 넣지 않는다).</summary>
+    private void FailWith(string id, string key, params string[] args)
     {
         _itemFailed = true;
-        Report("XKUIGEN004", key, args);
+        Report(id, key, args);
     }
 
     private void Report(string id, string key, params string[] args) => ReportAt(id, 0, 0, key, args);

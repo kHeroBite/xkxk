@@ -1,23 +1,29 @@
-# 매니페스트 동등성 판정기 — 시험대 손 코드 모드 판과 매니페스트 모드(XkxkUiManifestMode=true) 판의 메뉴·명령 레지스트리가 같은지 대조한다(B22 a20 §8, AC-1210)
+# 매니페스트 동등성 판정기 — 시험대 손 코드 모드 판과 매니페스트 모드(XkxkUiManifestMode=true) 판의 메뉴·명령(B22, AC-1210)·창·아이콘·문구(B23, AC-1310) 레지스트리가 같은지 대조한다(a20 §8·§9.10)
 """사용:
   python3 -B test/framework/judge/manifest_equivalence.py --self-test                  (앱 없음 — 대조 로직만, 자기시험은 manifest_equivalence_selftest.py)
   python3 -B test/framework/judge/manifest_equivalence.py --build [--hand-conf MeHand --manifest-conf MeManifest] [--props "-p:PdBench=true"]
         → 두 판을 tools/build_desktop.sh Work(PD_OUT_NAME=<conf>)로 차례로 빌드한다(빌드 잠금 직렬, 수 분 — 분리 실행 권장)
+          두 판 모두 -p:XkxkUiEquivalenceSample=true 를 더한다(아이콘 표본·testbed.registry_extra, a20 §9.9 D-176)
   python3 -B test/framework/judge/manifest_equivalence.py --host desktop [--hand-conf MeHand --manifest-conf MeManifest] [--save-dir <폴더>] [--out <결과.json>] [--ac AC-1210]
         → 두 판을 차례로 화면 밖·임시 --data-dir 로 기동해 원격 읽기 명령 결과를 받아 대조한다(자기 PID 만 정리, customization_smoke 기동기 재사용)
   python3 -B test/framework/judge/manifest_equivalence.py --hand <손.json> --manifest <매니페스트.json> [--out …] [--ac …]   (저장한 두 스냅샷만 대조)
-읽는 원격 명령(읽기 전용): registry.dump · menu.list id=shell.mnuFile · menu.icons id=shell.mnuFile · nav.menu
+  --b22-only 면 창·아이콘·문구(B23) 대조를 빼고 메뉴·명령만 본다(B22 판 스냅샷 재판정용)
+읽는 원격 명령(읽기 전용): registry.dump · menu.list id=shell.mnuFile · menu.icons id=shell.mnuFile · nav.menu · testbed.registry_extra keys=<명시 아이콘>
 대조(종류마다 id 로 정렬한 두 목록이 같아야 한다):
   commands — id·titleKey·icon·gesture·category·owner·canExecute (registry.dump)
   menus    — id·parent·kind·command·automationId·owner·hidden·visible·enabled·section (registry.dump)
              + 레지스트리 순서(id 열) + 파일 메뉴 트리(menu.list: 구분선·header·depth·parent·visible·enabled·canExecute·gesture·hasChildren)
              + 파일 메뉴 아이콘 키(menu.icons) + 모바일 서랍 순서·값(nav.menu: group·enabled·reason·desktopIds)·하단 탭
+  windows·icons·strings — manifest_equivalence_b23.py(창 두 원천 합침 id 정렬, 명시 아이콘 키·정의, 문구 Sources 순서 그대로)
 판 확인: 매니페스트 판 시험대 DLL 에는 생성 형식 이름 XkxkUiManifest 가 있고 손 판 DLL 에는 없어야 한다(같은 판 두 번 비교 방지).
 판정: 종류마다 손·생성 수 1 이상, 수 같음, 차이 0, 판 확인 통과, 런타임 오류 0 → rc 0(PASS). --ac 면 logs/b21/<AC>.json 증거를 쓴다.
 rc: 0=PASS 1=FAIL 2=기동·빌드 실패 3=WAIT(사용자 파일 가드 rc=9) 4=금지 포트"""
 import argparse, datetime, json, os, subprocess, sys  # noqa: E401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import manifest_equivalence_b23 as B23  # noqa: E402
+
 UI = os.path.normpath(os.path.join(HERE, "..", "..", ".."))
 CMD_FIELDS = ("id", "titleKey", "icon", "gesture", "category", "owner", "canExecute")
 MENU_FIELDS = ("id", "parent", "kind", "command", "automationId", "owner", "hidden", "visible", "enabled", "section")
@@ -61,7 +67,7 @@ def normalize(snap):
             "order": [str(m.get("id")) for m in reg["menus"] if isinstance(m, dict)],
             "tree": tree, "file_icons": icons, "drawer": drawer,
             "tabs": [str(t) for t in _rows(nav, "tabs")], "runtime_errors": reg.get("runtime_errors"),
-            "marker": snap.get("marker")}
+            "marker": snap.get("marker"), "b23": B23.normalize(reg, res(snap["extra"]) if snap.get("extra") is not None else None)}
 
 
 def diff_rows(a, b):
@@ -85,8 +91,8 @@ def diff_seq(a, b, label):
     return [{"id": label, "field": "index %d" % i, "hand": a[i] if i < len(a) else None, "generated": b[i] if i < len(b) else None}]
 
 
-def compare(hand, gen):
-    """정규화된 손·생성 값 → (kinds, checks). kinds 는 AC-1210 증거 형식(종류별 hand·generated·diff)."""
+def compare(hand, gen, b23=True):
+    """정규화된 손·생성 값 → (kinds, checks). kinds 는 AC-1210·AC-1310 증거 형식(종류별 hand·generated·diff). b23=False 면 메뉴·명령만."""
     checks = []
 
     def ck(name, ok, detail=""):
@@ -115,6 +121,8 @@ def compare(hand, gen):
              "menus": {"hand": mc, "generated": mg, "diff": menu_diff, "fields": list(MENU_FIELDS),
                        "parts": {"registry": len(md), "order": len(od), "tree": len(td), "file_icons": len(xd), "mobile": len(nd)},
                        "diffs": (md + od + td + xd + nd)[:20]}}
+    if b23:
+        kinds.update(B23.compare(hand["b23"], gen["b23"], diff_rows, diff_seq, ck))
     return kinds, checks
 
 
@@ -132,7 +140,7 @@ def dll_marker(conf):
 
 def build(conf, manifest, props, log):
     """tools/build_desktop.sh Work 로 bin/<conf> 에 한 판을 빌드한다 → rc."""
-    extra = (props + " -p:XkxkUiManifestMode=%s" % ("true" if manifest else "false")).strip()
+    extra = (props + " -p:XkxkUiEquivalenceSample=true -p:XkxkUiManifestMode=%s" % ("true" if manifest else "false")).strip()
     pr = subprocess.run(["bash", os.path.join(UI, "tools", "build_desktop.sh"), "Work"], cwd=UI, capture_output=True, text=True,
                         env=dict(os.environ, PD_OUT_NAME=conf, PD_EXTRA_PROPS=extra), timeout=1800)
     log("build %s manifest=%s props=%s rc=%d %s" % (conf, manifest, extra, pr.returncode, (pr.stdout + pr.stderr).strip()[-300:]))
@@ -150,6 +158,9 @@ def snapshot(conf, by, log):
             r = call(cmd, **args)
             snap[key] = res(r) if r.get("ok") else None
             log("%s %s ok=%s" % (conf, cmd, r.get("ok")))
+        r = call(B23.EXTRA_CMD, keys=",".join(B23.explicit_keys(snap.get("registry") or {})))
+        snap["extra"] = res(r) if r.get("ok") else None
+        log("%s %s ok=%s %s" % (conf, B23.EXTRA_CMD, r.get("ok"), "" if r.get("ok") else str(r.get("error"))[:120]))
         snap["meta"] = meta
     return snap
 
@@ -158,7 +169,7 @@ def evidence(kinds, checks, rc, extra):
     return {"id": extra.get("ac"), "result": "PASS" if rc == 0 else "FAIL", "by": extra.get("by"), "when": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
             "conv_id": extra.get("conv_id"),
             "evidence": {"rc": rc, "tool": "manifest_equivalence", "judge": "test/framework/judge/manifest_equivalence.py",
-                         "rule": "종류마다 id 정렬 목록 hand=generated·diff 0·각 1개 이상, 판 표식(XkxkUiManifest) 손 판 없음·매니페스트 판 있음",
+                         "rule": "종류마다(menus·commands·windows·icons·strings) 정렬 목록 hand=generated·diff 0·각 1개 이상(문구는 순서 그대로), 판 표식(XkxkUiManifest) 손 판 없음·매니페스트 판 있음",
                          "kinds": kinds, "checks": checks, "hand": extra.get("hand"), "manifest": extra.get("manifest"), "props": extra.get("props")}}
 
 
@@ -187,6 +198,7 @@ def main():
     ap.add_argument("--save-dir")
     ap.add_argument("--out")
     ap.add_argument("--ac")
+    ap.add_argument("--b22-only", action="store_true")
     ap.add_argument("--conv-id", default=os.environ.get("PD_CONV_ID"))
     a = ap.parse_args()
     if a.self_test:
@@ -220,7 +232,7 @@ def main():
                 dump(os.path.join(a.save_dir, "manifest_%s.json" % a.manifest_conf), gs)
         else:
             hs, gs = load(a.hand), load(a.manifest)
-        kinds, checks = compare(normalize(hs), normalize(gs))
+        kinds, checks = compare(normalize(hs), normalize(gs), not a.b22_only)
         rc = 0 if all(c["pass"] for c in checks) else 1
     except (OSError, ValueError) as e:
         reason = "스냅샷 읽기·형식 오류: %s" % e
@@ -235,7 +247,7 @@ def main():
         dump(a.out, ev)
     if a.ac:
         dump(os.path.join(UI, "logs", "b21", a.ac + ".json"), ev)
-    print("RESULT rc=%d menus=%s commands=%s %s" % (rc, kinds.get("menus", {}).get("diff"), kinds.get("commands", {}).get("diff"), reason))
+    print("RESULT rc=%d %s %s" % (rc, " ".join("%s=%s/%s diff=%s" % (n, v.get("hand"), v.get("generated"), v.get("diff")) for n, v in kinds.items()), reason))
     return rc
 
 

@@ -3,7 +3,8 @@
 
 순서: 템플릿 판 대조 → 사용자 템플릿 캐시(%USERPROFILE%\\.templateengine) 스냅숏 →
 `dotnet new install <nupkg> --debug:custom-hive <임시 hive>` → `dotnet new xkxkui -n SmokeApp --debug:custom-hive …` →
-`dotnet restore --configfile <임시 nuget.config> --packages <새 임시 NUGET_PACKAGES> --no-http-cache` → `dotnet build -c Release --no-restore` →
+`dotnet restore --configfile <임시 nuget.config> --packages <새 임시 NUGET_PACKAGES> --no-http-cache` → `dotnet build -c Release --no-restore`(생성 파일 출력 켬) →
+생성기 실동작 확인(XkxkUiManifest.g.cs 의 등록 호출·XKUIGEN 진단 0, a20 §9.11) →
 사용자 템플릿 캐시 재스냅숏(달라지면 격리 실패) → 임시 폴더 삭제.
 
 --debug:custom-hive 는 공식 문서에 없는 디버그 옵션이다(SDK 11.0.100 실측 동작, 출처는 a19 §5).
@@ -34,7 +35,14 @@ TEMPLATE_CSPROJ = os.path.join(ROOT, "templates", TEMPLATE_ID, "content", "xkxku
 SRC_PROPS = os.path.join(ROOT, "src", "Directory.Build.props")
 SHORT_NAME = "xkxkui"
 APP_NAME = "SmokeApp"
-EXPECT_FILES = [APP_NAME + ".csproj", "Program.cs", "AppModule.cs"]
+EXPECT_FILES = [APP_NAME + ".csproj", "Program.cs", "AppModule.cs", os.path.join("Manifest", "app.xkxkui.json")]
+GEN_PACKAGE = "xkxk.frameworks.ui.generators"
+GEN_SOURCE = "XkxkUiManifest.g.cs"
+GEN_COPY = os.path.join(ROOT, "logs", "b21", "raw", GEN_SOURCE)
+_APP = APP_NAME.lower()
+# 견본 매니페스트가 만들어야 하는 등록 호출(sourceName 의 소문자형이 ID 접두어가 된다)
+GEN_EXPECT = ['commands.Add("%s.hello"' % _APP, 'menus.Add("%s.menu"' % _APP, 'menus.Add("%s.menu.hello"' % _APP,
+              "o.Execute = AppModule.SayHello;", "AddDictionary("]
 RAW_LOG = os.path.join(ROOT, "logs", "b21", "raw", "template_smoke.log")
 NUGET_CONFIG = """<?xml version="1.0" encoding="utf-8"?>
 <!-- template_smoke 임시 설정: 로컬 피드와 nuget.org 만 쓴다 -->
@@ -107,6 +115,15 @@ def snapshot_diff(before, after):
     return [k for k in keys if before.get(k) != after.get(k)]
 
 
+def generated_info(app_dir, log_text):
+    # obj 아래 생성 파일을 찾아 기대 등록 호출 누락과 생성기 진단(XKUIGEN)을 모은다
+    found = sorted(os.path.join(b, GEN_SOURCE) for b, _, fs in os.walk(os.path.join(app_dir, "obj")) if GEN_SOURCE in fs)
+    text = read(found[0]) if found else ""
+    return {"file": os.path.relpath(found[0], app_dir) if found else None, "source": text,
+            "missing_calls": [x for x in GEN_EXPECT if x not in text],
+            "diagnostics": sorted(set(re.findall(r"XKUIGEN\d{3}", log_text)))}
+
+
 def judge(ev):
     # 증거 dict → (PASS 여부, 실패 사유 목록)
     why = []
@@ -119,6 +136,15 @@ def judge(ev):
             why.append("%s rc=%s" % (s.get("name"), s.get("rc")))
     if ev.get("missing_files"):
         why.append("생성 파일 누락 %s" % ev["missing_files"])
+    if GEN_PACKAGE not in ev.get("template_refs", {}):
+        why.append("견본이 생성기 패키지 %s 를 참조하지 않음" % GEN_PACKAGE)
+    gen = ev.get("generator") or {}
+    if not gen.get("file"):
+        why.append("생성 파일 %s 없음" % GEN_SOURCE)
+    if gen.get("missing_calls") != []:
+        why.append("생성 등록 호출 누락 %s" % gen.get("missing_calls"))
+    if gen.get("diagnostics") != []:
+        why.append("생성기 진단 %s" % gen.get("diagnostics"))
     if not ev.get("template_cache_isolated"):
         why.append("템플릿 캐시 격리 실패(사용자 캐시 변경 %d건)" % len(ev.get("isolation", {}).get("user_cache_changed", [])))
     if not ev.get("builds"):
@@ -228,10 +254,20 @@ def run(feed, out, keep):
                                            "-nologo", "-nodeReuse:false"], RAW_LOG, env))
         if builds[-1]["rc"] == 0:
             builds.append(run_step("build", [DOTNET, "build", win(proj), "-c", "Release", "--no-restore", "-nologo", "-nodeReuse:false",
-                                             "-p:UseSharedCompilation=false"], RAW_LOG, env))
+                                             "-p:UseSharedCompilation=false",
+                                             "-p:EmitCompilerGeneratedFiles=true"], RAW_LOG, env))
     steps += builds
     gen_files = sorted(os.path.relpath(os.path.join(b, f), app_dir) for b, _, fs in os.walk(app_dir) for f in fs
                        if not os.path.relpath(b, app_dir).split(os.sep)[0] in ("bin", "obj"))
+    with open(RAW_LOG, encoding="utf-8", errors="replace") as f:
+        generator = generated_info(app_dir, f.read())
+    source = generator.pop("source")
+    if os.path.exists(GEN_COPY):
+        os.remove(GEN_COPY)  # 지난 실행의 사본이 이번 증거로 읽히지 않게
+    if source:
+        with open(GEN_COPY, "w", encoding="utf-8") as f:
+            f.write(source)
+        generator["copy"] = GEN_COPY
     changed = snapshot_diff(before, snapshot(ute))
     hive_used = any(fs for _, _, fs in os.walk(hive))
     ev = {
@@ -240,7 +276,7 @@ def run(feed, out, keep):
         and bool(info.get("has_template_json")),
         "src_package_version": src_ver, "template_package_version": tpl_ver, "template_refs": refs,
         "version_match": bool(tpl_ver) and tpl_ver == src_ver,
-        "short_name": SHORT_NAME, "generated_files": gen_files, "missing_files": [x for x in EXPECT_FILES if x not in gen_files],
+        "generator": generator, "short_name": SHORT_NAME, "generated_files": gen_files, "missing_files": [x for x in EXPECT_FILES if x not in gen_files],
         "isolation": {"method": "dotnet new --debug:custom-hive <임시 폴더>", "hive_used": hive_used,
                       "user_templateengine": ute, "user_cache_files": len(before), "user_cache_changed": changed[:20],
                       "nuget_packages": "새 임시 폴더(NUGET_PACKAGES·--packages), 실행 뒤 삭제", "no_http_cache": True,

@@ -1,0 +1,11 @@
+{
+  "schema": "xkxkui-manifest/1",
+  "icons": [
+    {
+      "key": "@TestbedEquivalence.SampleIconKey",
+      "pathData": "@TestbedEquivalence.SamplePathData",
+      "description": "@TestbedEquivalence.SampleDescription",
+      "when": "XKXK_UI_EQUIV_SAMPLE"
+    }
+  ]
+}

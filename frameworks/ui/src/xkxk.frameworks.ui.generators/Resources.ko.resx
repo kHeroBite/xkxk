@@ -9,8 +9,6 @@
   <data name="XKUIGEN001_Message" xml:space="preserve"><value>{0}</value></data>
   <data name="XKUIGEN002_Title" xml:space="preserve"><value>매니페스트의 모르는 키</value></data>
   <data name="XKUIGEN002_Message" xml:space="preserve"><value>{0}</value></data>
-  <data name="XKUIGEN003_Title" xml:space="preserve"><value>B22 생성기가 지원하지 않는 매니페스트 절</value></data>
-  <data name="XKUIGEN003_Message" xml:space="preserve"><value>{0}</value></data>
   <data name="XKUIGEN004_Title" xml:space="preserve"><value>매니페스트 필수 키·형식·기호 참조 오류</value></data>
   <data name="XKUIGEN004_Message" xml:space="preserve"><value>{0}</value></data>
   <data name="XKUIGEN005_Title" xml:space="preserve"><value>매니페스트 id 중복</value></data>
@@ -22,7 +20,6 @@
   <data name="RootNotObject" xml:space="preserve"><value>뿌리는 JSON 객체여야 한다</value></data>
   <data name="MissingKey" xml:space="preserve"><value>필수 키 {0} 가 없다</value></data>
   <data name="SchemaMismatch" xml:space="preserve"><value>schema 값은 "{0}" 이어야 한다</value></data>
-  <data name="UnsupportedSection" xml:space="preserve"><value>{0} 절은 B22 생성기가 지원하지 않아 무시한다(B23 범위)</value></data>
   <data name="NotArray" xml:space="preserve"><value>{0} 는 배열이어야 한다</value></data>
   <data name="NotObject" xml:space="preserve"><value>{0} 는 객체여야 한다</value></data>
   <data name="EmptyString" xml:space="preserve"><value>{0} 는 빈 문자열일 수 없다</value></data>
@@ -42,4 +39,17 @@
   <data name="DuplicateId" xml:space="preserve"><value>{0} 의 id "{1}" 가 {2} {3} 와 겹친다</value></data>
   <data name="MissingCommandRef" xml:space="preserve"><value>{0} 의 "{1}" 를 매니페스트 명령에서 찾을 수 없다 — 프레임워크가 등록한 id 는 @ 상수로 적는다</value></data>
   <data name="MissingMenuRef" xml:space="preserve"><value>{0} 의 "{1}" 를 매니페스트 메뉴에서 찾을 수 없다 — 프레임워크가 등록한 id 는 @ 상수로 적는다</value></data>
+  <data name="XKUIGEN007_Title" xml:space="preserve"><value>매니페스트 창·아이콘 정의 충돌</value></data>
+  <data name="XKUIGEN007_Message" xml:space="preserve"><value>{0}</value></data>
+  <data name="XKUIGEN008_Title" xml:space="preserve"><value>매니페스트 문구 원천 오류</value></data>
+  <data name="XKUIGEN008_Message" xml:space="preserve"><value>{0}</value></data>
+  <data name="WindowContentOneOf" xml:space="preserve"><value>{0} 는 content·createContent·view 중 하나만 쓸 수 있다</value></data>
+  <data name="WindowViewModelWithoutView" xml:space="preserve"><value>{0} 는 view 없이 viewModel·args·createViewModel 을 쓸 수 없다</value></data>
+  <data name="WindowViewNeedsViewModel" xml:space="preserve"><value>{0}.view 에는 viewModel 이 있어야 한다</value></data>
+  <data name="IconSourceOneOf" xml:space="preserve"><value>{0} 는 pathData 와 resourceKey 중 정확히 하나만 가져야 한다</value></data>
+  <data name="StringKindUnknown" xml:space="preserve"><value>{0} 는 "json"·"dictionary"·"language"·"override" 중 하나여야 한다</value></data>
+  <data name="StringPatternNoLang" xml:space="preserve"><value>{0} 에는 {{lang}} 자리표시자가 있어야 한다</value></data>
+  <data name="StringEntryNotString" xml:space="preserve"><value>{0} 의 값은 문자열이어야 한다</value></data>
+  <data name="InvalidValue" xml:space="preserve"><value>{0} 는 {1} 중 하나여야 한다</value></data>
+  <data name="NotTypeRef" xml:space="preserve"><value>{0} 는 "@형식" 기호 참조여야 한다</value></data>
 </root>

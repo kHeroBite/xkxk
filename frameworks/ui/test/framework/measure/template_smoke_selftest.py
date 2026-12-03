@@ -5,7 +5,7 @@ import shutil
 import tempfile
 import zipfile
 
-from template_smoke import (EXPECT_FILES, TEMPLATE_ID, judge, nuspec_info, rm_tree, snapshot, snapshot_diff, src_package_version,
+from template_smoke import (EXPECT_FILES, GEN_EXPECT, GEN_PACKAGE, GEN_SOURCE, TEMPLATE_ID, generated_info, judge, nuspec_info, rm_tree, snapshot, snapshot_diff, src_package_version,
                             template_package_version, template_ref_versions)
 
 V = "0.1.0-alpha.1"
@@ -35,6 +35,7 @@ def good_ev():
     return {"version_match": True, "nupkg_ok": True, "template_package_version": V, "src_package_version": V,
             "steps": [{"name": n, "rc": 0} for n in ("dotnet new install", "dotnet new xkxkui", "restore", "build")],
             "builds": [{"name": "restore", "rc": 0}, {"name": "build", "rc": 0}], "missing_files": [],
+            "template_refs": {GEN_PACKAGE: V}, "generator": {"file": GEN_SOURCE, "missing_calls": [], "diagnostics": []},
             "template_cache_isolated": True, "isolation": {"user_cache_changed": []}}
 
 
@@ -65,6 +66,14 @@ def self_test():
         with open(os.path.join(s, "new.json"), "w") as f:
             f.write("{}")
         cases.append(("스냅숏 변경·추가 감지", len(snapshot_diff(a, snapshot(s))) == 2))
+        app = os.path.join(d, "app")
+        os.makedirs(os.path.join(app, "obj", "g"))
+        none = generated_info(app, "")
+        cases.append(("생성 파일 없음 감지", none["file"] is None and none["missing_calls"] == GEN_EXPECT))
+        with open(os.path.join(app, "obj", "g", GEN_SOURCE), "w", encoding="utf-8") as f:
+            f.write("\n".join(GEN_EXPECT))
+        got = generated_info(app, "warning XKUIGEN003: x")
+        cases.append(("생성 호출 확인·진단 수집", got["missing_calls"] == [] and got["diagnostics"] == ["XKUIGEN003"]))
         cases.append(("작업 폴더 삭제 (0, 정리 PID 없음)", rm_tree(s) == (0, []) and not os.path.exists(s)))
     finally:
         shutil.rmtree(d, ignore_errors=True)
@@ -75,6 +84,10 @@ def self_test():
                       ("build rc 1 FAIL", lambda e: e["steps"][3].update(rc=1)),
                       ("생성 파일 누락 FAIL", lambda e: e.update(missing_files=[EXPECT_FILES[2]])),
                       ("캐시 격리 실패 FAIL", lambda e: e.update(template_cache_isolated=False)),
+                      ("생성기 참조 없음 FAIL", lambda e: e.update(template_refs={})),
+                      ("생성 파일 없음 FAIL", lambda e: e["generator"].update(file=None)),
+                      ("등록 호출 누락 FAIL", lambda e: e["generator"].update(missing_calls=["x"])),
+                      ("생성기 진단 FAIL", lambda e: e["generator"].update(diagnostics=["XKUIGEN003"])),
                       ("restore·build 기록 없음 FAIL", lambda e: e.update(builds=[]))):
         e = json.loads(json.dumps(good_ev()))
         mut(e)

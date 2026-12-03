@@ -50,8 +50,8 @@ public static class TestbedWindows
             o.Prewarm = prewarm;
         });
 
-    /// <summary>입력폼 창 내용. 벤치 빌드에서 제목이 벤치 접두로 시작하면 벤치 화면을 만든다.</summary>
-    private static object? CreateForm(UiWindowContentContext c)
+    /// <summary>입력폼 창 내용. 벤치 빌드에서 제목이 벤치 접두로 시작하면 벤치 화면을 만든다. 매니페스트 생성 코드가 부르므로 internal 이다(a20 §9.9).</summary>
+    internal static object? CreateForm(UiWindowContentContext c)
     {
 #if PD_DIAGNOSTICS && PD_BENCH
         if (TestbedBench.CreateView(c.Title) is { } bench)

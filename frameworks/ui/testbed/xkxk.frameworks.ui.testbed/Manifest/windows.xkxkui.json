@@ -1,0 +1,38 @@
+{
+  "schema": "xkxkui-manifest/1",
+  "windows": [
+    {
+      "id": "@TestbedWindows.Grid",
+      "titleKey": "shell.kind.grid",
+      "iconKey": "@MenuIconCatalog.GridIconKey",
+      "descriptionKey": "chrome.help.grid",
+      "allowDuplicate": false,
+      "content": "@Documents.GridDocumentView",
+      "prewarm": "keepReady"
+    },
+    {
+      "id": "@TestbedWindows.Gantt",
+      "titleKey": "shell.kind.gantt",
+      "iconKey": "@MenuIconCatalog.GanttIconKey",
+      "descriptionKey": "chrome.help.gantt",
+      "allowDuplicate": false,
+      "content": "@Documents.GanttDocumentView",
+      "prewarm": "warm"
+    },
+    {
+      "id": "@TestbedWindows.Form",
+      "titleKey": "shell.kind.form",
+      "iconKey": "@MenuIconCatalog.FormIconKey",
+      "allowDuplicate": false,
+      "createContent": "@TestbedWindows.CreateForm",
+      "prewarm": "warm"
+    },
+    {
+      "id": "@TestbedIds.TypedSample",
+      "titleKey": "@TestbedIds.TypedSampleTitleKey",
+      "view": "@Samples.TypedSampleView",
+      "viewModel": "@Samples.TypedSampleViewModel",
+      "args": "@string"
+    }
+  ]
+}

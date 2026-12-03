@@ -19,6 +19,7 @@
 | [05_확장_테마글꼴기능.md](05_확장_테마글꼴기능.md) | `ConfigureTheme`·`ConfigureFonts`·`ConfigureShell` 사용 예, 기본값 불변, 셸 기능 6종과 꺼짐 의미, 글꼴 크기 저장값 우선, 진단 XKUI0601~0605, 한계 | 토큰·글꼴을 바꾸거나 셸 기능을 끌 때 |
 | [06_확장_문구설정독저장소.md](06_확장_문구설정독저장소.md) | 문구 레지스트리(`AddJson`·`Override`·`AddLanguage`)·설정 페이지 레지스트리(`AddPage`·`Hide`)·독 패널 레지스트리(`AddPanel`·`UiDockSide`)·`ConfigureStorage`, 기본값 불변, 진단 XKUI0701~1002, 한계 | 문구·언어를 더하거나 설정 창·독에 자기 화면을 넣거나 저장소·로그 싱크를 바꿀 때 |
 | [07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md) | 로컬 피드 만들기, `dotnet new xkxkui` 로 새 데스크톱 앱 만들기, 접근자 대신 `XkxkUi.Current` | 새 앱을 처음 만들 때 |
+| [08_매니페스트로_등록하기.md](08_매니페스트로_등록하기.md) | `*.xkxkui.json` 매니페스트와 소스 생성기로 명령·메뉴·창·아이콘·문구 등록, 스키마, `@` 참조, 등록 순서, 진단 XKUIGEN, 한계 | 등록 코드를 JSON 선언으로 옮길 때 |
 | [api/README.md](api/README.md) | 공개 API 명세(생성물). 공개 형식·멤버·설명, 호환 규칙 요약, 진단 코드 표 | 정확한 이름·서명·반환값을 확인할 때 |
 
 ## 읽는 순서
@@ -107,5 +108,5 @@
 ## 갱신 규칙
 
 - `api/` 아래 파일은 생성물이다. 손으로 고치지 않는다. 별별UI 저장소에서 `python3 -B tools/gen_api_docs.py` 로 다시 만든다.
-- 이 폴더의 수기 문서(README·01~07)는 공개 API 가 바뀌는 작업에서 함께 고친다. 별별UI 저장소의 검사기(`bash test/framework/verify_framework.sh --stage docs`)가 문서에 적힌 공개 형식·멤버·진단 코드·ID 를 실제 공개 표면과 대조해 낡은 이름을 잡는다.
+- 이 폴더의 수기 문서(README·01~08)는 공개 API 가 바뀌는 작업에서 함께 고친다. 별별UI 저장소의 검사기(`bash test/framework/verify_framework.sh --stage docs`)가 문서에 적힌 공개 형식·멤버·진단 코드·ID 를 실제 공개 표면과 대조해 낡은 이름을 잡는다.
 - 쓰는 쪽에서 문서와 실제 동작이 다른 것을 발견하면 별별UI 저장소 관리자에게 알린다. 쓰는 쪽에서 이 폴더를 고치지 않는다.

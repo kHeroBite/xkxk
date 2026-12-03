@@ -34,6 +34,14 @@
   <PropertyGroup Condition="'$(XkxkUiManifestMode)' == 'true'">
     <DefineConstants>$(DefineConstants);XKXK_UI_MANIFEST</DefineConstants>
   </PropertyGroup>
+  <!-- 동등성 표본(B23 a20 §9.9, D-176): XkxkUiEquivalenceSample=true 일 때만 아이콘 표본 1개 손 등록·진단 원격 testbed.registry_extra 를 컴파일한다.
+       동등성 판정기만 두 모드 빌드에 켠다. 기본(false) 빌드·성능 측정 빌드의 런타임은 바뀌지 않는다 -->
+  <PropertyGroup>
+    <XkxkUiEquivalenceSample Condition="'$(XkxkUiEquivalenceSample)' == ''">false</XkxkUiEquivalenceSample>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(XkxkUiEquivalenceSample)' == 'true'">
+    <DefineConstants>$(DefineConstants);XKXK_UI_EQUIV_SAMPLE</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <AdditionalFiles Include="Manifest\*.xkxkui.json" />
     <CompilerVisibleProperty Include="RootNamespace" />

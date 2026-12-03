@@ -10,6 +10,8 @@
     <AssemblyName>XkxkUiApp</AssemblyName>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <RollForward>LatestMajor</RollForward>
+    <!-- 메뉴·명령·문구를 Manifest/*.xkxkui.json 에서 생성해 등록한다. false 면 아무것도 생성되지 않는다 -->
+    <XkxkUiManifestMode>true</XkxkUiManifestMode>
   </PropertyGroup>
 
   <!-- 실행 호스트는 데스크톱 호스팅과 화면 조립 층을 참조한다. 셸·순수 UI·데이터·글꼴은 패키지 의존으로 따라온다.
@@ -18,5 +20,7 @@
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
     <PackageReference Include="xkxk.frameworks.ui.hosting.desktop" Version="1.0.0" />
     <PackageReference Include="xkxk.frameworks.ui.views" Version="1.0.0" />
+    <!-- 매니페스트 소스 생성기(빌드 전용 분석기). 실행 산출물과 이 앱을 참조하는 쪽에는 전달되지 않는다 -->
+    <PackageReference Include="xkxk.frameworks.ui.generators" Version="1.0.0" PrivateAssets="all" />
   </ItemGroup>
 </Project>

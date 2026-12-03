@@ -4,6 +4,19 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-04 — 별별UI B23 창·아이콘·문구 매니페스트·최종 재검증(D-176~D-179, O5, batch 4, conv_179594258694)
+- 생성기. 창·아이콘·문구 방출기(`WindowEmitter`·`IconEmitter`·`StringEmitter`)를 더했고 창·아이콘·문구 읽기는 `ManifestReader.Assets.cs` 로 나눴다. `Register` 순서는 문구 → 아이콘 → 창 → 명령 → 메뉴다. 강타입 창은 `UiWindowViewRegistration.Register<…>` 정적 호출로 내고, 리플렉션은 쓰지 않는다. XKUIGEN003 은 폐지했고(번호 재사용 금지) XKUIGEN007(창 내용·형식 키 조합, 아이콘 그림 원천)·008(문구 원천)을 새로 뒀다. 두 진단은 resx 영어·ko 와 AnalyzerReleases 에 올렸다. XKUIGEN004 세부 키 InvalidValue·NotTypeRef 와 `@string` 같은 기본 제공 형식 키워드 허용은 a20 에 먼저 반영했다.
+- 시험대. 매니페스트 `windows`·`icons`·`strings.xkxkui.json` 3종을 더해 매니페스트 모드의 손 등록을 전부 대체했다. 아이콘 동등성 표본은 `XkxkUiEquivalenceSample`(`XKXK_UI_EQUIV_SAMPLE`) 아래에서만 등록하므로 기본 빌드는 바뀌지 않는다(D-176).
+- 판정. AC-1310 은 5종(문구·아이콘·창·명령·메뉴) 모두 diff 0 이다. AC-1320 은 생성기 사용 판 웹·Android Release 에서 `warning IL` 0 이다. pack 은 라이브러리 8개·templates·generators 로 10개이고 `pack_check` 가 템플릿·생성기 구성까지 본다. 템플릿 견본은 매니페스트로 메뉴·명령을 등록하고 `template_smoke` 로 확인했다.
+- 문서. `docs/08_매니페스트로_등록하기.md` 를 새로 썼고 `docs/02`·`docs/07`·`docs/README.md` 를 고쳤다.
+- 최종 판 재검증. A5 full·7축 빌드·회귀·`one_zero_check --phase post`·로컬 피드 10개 소비가 PASS 다. 성능은 16/16 이다. 웹 PERF-12-rel 은 세 회차를 쟀다. 1차와 `_b23b` 의 FAIL 은 팀원 측정과 겹친 오염이라 버리고 `_b23c` 를 채택했다(D-178·D-179).
+- 배정 기록. `docs/02_확장_메뉴명령아이콘.md`·`docs/07_템플릿으로_시작하기.md`·`test/framework/measure/template_smoke_selftest.py` 는 batch 4 에서 바뀌었지만 배정 기록에서 빠져 있었다. 커밋 전 대조에서 찾아 리드 승인을 받고 포함했다.
+- 후속 과제.
+  · D-177: 게시 대상(feed_config·publish_feed)에 templates·generators 가 없다. A23 을 해제할 때 넣는다.
+  · D-172·D-173: 시험 도구 결함이다.
+  · 측정 관문이 시작 시점만 봐서 동시 측정 겹침을 거르지 못한다.
+  · IDE 의 분석기 적재와 앱 실행은 확인하지 않았다.
+
 ## 2026-12-04 — 별별UI B22 매니페스트·소스 생성기 골격(메뉴·명령)(D-175, O5, batch 3, conv_179594258694)
 - 문서 먼저. 계약 정본 `plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a20_매니페스트_소스생성기.md` 를 새로 썼다(스키마·생성기 구조·진단·패키지·매니페스트 모드·동등성). 같이 고친 문서는 UADR-0028(`u27_UADR-0027_이후.md`), 층 정본 §11.1 의 generators 행(`02_소스구조_분할규칙.md`), `AGENTS.md` 층 표, `01_XKXK_저장소구조.md`, `plan/index.json` 이다.
 - 생성기. `src/xkxk.frameworks.ui.generators` 를 새로 만들었다(netstandard2.0 IIncrementalGenerator). 매니페스트 `*.xkxkui.json` 은 AdditionalFiles 로만 읽고, 값 동등 모델이라 증분 캐시가 동작한다. `<RootNamespace>.XkxkUiManifest.Register(IUiModuleContext)`(internal)를 명령 먼저, 메뉴 뒤 순서로 생성하고 `when` 은 `#if` 로 감싼다. 진단은 XKUIGEN001~006 이다. 진단 문구는 LocalizableResourceString 이고 중립 Resources.resx 는 영어, Resources.ko.resx 는 ko 위성 어셈블리다. 출시 추적은 AnalyzerReleases.Shipped/Unshipped.md 로 한다. 패키지 `analyzers/dotnet/cs/` 에는 생성기와 System.Text.Json 폐포 DLL 9개, `ko/` 위성 DLL 을 넣고, `build/`·`buildTransitive/` props(AdditionalFiles·CompilerVisibleProperty)도 넣는다. lib 은 없고 developmentDependency 다. 공개 API 추가는 0 이다.

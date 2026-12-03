@@ -1,0 +1,6 @@
+{
+  "schema": "xkxkui-manifest/1",
+  "strings": [
+    { "kind": "json", "pattern": "@TestbedModule.DictionaryPattern" }
+  ]
+}

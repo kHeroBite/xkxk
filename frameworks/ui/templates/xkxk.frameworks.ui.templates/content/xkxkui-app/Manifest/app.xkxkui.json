@@ -1,0 +1,16 @@
+// 별별UI 앱 매니페스트 견본 — 명령 하나, 그 명령을 여는 메뉴, 제목 문구를 선언한다
+{
+  "schema": "xkxkui-manifest/1",
+  "strings": [
+    { "kind": "dictionary", "language": "ko", "entries": { "xkxkuiapp.hello.title": "Hello", "xkxkuiapp.menu.title": "XkxkUiApp" } },
+    { "kind": "dictionary", "language": "en", "entries": { "xkxkuiapp.hello.title": "Hello", "xkxkuiapp.menu.title": "XkxkUiApp" } },
+    { "kind": "dictionary", "language": "ja", "entries": { "xkxkuiapp.hello.title": "Hello", "xkxkuiapp.menu.title": "XkxkUiApp" } }
+  ],
+  "commands": [
+    { "id": "xkxkuiapp.hello", "titleKey": "xkxkuiapp.hello.title", "execute": "@AppModule.SayHello" }
+  ],
+  "menus": [
+    { "id": "xkxkuiapp.menu", "kind": "submenu", "titleKey": "xkxkuiapp.menu.title" },
+    { "id": "xkxkuiapp.menu.hello", "parent": "xkxkuiapp.menu", "kind": "command", "titleKey": "xkxkuiapp.hello.title", "commandId": "xkxkuiapp.hello" }
+  ]
+}

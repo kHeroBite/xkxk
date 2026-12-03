@@ -106,6 +106,59 @@ internal sealed record ManifestMenu(
     ManifestMobile? Mobile,
     string? When);
 
+/// <summary>창 선언(a20 §9.2) — <c>IUiWindowRegistry.Add</c> 또는 강타입 <c>UiWindowViewRegistration.Register</c> 한 번에 대응한다.
+/// 형식·메서드 키(<see cref="Content"/> 등)는 <c>@</c> 를 뗀 기호다.</summary>
+internal sealed record ManifestWindow(
+    string File,
+    int Index,
+    ManifestValue Id,
+    ManifestValue? TitleKey,
+    ManifestValue? Title,
+    ManifestValue? DescriptionKey,
+    ManifestValue? IconKey,
+    ManifestValue? Category,
+    string? Placement,
+    bool? AllowDuplicate,
+    string? Prewarm,
+    EquatableArray<ManifestValue> Aliases,
+    bool? Replace,
+    string? Content,
+    string? CreateContent,
+    string? View,
+    string? ViewModel,
+    string? Args,
+    string? CreateViewModel,
+    string? When);
+
+/// <summary>아이콘 명시 등록(a20 §9.3) — <c>IUiIconRegistry.Add</c> 한 번에 대응한다.</summary>
+internal sealed record ManifestIcon(
+    string File,
+    int Index,
+    ManifestValue Key,
+    ManifestValue? PathData,
+    ManifestValue? ResourceKey,
+    ManifestValue? Description,
+    bool? Replace,
+    string? When);
+
+/// <summary>사전 항목 한 쌍(a20 §9.4 dictionary.entries).</summary>
+internal sealed record ManifestEntry(ManifestValue Key, ManifestValue Value);
+
+/// <summary>
+/// 문구 원천 선언(a20 §9.4). <see cref="Kind"/> 는 json·dictionary·language·override 이고 종류마다 쓰는 필드만 채운다.
+/// language 종류는 <see cref="Language"/> 에 code, <see cref="Value"/> 에 name 을 담는다.
+/// </summary>
+internal sealed record ManifestString(
+    string File,
+    int Index,
+    string Kind,
+    ManifestValue? Pattern,
+    ManifestValue? Language,
+    EquatableArray<ManifestEntry> Entries,
+    ManifestValue? Key,
+    ManifestValue? Value,
+    string? When);
+
 /// <summary>
 /// 생성기 진단 한 건. <see cref="Microsoft.CodeAnalysis.Diagnostic"/> 은 값 동등이 아니어서 모델에는 문자열로 담고 출력 때 만든다.
 /// <see cref="Line"/>·<see cref="Column"/> 은 0 부터 센다(위치를 모르면 0). 문구는 리소스 키 <see cref="MessageKey"/> 와 인자로 담는다(문화권별 출력).
@@ -117,6 +170,9 @@ internal sealed record ManifestFile(
     string Path,
     EquatableArray<ManifestCommand> Commands,
     EquatableArray<ManifestMenu> Menus,
+    EquatableArray<ManifestWindow> Windows,
+    EquatableArray<ManifestIcon> Icons,
+    EquatableArray<ManifestString> Strings,
     EquatableArray<ManifestDiagnostic> Diagnostics);
 
 /// <summary>MSBuild 속성에서 읽은 생성 설정(a20 §4.1 ④).</summary>
