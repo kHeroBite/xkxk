@@ -1,8 +1,8 @@
 <!-- 별별UI 소비자 문서 진입점 — 별별UI 를 쓰는 다른 솔루션의 개발자·AI 가 처음 여는 문서 -->
 # 별별UI 소비자 문서
 
-- 상태: 사전판(0.x 이전). 공개 API 는 전부 미출시(Unshipped) 표면이라 다음 판에서 바뀔 수 있다.
-- 최종 갱신일: 2026-12-03
+- 상태: 1.0 판(1.0.0). 공개 API 는 출시(Shipped) 표면이다.
+- 최종 갱신일: 2026-12-04
 - 대상: 별별UI(XKXK 제품군 공용 UI 프레임워크, Avalonia 기반)를 자기 솔루션에 넣어 쓰는 개발자와 그 솔루션에서 일하는 AI 에이전트.
 
 이 폴더는 별별UI 를 **쓰는 쪽**을 위한 문서다. 별별UI 자체를 고치는 사람의 설계 문서는 영역의 `plan/` 에 있으며, 쓰는 쪽은 그 문서를 읽지 않아도 된다.
@@ -36,8 +36,8 @@
 
 ## 현재 상태
 
-- 판: 사전판(0.x 이전). 출시(Shipped) 표면은 아직 없다. 미출시 표면은 바뀔 수 있지만, 별별UI 는 공개 API 를 바꿀 때 **추가만** 하는 원칙(아래 호환 규칙)을 지금부터 지킨다.
-- 공개 표면은 공개 API 목록 파일(`PublicAPI.Unshipped.txt`)이 있는 프로젝트 전부다. 순수 UI(`xkxk.frameworks.ui`)·데이터(`xkxk.frameworks.ui.data`)·글꼴(`xkxk.frameworks.ui.fonts`)·셸(`xkxk.frameworks.ui.shell`)·화면 조립(`xkxk.frameworks.ui.views`)·호스팅(`xkxk.frameworks.ui.hosting.desktop`·`.browser`·`.android`)이 여기에 든다(B16 확대). 명세(api/)는 이 목록에서 만든다.
+- 판: 1.0 판(1.0.0). 공개 API 는 출시(Shipped) 표면이다. 별별UI 는 공개 API 를 바꿀 때 **추가만** 하는 원칙(아래 호환 규칙)을 지킨다.
+- 공개 표면은 공개 API 목록 파일(`PublicAPI.Shipped.txt`)이 있는 프로젝트 전부다. 순수 UI(`xkxk.frameworks.ui`)·데이터(`xkxk.frameworks.ui.data`)·글꼴(`xkxk.frameworks.ui.fonts`)·셸(`xkxk.frameworks.ui.shell`)·화면 조립(`xkxk.frameworks.ui.views`)·호스팅(`xkxk.frameworks.ui.hosting.desktop`·`.browser`·`.android`)이 여기에 든다(B16 확대). 명세(api/)는 이 목록에서 만든다.
 - 화면 층의 강타입 창 등록 클래스 `UiWindowViewRegistration` 은 명세 [api/README.md](api/README.md) 의 창 장에 실려 있다. 사용 예는 [04_확장_창.md](04_확장_창.md) 3절에 있다.
 - 호스팅 라이브러리의 공개 진입점 7형식(`DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`XkxkAndroidApplication<TApp>`·`XkxkMainActivity`·`AndroidHostOptions`)도 명세의 호스팅 장에 실려 있다. 사용법은 [01_시작하기.md](01_시작하기.md) 6.1절에 있다.
 - 데모 창·데모 열기 명령은 셸이 아니라 저장소의 시험대 모듈이 등록한다. 소비 앱에는 없다([04_확장_창.md](04_확장_창.md) 변경 알림).
@@ -47,12 +47,12 @@
 ## 얻는 방법
 
 - **저장소 참조**: XKXK 모노레포를 받아 `frameworks/ui/src/xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj` 를 자기 프로젝트에서 ProjectReference 로 참조한다. 자세한 절차는 [01_시작하기.md](01_시작하기.md) 에 있다.
-- **로컬 피드 패키지(사전판)**: 저장소에서 만든 로컬 피드의 nupkg 를 PackageReference 로 쓴다. 아래 "패키지로 쓰기" 절을 따른다.
+- **로컬 피드 패키지**: 저장소에서 만든 로컬 피드의 nupkg 를 PackageReference 로 쓴다. 아래 "패키지로 쓰기" 절을 따른다.
 - **사내 피드 패키지**: 사내 NuGet 피드(서버 GitLab)에 게시된 패키지를 쓴다. 아래 "사내 피드로 쓰기" 절을 따른다. 게시는 배포 담당이 피드를 준비한 뒤 시작하며, 게시 전에는 로컬 피드를 쓴다. 참조 방법은 로컬 피드와 같다.
 
 ## 패키지로 쓰기
 
-- 피드: 별별UI 저장소에서 `bash tools/pack_local.sh` 를 실행하면 라이브러리 8개가 두 로컬 피드에 같은 판(현재 `0.1.0-alpha.1`)으로 만들어진다. 제품판은 `frameworks/ui/artifacts/feed`, 진단판(원격 진단 명령 포함, 시험 전용)은 `frameworks/ui/artifacts/feed-diag` 다. 소비 제품은 제품판 피드를 쓴다. 웹 호스트가 쓰는 패치판 `Avalonia.Browser` 12.1.4-pd.1 도 두 피드에 함께 들어 있다.
+- 피드: 별별UI 저장소에서 `bash tools/pack_local.sh` 를 실행하면 라이브러리 8개가 두 로컬 피드에 같은 판(현재 `1.0.0`)으로 만들어진다. 제품판은 `frameworks/ui/artifacts/feed`, 진단판(원격 진단 명령 포함, 시험 전용)은 `frameworks/ui/artifacts/feed-diag` 다. 소비 제품은 제품판 피드를 쓴다. 웹 호스트가 쓰는 패치판 `Avalonia.Browser` 12.1.4-pd.1 도 두 피드에 함께 들어 있다.
 - nuget 소스: 자기 솔루션의 `nuget.config` 에 피드 폴더와 nuget.org 를 소스로 넣는다.
 
 ```xml
@@ -65,7 +65,7 @@
 ```
 
 - 참조: 데스크톱 앱이면 `xkxk.frameworks.ui.hosting.desktop` 과 `xkxk.frameworks.ui.views` 를 PackageReference 로 넣으면 나머지 층(`xkxk.frameworks.ui`·`.data`·`.fonts`·`.shell`)은 전이로 따라온다. 브라우저·Android 는 `xkxk.frameworks.ui.hosting.browser`·`xkxk.frameworks.ui.hosting.android` 를 쓴다. 판은 피드의 판과 같게 적는다.
-- 사전판 판 번호는 같은 번호로 다시 만들어질 수 있다. 피드를 다시 만들었으면 NuGet 캐시의 같은 판을 지우거나 격리 폴더(`RestorePackagesPath`)를 따로 두고 다시 restore 한다.
+- 로컬 피드 판 번호는 같은 번호로 다시 만들어질 수 있다. 피드를 다시 만들었으면 NuGet 캐시의 같은 판을 지우거나 격리 폴더(`RestorePackagesPath`)를 따로 두고 다시 restore 한다.
 - 문서 위치: nupkg 안에 이 `docs/` 폴더가 그대로 들어 있다. `xkxk.frameworks.ui` 패키지만 싣고, restore 뒤 `<패키지 폴더>/xkxk.frameworks.ui/<판>/docs/README.md` 에서 읽는다. 저장소 밖을 가리키던 링크는 패키지 안 `docs/_repo/` 사본으로 바뀌어 있다.
 - 트리밍 억제: 서드파티 DataGrid 의 트리밍 경고 억제가 셸 패키지 `buildTransitive/` 에 들어 있어 패키지로 쓰면 자동으로 적용된다. 저장소 참조(ProjectReference)로 쓸 때는 셸의 `buildTransitive/xkxk.frameworks.ui.shell.targets` 를 직접 Import 해야 같은 효과가 난다.
 - 별별UI 저장소 안 시험대는 `-p:XkxkUiUsePackages=true`(빌드 스크립트는 환경변수 `PD_PKG=1`)로 같은 피드 패키지를 소비해 빌드된다. 쓰는 쪽은 이 속성을 쓸 필요가 없다.

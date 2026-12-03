@@ -16,7 +16,7 @@
        별별UI 패키지 판은 템플릿 패키지 판과 같다 -->
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
-    <PackageReference Include="xkxk.frameworks.ui.hosting.desktop" Version="0.1.0-alpha.1" />
-    <PackageReference Include="xkxk.frameworks.ui.views" Version="0.1.0-alpha.1" />
+    <PackageReference Include="xkxk.frameworks.ui.hosting.desktop" Version="1.0.0" />
+    <PackageReference Include="xkxk.frameworks.ui.views" Version="1.0.0" />
   </ItemGroup>
 </Project>

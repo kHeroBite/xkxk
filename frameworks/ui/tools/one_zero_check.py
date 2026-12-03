@@ -6,7 +6,7 @@
   ⑭ 는 --base 필수(라이브러리 8개 PublicAPI*.txt 줄 집합, product·diagnostics 하위 포함, 헤더·빈 줄 제외)
   증거 파일이 없거나 --since 보다 오래됐으면 MISSING·STALE 로 FAIL 이다(골라 쓰기·무시 없음).
 종료코드: 0 전부 PASS, 1 FAIL 있음, 2 인자 오류"""
-import argparse, datetime, glob, json, os, re, shutil, subprocess, sys, tempfile
+import argparse, datetime, glob, json, os, re, shutil, subprocess, sys, tempfile, time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIBS_BASE = "567fb6a"  # 라이브러리 목록이 리터럴이던 마지막 커밋 — 자기시험이 도출 목록과 대조한다
@@ -88,10 +88,12 @@ class Ctx:
     def packlog(s):
         if s.a.pack_log:
             return s.a.pack_log
+        # pack_local --bg 는 <로그>.rc 를 쓴다. 기준판만 만든 로그(머리 variant=none)는 피드 pack 이 아니라 고르지 않는다
         c = [f for f in sorted(glob.glob(s.p("logs/pack_local_*.log")), key=os.path.getmtime, reverse=True)
-             if os.path.isfile(f + ".rc") and open(f + ".rc").read().strip() == "0"]  # pack_local --bg 는 <로그>.rc 를 쓴다
+             if os.path.isfile(f + ".rc") and open(f + ".rc").read().strip() == "0"
+             and (pack_head(open(f, encoding="utf-8-sig", errors="replace").read()) or {}).get("variant") not in (None, "none")]
         if not c:
-            raise Fail("MISSING logs/pack_local_*.log(.rc=0)")
+            raise Fail("MISSING logs/pack_local_*.log(.rc=0, 피드 pack)")
         return os.path.relpath(c[0], s.root)
 
 
@@ -210,8 +212,18 @@ def i8(c):
     return r
 
 
+def pack_head(t):
+    """pack_local 머리 줄 '# pack_local start <시각> variant=… baseline=… version=… out=…' 의 키=값(pack_local.sh). 없으면 None"""
+    m = re.search(r"^# pack_local start\b(.*)$", t, re.M)
+    return dict(re.findall(r"\b(variant|baseline|version)=(\S+)", m.group(1))) if m else None
+
+
 def pack_end_ok(c, log, t):
-    """pack_local 끝 줄은 '# pack_local end <시각> rc=N' 이다(pack_local.sh). 마지막 끝 줄이 rc=0 이고 같은 이름 .rc 가 있으면 그 값도 0 이어야 한다"""
+    """pack_local 끝 줄은 '# pack_local end <시각> rc=N' 이다(pack_local.sh). 마지막 끝 줄이 rc=0 이고 같은 이름 .rc 가 있으면 그 값도 0 이어야 한다.
+    머리 줄은 피드 pack(variant≠none)이고 판이 현재 PackageVersion 과 같아야 한다 — 기준판 전용·이전 판 로그로 판정하지 않는다"""
+    h = pack_head(t)
+    need(h and h.get("variant") not in (None, "none"), "%s 머리 줄이 피드 pack 아님(%s)" % (log, h))
+    need(h.get("version") == c.pkgver(), "%s 판 %s ≠ PackageVersion %s" % (log, h.get("version"), c.pkgver()))
     ends = re.findall(r"^# pack_local end\b.*$", t, re.M)
     need(ends, "%s 끝 줄(# pack_local end) 없음" % log)
     need(re.fullmatch(r"# pack_local end .*\brc=0\s*", ends[-1]), "%s 끝 줄 rc≠0: %s" % (log, ends[-1].strip()))
@@ -467,9 +479,10 @@ def self_test():
                                                                  "evidence": e, "fail_reasons": []})
         tsj()
         # 실제 pack_local.sh 끝 줄 형식(logs/pack_local_20261203_192259.log) — 시각이 rc 앞에 낀다
-        plog = lambda end="# pack_local end 2026-12-03 19:27:11 rc=0\n": w(
-            "logs/pack_local_1.log", "# pack_local start\nwarning NU5104: xkxk.frameworks.ui.hosting.browser 시험판 의존\n"
-            "xkxk.frameworks.ui.templates.0.1.0-alpha.1.nupkg\n" + end)
+        head = lambda v="both", ver="0.1.0-alpha.1": "# pack_local start 2026-12-03 19:22:59 variant=%s baseline=none version=%s out=/x/artifacts\n" % (v, ver)
+        plog = lambda end="# pack_local end 2026-12-03 19:27:11 rc=0\n", ver="0.1.0-alpha.1", v="both": w(
+            "logs/pack_local_1.log", head(v, ver) + "warning NU5104: xkxk.frameworks.ui.hosting.browser 시험판 의존\n"
+            "xkxk.frameworks.ui.templates.%s.nupkg\n" % ver + end)
         plog()
         w("logs/pack_local_1.log.rc", "0\n")
         g = lambda *x: subprocess.run(["git", "-C", t] + list(x), capture_output=True, check=True)
@@ -509,6 +522,20 @@ def self_test():
         w("logs/pack_local_1.log.rc", "0\n")
         rc, d = go("pre")
         expect("pre 복원 후 전부 PASS", rc == 0)
+        w("logs/pack_local_2.log", head("none") + "# pack_local end 2026-12-03 19:30:00 rc=0\n")  # 기준판 전용(더 최신) — 고르지 않아야 한다
+        w("logs/pack_local_2.log.rc", "0\n")
+        os.utime(os.path.join(t, "logs/pack_local_2.log"), (time.time() + 60, time.time() + 60))
+        rc, d = go("pre")
+        expect("pre ⑨ 최신 로그가 기준판 전용(variant=none) → 피드 pack 로그를 고름·PASS",
+               rc == 0 and ckn(d)[9]["detail"].get("pack_log") == os.path.join("logs", "pack_local_1.log"))
+        rc, d = go("pre", pack_log="logs/pack_local_2.log")
+        expect("pre ⑨ 기준판 전용 로그 지정 → FAIL", rc == 1 and ckn(d)[9]["result"] == "FAIL")
+        for f in ("logs/pack_local_2.log", "logs/pack_local_2.log.rc"):
+            os.remove(os.path.join(t, f))
+        plog(ver="0.0.9")
+        rc, d = go("pre")
+        expect("pre ⑨ pack 로그 판 ≠ PackageVersion → FAIL", rc == 1 and ckn(d)[9]["result"] == "FAIL")
+        plog()
         os.remove(os.path.join(t, "logs/b21/AC-1121.json"))
         rc, d = go("pre")
         r8 = d["evidence"]["checklist"][7]
@@ -525,19 +552,22 @@ def self_test():
         for f in ("src/Directory.Build.props", tpl, "logs/pack_consume/pack_consume.json", "logs/b21/raw/template_smoke.json"):
             w(f, open(os.path.join(t, f), encoding="utf-8").read().replace("0.1.0-alpha.1", "1.0.0"))
         rc, d = go("post", base=bc)
+        expect("post ⑫ pack 로그가 전환 전 판(0.1.0-alpha.1) → FAIL", rc == 1 and ckn(d)[12]["result"] == "FAIL")
+        plog(ver="1.0.0")
+        rc, d = go("post", base=bc)
         ls = d["evidence"].get("line_set_equal", {})
         expect("post 전부 PASS·⑭ missing·added 0", rc == 0 and d["result"] == "PASS" and len(d["evidence"]["checklist"]) == 14
                and list(ls) == libs and all(v["missing"] == 0 and v["added"] == 0 for v in ls.values()))
         expect("post ⑫ 시각 포함 끝 줄 rc=0 → PASS", ckn(d)[12]["result"] == "PASS")
-        plog("# pack_local end 2026-12-03 19:27:11 rc=1\n")
+        plog("# pack_local end 2026-12-03 19:27:11 rc=1\n", ver="1.0.0")
         rc, d = go("post", base=bc)
         expect("post ⑫ 시각 포함 끝 줄 rc=1 → FAIL", rc == 1 and ckn(d)[12]["result"] == "FAIL")
-        plog("")
+        plog("", ver="1.0.0")
         rc, d = go("post", base=bc)
         expect("post ⑫ 끝 줄 없음 → FAIL", rc == 1 and ckn(d)[12]["result"] == "FAIL")
-        plog()
+        plog(ver="1.0.0")
         w(sh + "PublicAPI.Shipped.txt", open(os.path.join(t, sh + "PublicAPI.Shipped.txt"), encoding="utf-8").read() + "x.New() -> void\n")
-        w("logs/pack_local_1.log", "warning NU1603: xkxk.frameworks.ui.views\n# pack_local end 2026-12-03 19:27:11 rc=0\n")
+        w("logs/pack_local_1.log", head(ver="1.0.0") + "warning NU1603: xkxk.frameworks.ui.views\n# pack_local end 2026-12-03 19:27:11 rc=0\n")
         rc, d = go("post", base=bc)
         ck = {x["no"]: x for x in d["evidence"]["checklist"]}
         expect("post ⑭ 줄 추가 → FAIL(added 1)", rc == 1 and ck[14]["result"] == "FAIL"

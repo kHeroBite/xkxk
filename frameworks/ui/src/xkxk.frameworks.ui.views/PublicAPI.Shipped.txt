@@ -1,1 +1,515 @@
 #nullable enable
+const xkxk.frameworks.ui.views.FavoriteBarView.ItemSpacing = 2 -> double
+const xkxk.frameworks.ui.views.FavoriteBarView.ItemWidth = 24 -> double
+const xkxk.frameworks.ui.views.MainView.TitleFadeClearInset = 16 -> double
+const xkxk.frameworks.ui.views.MainView.TitleFadeOpaqueInset = 30 -> double
+const xkxk.frameworks.ui.views.MdiMoveLightener.MovingClass = "pdMoving" -> string!
+const xkxk.frameworks.ui.views.MdiMoveLightener.ShadowOffClass = "pdMoveShadowOff" -> string!
+const xkxk.frameworks.ui.views.MdiMoveLightener.SquareClass = "pdMoveSquare" -> string!
+const xkxk.frameworks.ui.views.Menus.MenuIcon.ClassName = "pdCmdIcon" -> string!
+const xkxk.frameworks.ui.views.NarrowToolChrome.NarrowWidth = 160 -> double
+const xkxk.frameworks.ui.views.Snap.SnapAssistLayer.PickerMargin = 12 -> double
+const xkxk.frameworks.ui.views.Snap.SnapAssistLayer.ZoneBorder = 1 -> double
+const xkxk.frameworks.ui.views.Snap.SnapAssistLayer.ZoneOpacity = 1 -> double
+const xkxk.frameworks.ui.views.Snap.SnapAssistLayer.ZoneRadius = 8 -> double
+const xkxk.frameworks.ui.views.Snap.SnapAssistThumbnail.MaxFullPixels = 4096 -> int
+const xkxk.frameworks.ui.views.Snap.SnapAssistThumbnail.MinScale = 0.1 -> double
+const xkxk.frameworks.ui.views.Snap.SnapBarCells.CellRadius = 2 -> double
+const xkxk.frameworks.ui.views.Snap.SnapBarCells.DisabledOpacity = 0.35 -> double
+const xkxk.frameworks.ui.views.Snap.SnapFlyoutHover.LeaveGraceMs = 300 -> int
+const xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.CellGap = 2 -> double
+const xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.TileHeight = 40 -> double
+const xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.TilesPerRow = 3 -> int
+const xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.TileWidth = 60 -> double
+const xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.PreviewBorder = 1 -> double
+const xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.PreviewOpacity = 0.25 -> double
+const xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.PreviewRadius = 4 -> double
+const xkxk.frameworks.ui.views.SystemMenu.RestartRequiredView.DialogName = "restartRequired" -> string!
+const xkxk.frameworks.ui.views.UiStyleTransition.InMs = 180 -> int
+const xkxk.frameworks.ui.views.UiStyleTransition.OutMs = 120 -> int
+override xkxk.frameworks.ui.views.ChromeButtons.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.ChromeButtons.OnDataContextChanged(System.EventArgs! e) -> void
+override xkxk.frameworks.ui.views.ChromeButtons.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.ChromeButtons.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override xkxk.frameworks.ui.views.DesignThemePanel.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.DesignThemePanel.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.DesignThemePanel.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Documents.PdDataGrid.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override xkxk.frameworks.ui.views.Documents.PdDataGrid.OnApplyTemplate(Avalonia.Controls.Primitives.TemplateAppliedEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Documents.PdDataGrid.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Documents.PdDataGrid.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Documents.PdDataGrid.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override xkxk.frameworks.ui.views.Documents.PdDataGrid.StyleKeyOverride.get -> System.Type!
+override xkxk.frameworks.ui.views.Documents.PdTextColumn.GenerateEditingElementDirect(Avalonia.Controls.DataGridCell! cell, object! dataItem) -> Avalonia.Controls.Control!
+override xkxk.frameworks.ui.views.Documents.PdTextColumn.GenerateElement(Avalonia.Controls.DataGridCell! cell, object! dataItem) -> Avalonia.Controls.Control!
+override xkxk.frameworks.ui.views.Documents.PdTextColumn.IsReadOnly.get -> bool
+override xkxk.frameworks.ui.views.Documents.PdTextColumn.IsReadOnly.set -> void
+override xkxk.frameworks.ui.views.Documents.PdTextColumn.PrepareCellForEdit(Avalonia.Controls.Control! editingElement, Avalonia.Interactivity.RoutedEventArgs! editingEventArgs) -> object?
+override xkxk.frameworks.ui.views.FavoriteBarView.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override xkxk.frameworks.ui.views.MainTitleBar.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.MainTitleBar.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.MainView.OnLoaded(Avalonia.Interactivity.RoutedEventArgs! e) -> void
+override xkxk.frameworks.ui.views.MainView.OnUnloaded(Avalonia.Interactivity.RoutedEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Menus.SnapCellGlyph.Render(Avalonia.Media.DrawingContext! context) -> void
+override xkxk.frameworks.ui.views.NotificationPanelView.ArrangeOverride(Avalonia.Size finalSize) -> Avalonia.Size
+override xkxk.frameworks.ui.views.NotificationPanelView.MeasureOverride(Avalonia.Size availableSize) -> Avalonia.Size
+override xkxk.frameworks.ui.views.PdApp.Initialize() -> void
+override xkxk.frameworks.ui.views.SdiTitleBar.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.SdiTitleBar.OnDataContextChanged(System.EventArgs! e) -> void
+override xkxk.frameworks.ui.views.SdiTitleBar.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Settings.SettingsView.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Settings.SettingsView.OnDataContextChanged(System.EventArgs! e) -> void
+override xkxk.frameworks.ui.views.Settings.SettingsView.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Snap.SnapBarCells.Render(Avalonia.Media.DrawingContext! context) -> void
+override xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.OnPointerEntered(Avalonia.Input.PointerEventArgs! e) -> void
+override xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.OnPointerExited(Avalonia.Input.PointerEventArgs! e) -> void
+override xkxk.frameworks.ui.views.ThemeDesignPanel.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.ThemeDesignPanel.OnDataContextChanged(System.EventArgs! e) -> void
+override xkxk.frameworks.ui.views.ThemeDesignPanel.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.ThemeDesignPanel.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
+override xkxk.frameworks.ui.views.ThemeEditorView.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.views.ThemeEditorView.OnSizeChanged(Avalonia.Controls.SizeChangedEventArgs! e) -> void
+override xkxk.frameworks.ui.views.WindowIcon.Render(Avalonia.Media.DrawingContext! context) -> void
+static readonly xkxk.frameworks.ui.views.ChromeButtons.IsSdiHostProperty -> Avalonia.StyledProperty<bool>!
+static readonly xkxk.frameworks.ui.views.Depth.DepthTransitions.PageFlipProperty -> Avalonia.AttachedProperty<bool>!
+static readonly xkxk.frameworks.ui.views.DocumentTabKeepAlive.EnableProperty -> Avalonia.AttachedProperty<bool>!
+static readonly xkxk.frameworks.ui.views.FavoriteBarView.MaxAllowedWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly xkxk.frameworks.ui.views.Input.TabFocusScope.IsScopeProperty -> Avalonia.AttachedProperty<bool>!
+static readonly xkxk.frameworks.ui.views.MainView.TabToolTipConverter -> Avalonia.Data.Converters.IMultiValueConverter!
+static readonly xkxk.frameworks.ui.views.MainView.TitleFadeProperty -> Avalonia.AttachedProperty<bool>!
+static readonly xkxk.frameworks.ui.views.MdiMoveLightener.TrackProperty -> Avalonia.AttachedProperty<bool>!
+static readonly xkxk.frameworks.ui.views.Menus.MenuIcon.KeyProperty -> Avalonia.AttachedProperty<string?>!
+static readonly xkxk.frameworks.ui.views.Menus.SnapCellGlyph.ForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly xkxk.frameworks.ui.views.Menus.SnapCellGlyph.SpecProperty -> Avalonia.StyledProperty<string?>!
+static readonly xkxk.frameworks.ui.views.MobileNavView.BodyProperty -> Avalonia.StyledProperty<object?>!
+static readonly xkxk.frameworks.ui.views.NarrowToolChrome.EnableProperty -> Avalonia.AttachedProperty<bool>!
+static readonly xkxk.frameworks.ui.views.Snap.SnapBarCells.CellBorderBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly xkxk.frameworks.ui.views.Snap.SnapBarCells.CellBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly xkxk.frameworks.ui.views.Snap.SnapBarCells.DisabledBorderBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly xkxk.frameworks.ui.views.Snap.SnapBarCells.HighlightBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly xkxk.frameworks.ui.views.Snap.SnapFlyoutHover.EnabledProperty -> Avalonia.AttachedProperty<bool>!
+static readonly xkxk.frameworks.ui.views.WindowIcon.DocumentProperty -> Avalonia.StyledProperty<xkxk.frameworks.ui.shell.Docking.PocDocument?>!
+static readonly xkxk.frameworks.ui.views.WindowIcon.FallbackTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly xkxk.frameworks.ui.views.WindowIcon.ForegroundProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly xkxk.frameworks.ui.views.WindowIcon.IconKeyProperty -> Avalonia.StyledProperty<string?>!
+static readonly xkxk.frameworks.ui.views.WindowIcon.IsBusyShownProperty -> Avalonia.DirectProperty<xkxk.frameworks.ui.views.WindowIcon!, bool>!
+static readonly xkxk.frameworks.ui.views.WindowTitleMenu.KindProperty -> Avalonia.AttachedProperty<xkxk.frameworks.ui.shell.Docking.WindowMenuKind>!
+static readonly xkxk.frameworks.ui.views.ZoomDecorator.ZoomProperty -> Avalonia.StyledProperty<double>!
+static xkxk.frameworks.ui.views.Depth.DepthPrewarm.Attach(Avalonia.Visual! root) -> void
+static xkxk.frameworks.ui.views.Depth.DepthTransitions.Attach(Dock.Model.Core.IFactory! factory, Avalonia.Visual! root) -> void
+static xkxk.frameworks.ui.views.Depth.DepthTransitions.GetPageFlip(Avalonia.Controls.Control! element) -> bool
+static xkxk.frameworks.ui.views.Depth.DepthTransitions.Probe(string! kind) -> string!
+static xkxk.frameworks.ui.views.Depth.DepthTransitions.SetPageFlip(Avalonia.Controls.Control! element, bool value) -> void
+static xkxk.frameworks.ui.views.Depth.WindowOverview3D.Register(xkxk.frameworks.ui.shell.ViewModels.MainViewModel! vm, Avalonia.Controls.Control! anchor) -> void
+static xkxk.frameworks.ui.views.Depth.WindowOverview3D.Toggle(Avalonia.Controls.Control! anchor) -> void
+static xkxk.frameworks.ui.views.Depth.WindowTransitions.Attach(Dock.Model.Core.IFactory! factory, Avalonia.Visual! root) -> void
+static xkxk.frameworks.ui.views.Depth.WindowTransitions.Probe(string? effect, string? placement, string? hold = null) -> string!
+static xkxk.frameworks.ui.views.DocumentPrewarm.StartOnce(Avalonia.Controls.Panel? host = null) -> void
+static xkxk.frameworks.ui.views.Documents.GridCellStrokes.ApplyStableCellStrokes(Avalonia.Controls.Control! view) -> bool
+static xkxk.frameworks.ui.views.Documents.GridColumnDrafts.ApplyControlColumns(Avalonia.Controls.Control! view, Avalonia.Controls.DataGrid! grid) -> void
+static xkxk.frameworks.ui.views.Documents.GridDenseTarget.AttachFixed(Avalonia.Controls.DataGrid! grid, double rowHeight) -> void
+static xkxk.frameworks.ui.views.DocumentTabKeepAlive.GetEnable(Avalonia.Controls.Control! c) -> bool
+static xkxk.frameworks.ui.views.DocumentTabKeepAlive.SetEnable(Avalonia.Controls.Control! c, bool value) -> void
+static xkxk.frameworks.ui.views.EscCloseInput.Install(xkxk.frameworks.ui.shell.ViewModels.MainViewModel! vm) -> void
+static xkxk.frameworks.ui.views.GridViewPool.AttachHost(Avalonia.Controls.Panel! parent) -> void
+static xkxk.frameworks.ui.views.GridViewPool.HasReady.get -> bool
+static xkxk.frameworks.ui.views.GridViewPool.Keep(Avalonia.Controls.Control! view, Avalonia.Controls.Border! slot) -> void
+static xkxk.frameworks.ui.views.GridViewPool.NoteSize(Avalonia.Controls.Control! view, Avalonia.Size size) -> void
+static xkxk.frameworks.ui.views.GridViewPool.TryTake() -> Avalonia.Controls.Control?
+static xkxk.frameworks.ui.views.Input.ShortcutBindings.Apply(Avalonia.Input.InputElement! view, xkxk.frameworks.ui.shell.ViewModels.MainViewModel? vm) -> void
+static xkxk.frameworks.ui.views.Input.TabFocusScope.GetIsScope(Avalonia.Controls.Control! control) -> bool
+static xkxk.frameworks.ui.views.Input.TabFocusScope.SetIsScope(Avalonia.Controls.Control! control, bool value) -> void
+static xkxk.frameworks.ui.views.Input.WindowKeyGestures.Install(xkxk.frameworks.ui.shell.ViewModels.MainViewModel! vm) -> void
+static xkxk.frameworks.ui.views.MainView.GetTitleFade(Avalonia.Controls.Control! c) -> bool
+static xkxk.frameworks.ui.views.MainView.SetTitleFade(Avalonia.Controls.Control! c, bool value) -> void
+static xkxk.frameworks.ui.views.MdiMoveLightener.GetTrack(Dock.Avalonia.Controls.MdiDocumentWindow! w) -> bool
+static xkxk.frameworks.ui.views.MdiMoveLightener.SetTrack(Dock.Avalonia.Controls.MdiDocumentWindow! w, bool value) -> void
+static xkxk.frameworks.ui.views.Menus.MenuIcon.GetKey(Avalonia.Controls.MenuItem! item) -> string?
+static xkxk.frameworks.ui.views.Menus.MenuIcon.SetKey(Avalonia.Controls.MenuItem! item, string? value) -> void
+static xkxk.frameworks.ui.views.NarrowToolChrome.GetEnable(Avalonia.Controls.Control! c) -> bool
+static xkxk.frameworks.ui.views.NarrowToolChrome.SetEnable(Avalonia.Controls.Control! c, bool value) -> void
+static xkxk.frameworks.ui.views.NotificationPanelView.EnsureTemplate() -> void
+static xkxk.frameworks.ui.views.OptionComboWidth.Attach(Avalonia.Controls.ComboBox! combo, double baseWidth, System.Collections.Generic.IReadOnlyList<string!>! keys) -> void
+static xkxk.frameworks.ui.views.PanelPositionMenu.Install() -> void
+static xkxk.frameworks.ui.views.Settings.SettingsView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.Snap.SnapAssistCard.CardWidth.get -> double
+static xkxk.frameworks.ui.views.Snap.SnapAssistCard.IconSlotHeight.get -> double
+static xkxk.frameworks.ui.views.Snap.SnapAssistCard.ThumbHeight.get -> double
+static xkxk.frameworks.ui.views.Snap.SnapAssistCard.ThumbWidth.get -> double
+static xkxk.frameworks.ui.views.Snap.SnapAssistLayer.Attach(Avalonia.Controls.Control! area) -> xkxk.frameworks.ui.views.Snap.SnapAssistLayer?
+static xkxk.frameworks.ui.views.Snap.SnapAssistLayer.SdiHostFactory.get -> System.Func<Avalonia.Controls.Window!, xkxk.frameworks.ui.shell.Docking.ISnapAssistOverlay?>?
+static xkxk.frameworks.ui.views.Snap.SnapAssistLayer.SdiHostFactory.set -> void
+static xkxk.frameworks.ui.views.Snap.SnapAssistThumbnail.DumpDiagnostic(object! source, string! prefix) -> string!
+static xkxk.frameworks.ui.views.Snap.SnapAssistThumbnail.LastDetail.get -> string!
+static xkxk.frameworks.ui.views.Snap.SnapAssistThumbnail.ReleaseAll() -> void
+static xkxk.frameworks.ui.views.Snap.SnapAssistThumbnail.TryCapture(object! source, Avalonia.Size max, out Avalonia.Media.IImage? image, out string! reason) -> bool
+static xkxk.frameworks.ui.views.Snap.SnapFlyoutHover.GetEnabled(Avalonia.Controls.Button! b) -> bool
+static xkxk.frameworks.ui.views.Snap.SnapFlyoutHover.SetEnabled(Avalonia.Controls.Button! b, bool value) -> void
+static xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.Attach(Avalonia.Controls.Control! area) -> xkxk.frameworks.ui.views.Snap.SnapOverlayLayer?
+static xkxk.frameworks.ui.views.SystemMenu.AboutView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.SystemMenu.AppMonitorView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.SystemMenu.ChangelogView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.SystemMenu.InquiryListView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.SystemMenu.InquiryView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.SystemMenu.LogViewerView.ExportAllAsync(Avalonia.Controls.TopLevel? top) -> System.Threading.Tasks.Task<bool?>!
+static xkxk.frameworks.ui.views.SystemMenu.LogViewerView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.SystemMenu.RestartRequiredView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.SystemMenu.UpdateCheckView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.ThemeEditorView.Open(Avalonia.Controls.Control? anchor = null) -> void
+static xkxk.frameworks.ui.views.WindowIcon.FavoriteStarOpacity.get -> Avalonia.Data.Converters.IMultiValueConverter!
+static xkxk.frameworks.ui.views.WindowIcon.HasDocument.get -> Avalonia.Data.Converters.IValueConverter!
+static xkxk.frameworks.ui.views.WindowIcon.KindIconKey.get -> Avalonia.Data.Converters.IValueConverter!
+static xkxk.frameworks.ui.views.WindowIcon.NavHasIcon.get -> Avalonia.Data.Converters.IValueConverter!
+static xkxk.frameworks.ui.views.WindowIcon.NavIconKey.get -> Avalonia.Data.Converters.IValueConverter!
+static xkxk.frameworks.ui.views.WindowIcon.TabIconVisible.get -> Avalonia.Data.Converters.IMultiValueConverter!
+static xkxk.frameworks.ui.views.WindowIcon.TabTitleVisible.get -> Avalonia.Data.Converters.IValueConverter!
+static xkxk.frameworks.ui.views.WindowIcon.TabUnderlineVisible.get -> Avalonia.Data.Converters.IMultiValueConverter!
+static xkxk.frameworks.ui.views.WindowIcon.ToDocument.get -> Avalonia.Data.Converters.IValueConverter!
+static xkxk.frameworks.ui.views.Windows.UiWindowViewRegistration.Register<TViewModel, TView, TArgs>(this xkxk.frameworks.ui.shell.Framework.IUiWindowRegistry! registry, string! id) -> bool
+static xkxk.frameworks.ui.views.Windows.UiWindowViewRegistration.Register<TViewModel, TView, TArgs>(this xkxk.frameworks.ui.shell.Framework.IUiWindowRegistry! registry, string! id, System.Action<xkxk.frameworks.ui.shell.Framework.UiWindowOptions!>! configure) -> bool
+static xkxk.frameworks.ui.views.Windows.UiWindowViewRegistration.Register<TViewModel, TView, TArgs>(this xkxk.frameworks.ui.shell.Framework.IUiWindowRegistry! registry, string! id, System.Action<xkxk.frameworks.ui.shell.Framework.UiWindowOptions!>! configure, System.Func<xkxk.frameworks.ui.shell.Framework.UiWindowContentContext!, TViewModel!>! createViewModel) -> bool
+static xkxk.frameworks.ui.views.Windows.UiWindowViewRegistration.Register<TViewModel, TView>(this xkxk.frameworks.ui.shell.Framework.IUiWindowRegistry! registry, string! id) -> bool
+static xkxk.frameworks.ui.views.Windows.UiWindowViewRegistration.Register<TViewModel, TView>(this xkxk.frameworks.ui.shell.Framework.IUiWindowRegistry! registry, string! id, System.Action<xkxk.frameworks.ui.shell.Framework.UiWindowOptions!>! configure) -> bool
+static xkxk.frameworks.ui.views.Windows.UiWindowViewRegistration.Register<TViewModel, TView>(this xkxk.frameworks.ui.shell.Framework.IUiWindowRegistry! registry, string! id, System.Action<xkxk.frameworks.ui.shell.Framework.UiWindowOptions!>! configure, System.Func<xkxk.frameworks.ui.shell.Framework.UiWindowContentContext!, TViewModel!>! createViewModel) -> bool
+static xkxk.frameworks.ui.views.WindowSystemMenu.Install() -> void
+static xkxk.frameworks.ui.views.WindowSystemMenu.OpenDocumentMenu(Avalonia.Controls.TopLevel! top, xkxk.frameworks.ui.shell.Docking.PocDocument? document) -> bool
+static xkxk.frameworks.ui.views.WindowSystemMenu.OpenWindowMenu(Avalonia.Controls.TopLevel! top, Avalonia.PixelPoint? screen = null) -> bool
+static xkxk.frameworks.ui.views.WindowTitleMenu.GetKind(Avalonia.Controls.ContextMenu! menu) -> xkxk.frameworks.ui.shell.Docking.WindowMenuKind
+static xkxk.frameworks.ui.views.WindowTitleMenu.SetKind(Avalonia.Controls.ContextMenu! menu, xkxk.frameworks.ui.shell.Docking.WindowMenuKind value) -> void
+static xkxk.frameworks.ui.views.WindowViewPool.AttachHost(Avalonia.Controls.Panel! parent) -> void
+static xkxk.frameworks.ui.views.WindowViewPool.HasReady(string! windowId) -> bool
+static xkxk.frameworks.ui.views.WindowViewPool.Keep(string! windowId, Avalonia.Controls.Control! view, Avalonia.Controls.Border! slot) -> void
+static xkxk.frameworks.ui.views.WindowViewPool.NoteSize(Avalonia.Controls.Control! view, Avalonia.Size size) -> void
+static xkxk.frameworks.ui.views.WindowViewPool.TryTake(string! windowId) -> Avalonia.Controls.Control?
+xkxk.frameworks.ui.views.ChromeButtons
+xkxk.frameworks.ui.views.ChromeButtons.ChromeButtons() -> void
+xkxk.frameworks.ui.views.ChromeButtons.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.ChromeButtons.IsSdiHost.get -> bool
+xkxk.frameworks.ui.views.ChromeButtons.IsSdiHost.set -> void
+xkxk.frameworks.ui.views.ChromeLogo
+xkxk.frameworks.ui.views.ChromeLogo.ChromeLogo() -> void
+xkxk.frameworks.ui.views.DefaultDocumentViewFactory
+xkxk.frameworks.ui.views.DefaultDocumentViewFactory.Create(xkxk.frameworks.ui.shell.Docking.PocDocument! document) -> Avalonia.Controls.Control!
+xkxk.frameworks.ui.views.DefaultDocumentViewFactory.DefaultDocumentViewFactory() -> void
+xkxk.frameworks.ui.views.Depth.DepthPrewarm
+xkxk.frameworks.ui.views.Depth.DepthTransitions
+xkxk.frameworks.ui.views.Depth.WindowOverview3D
+xkxk.frameworks.ui.views.Depth.WindowTransitions
+xkxk.frameworks.ui.views.DesignThemePanel
+xkxk.frameworks.ui.views.DesignThemePanel.DesignThemePanel() -> void
+xkxk.frameworks.ui.views.DesignThemePanel.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.DocumentPrewarm
+xkxk.frameworks.ui.views.Documents.GridCellStrokes
+xkxk.frameworks.ui.views.Documents.GridColumnDrafts
+xkxk.frameworks.ui.views.Documents.GridDenseTarget
+xkxk.frameworks.ui.views.Documents.GridDenseTarget.ColumnLevel.get -> int
+xkxk.frameworks.ui.views.Documents.GridDenseTarget.Kind.get -> string!
+xkxk.frameworks.ui.views.Documents.GridDenseTarget.RowIndexAt(Avalonia.Point at) -> int?
+xkxk.frameworks.ui.views.Documents.GridDenseTarget.RowLevel.get -> int
+xkxk.frameworks.ui.views.Documents.GridDenseTarget.Snapshot() -> System.Collections.Generic.IReadOnlyDictionary<string!, double>!
+xkxk.frameworks.ui.views.Documents.GridDenseTarget.StepColumns(int direction, Avalonia.Point at) -> void
+xkxk.frameworks.ui.views.Documents.GridDenseTarget.StepLocalFont(int direction) -> bool
+xkxk.frameworks.ui.views.Documents.GridDenseTarget.StepRows(int direction, Avalonia.Point at) -> void
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.ApplyFilter(string? text) -> double
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.Attach(xkxk.frameworks.ui.shell.Docking.ILoadToken! openToken, System.Func<string!, xkxk.frameworks.ui.shell.Docking.ILoadToken!>! begin) -> void
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.EnsureMaterialized() -> void
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.GridDocumentViewModel(int rowCount) -> void
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.Refresh() -> void
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.RowCount.get -> int
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.Rows.get -> Avalonia.Collections.DataGridCollectionView!
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.RunTrackedAsync(string! reason, System.Func<System.Threading.Tasks.Task!>! afterFrame, System.Action! work) -> System.Threading.Tasks.Task!
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.SeedCached.get -> bool
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.Sort(string! property, bool descending = false) -> double
+xkxk.frameworks.ui.views.Documents.GridDocumentViewModel.VisibleCount.get -> int
+xkxk.frameworks.ui.views.Documents.GridLayoutProbe
+xkxk.frameworks.ui.views.Documents.GridLayoutProbe.Arrange(Avalonia.Size finalSize, System.Func<Avalonia.Size, Avalonia.Size>! baseArrange) -> Avalonia.Size
+xkxk.frameworks.ui.views.Documents.GridLayoutProbe.BeginOpenBreakdown() -> void
+xkxk.frameworks.ui.views.Documents.GridLayoutProbe.GridLayoutProbe(Avalonia.Controls.Control! view) -> void
+xkxk.frameworks.ui.views.Documents.GridLayoutProbe.Measure(Avalonia.Size availableSize, System.Func<Avalonia.Size, Avalonia.Size>! baseMeasure) -> Avalonia.Size
+xkxk.frameworks.ui.views.Documents.GridRow
+xkxk.frameworks.ui.views.Documents.GridRow.Code.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.End.get -> System.DateTime
+xkxk.frameworks.ui.views.Documents.GridRow.EndText.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.Hours.get -> double
+xkxk.frameworks.ui.views.Documents.GridRow.HoursText.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.Name.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.No.get -> int
+xkxk.frameworks.ui.views.Documents.GridRow.Note.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.NoText.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.Owner.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.Progress.get -> int
+xkxk.frameworks.ui.views.Documents.GridRow.ProgressText.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.Start.get -> System.DateTime
+xkxk.frameworks.ui.views.Documents.GridRow.StartText.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRow.Status.get -> string!
+xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.Code = 1 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.EndText = 6 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.HoursText = 8 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.Name = 2 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.Note = 9 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.NoText = 0 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.Owner = 3 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.ProgressText = 7 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.StartText = 5 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowField.Status = 4 -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowTextColumn
+xkxk.frameworks.ui.views.Documents.GridRowTextColumn.Field.get -> xkxk.frameworks.ui.views.Documents.GridRowField
+xkxk.frameworks.ui.views.Documents.GridRowTextColumn.Field.set -> void
+xkxk.frameworks.ui.views.Documents.GridRowTextColumn.GridRowTextColumn() -> void
+xkxk.frameworks.ui.views.Documents.PdDataGrid
+xkxk.frameworks.ui.views.Documents.PdDataGrid.PdDataGrid() -> void
+xkxk.frameworks.ui.views.Documents.PdDataGridStyles
+xkxk.frameworks.ui.views.Documents.PdDataGridStyles.PdDataGridStyles() -> void
+xkxk.frameworks.ui.views.Documents.PdTextColumn
+xkxk.frameworks.ui.views.Documents.PdTextColumn.PdTextColumn() -> void
+xkxk.frameworks.ui.views.Documents.PdTextColumn.ShowToolTip.get -> bool
+xkxk.frameworks.ui.views.Documents.PdTextColumn.ShowToolTip.set -> void
+xkxk.frameworks.ui.views.Documents.PdTextColumn.TextOf.get -> System.Func<object!, string?>?
+xkxk.frameworks.ui.views.Documents.PdTextColumn.TextOf.set -> void
+xkxk.frameworks.ui.views.DocumentTabKeepAlive
+xkxk.frameworks.ui.views.DocumentViewLocator
+xkxk.frameworks.ui.views.DocumentViewLocator.Build(object? param) -> Avalonia.Controls.Control?
+xkxk.frameworks.ui.views.DocumentViewLocator.DocumentViewLocator() -> void
+xkxk.frameworks.ui.views.DocumentViewLocator.Match(object? data) -> bool
+xkxk.frameworks.ui.views.EscCloseInput
+xkxk.frameworks.ui.views.FavoriteBarView
+xkxk.frameworks.ui.views.FavoriteBarView.FavoriteBarView() -> void
+xkxk.frameworks.ui.views.FavoriteBarView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.FavoriteBarView.MaxAllowedWidth.get -> double
+xkxk.frameworks.ui.views.FavoriteBarView.MaxAllowedWidth.set -> void
+xkxk.frameworks.ui.views.FavoriteListView
+xkxk.frameworks.ui.views.FavoriteListView.FavoriteListView() -> void
+xkxk.frameworks.ui.views.FavoriteListView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.FavoriteListView.ItemOpened -> System.EventHandler?
+xkxk.frameworks.ui.views.GridViewPool
+xkxk.frameworks.ui.views.Input.ShortcutBindings
+xkxk.frameworks.ui.views.Input.TabFocusScope
+xkxk.frameworks.ui.views.Input.WindowKeyGestures
+xkxk.frameworks.ui.views.LayoutBackupView
+xkxk.frameworks.ui.views.LayoutBackupView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.LayoutBackupView.LayoutBackupView() -> void
+xkxk.frameworks.ui.views.LayoutManagerView
+xkxk.frameworks.ui.views.LayoutManagerView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.LayoutManagerView.LayoutManagerView() -> void
+xkxk.frameworks.ui.views.MainTitleBar
+xkxk.frameworks.ui.views.MainTitleBar.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.MainTitleBar.MainTitleBar() -> void
+xkxk.frameworks.ui.views.MainView
+xkxk.frameworks.ui.views.MainView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.MainView.MainView() -> void
+xkxk.frameworks.ui.views.MdiMoveLightener
+xkxk.frameworks.ui.views.Menus.MenuIcon
+xkxk.frameworks.ui.views.Menus.SnapCellGlyph
+xkxk.frameworks.ui.views.Menus.SnapCellGlyph.Foreground.get -> Avalonia.Media.IBrush?
+xkxk.frameworks.ui.views.Menus.SnapCellGlyph.Foreground.set -> void
+xkxk.frameworks.ui.views.Menus.SnapCellGlyph.SnapCellGlyph() -> void
+xkxk.frameworks.ui.views.Menus.SnapCellGlyph.Spec.get -> string?
+xkxk.frameworks.ui.views.Menus.SnapCellGlyph.Spec.set -> void
+xkxk.frameworks.ui.views.MobileNavView
+xkxk.frameworks.ui.views.MobileNavView.Body.get -> object?
+xkxk.frameworks.ui.views.MobileNavView.Body.set -> void
+xkxk.frameworks.ui.views.MobileNavView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.MobileNavView.MobileNavView() -> void
+xkxk.frameworks.ui.views.MoreWindowsView
+xkxk.frameworks.ui.views.MoreWindowsView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.MoreWindowsView.MoreWindowsView() -> void
+xkxk.frameworks.ui.views.NarrowToolChrome
+xkxk.frameworks.ui.views.NotificationPanelView
+xkxk.frameworks.ui.views.NotificationPanelView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.NotificationPanelView.IsDockHosted.get -> bool
+xkxk.frameworks.ui.views.NotificationPanelView.NotificationPanelView() -> void
+xkxk.frameworks.ui.views.OptionComboWidth
+xkxk.frameworks.ui.views.PanelPositionMenu
+xkxk.frameworks.ui.views.PdApp
+xkxk.frameworks.ui.views.PdApp.PdApp() -> void
+xkxk.frameworks.ui.views.PdViewRegistry
+xkxk.frameworks.ui.views.PdViewRegistry.BenchAvailable.get -> bool
+xkxk.frameworks.ui.views.PdViewRegistry.CapturePanelViewState(System.Collections.Generic.IReadOnlyList<Avalonia.Visual!>! roots) -> System.Action!
+xkxk.frameworks.ui.views.PdViewRegistry.ChromeButtonsType.get -> System.Type!
+xkxk.frameworks.ui.views.PdViewRegistry.CreateInactiveChromeStyle() -> Avalonia.Styling.IStyle!
+xkxk.frameworks.ui.views.PdViewRegistry.CreateMainView(xkxk.frameworks.ui.shell.ViewModels.MainViewModel! vm) -> Avalonia.Controls.Control!
+xkxk.frameworks.ui.views.PdViewRegistry.CreatePinnedDockNoWindowTheme() -> Avalonia.Controls.IResourceProvider!
+xkxk.frameworks.ui.views.PdViewRegistry.DocumentViews.get -> xkxk.frameworks.ui.shell.Docking.IDocumentViewFactory!
+xkxk.frameworks.ui.views.PdViewRegistry.EnsureNotificationTemplate() -> void
+xkxk.frameworks.ui.views.PdViewRegistry.InstallInput(xkxk.frameworks.ui.shell.ViewModels.MainViewModel! vm) -> void
+xkxk.frameworks.ui.views.PdViewRegistry.OpenBench(string! target) -> void
+xkxk.frameworks.ui.views.PdViewRegistry.OpenThemeEditor() -> void
+xkxk.frameworks.ui.views.PdViewRegistry.PdViewRegistry() -> void
+xkxk.frameworks.ui.views.PdViewRegistry.RegisterRemote(xkxk.frameworks.ui.shell.Diagnostics.Remote.RemoteCommandRouter! router) -> void
+xkxk.frameworks.ui.views.PdViewRegistry.SystemViews.get -> xkxk.frameworks.ui.shell.ViewModels.ISystemViews!
+xkxk.frameworks.ui.views.RootSafeRecyclingDataTemplate
+xkxk.frameworks.ui.views.RootSafeRecyclingDataTemplate.Build(object? data, Avalonia.Controls.Control? existing) -> Avalonia.Controls.Control?
+xkxk.frameworks.ui.views.RootSafeRecyclingDataTemplate.Build(object? param) -> Avalonia.Controls.Control?
+xkxk.frameworks.ui.views.RootSafeRecyclingDataTemplate.RootSafeRecyclingDataTemplate() -> void
+xkxk.frameworks.ui.views.SdiTitleBar
+xkxk.frameworks.ui.views.SdiTitleBar.Document.get -> xkxk.frameworks.ui.shell.Docking.PocDocument?
+xkxk.frameworks.ui.views.SdiTitleBar.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SdiTitleBar.PanelOnlyWindow.get -> Dock.Model.Core.IDockWindow?
+xkxk.frameworks.ui.views.SdiTitleBar.SdiTitleBar() -> void
+xkxk.frameworks.ui.views.Settings.AppearancePage
+xkxk.frameworks.ui.views.Settings.AppearancePage.AppearancePage() -> void
+xkxk.frameworks.ui.views.Settings.AppearancePage.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Settings.LanguagePage
+xkxk.frameworks.ui.views.Settings.LanguagePage.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Settings.LanguagePage.LanguagePage() -> void
+xkxk.frameworks.ui.views.Settings.LayoutPage
+xkxk.frameworks.ui.views.Settings.LayoutPage.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Settings.LayoutPage.LayoutPage() -> void
+xkxk.frameworks.ui.views.Settings.SettingsView
+xkxk.frameworks.ui.views.Settings.SettingsView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Settings.SettingsView.SettingsView() -> void
+xkxk.frameworks.ui.views.Settings.SystemPage
+xkxk.frameworks.ui.views.Settings.SystemPage.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Settings.SystemPage.SystemPage() -> void
+xkxk.frameworks.ui.views.Settings.WindowPage
+xkxk.frameworks.ui.views.Settings.WindowPage.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Settings.WindowPage.WindowPage() -> void
+xkxk.frameworks.ui.views.ShellStatusBar
+xkxk.frameworks.ui.views.ShellStatusBar.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.ShellStatusBar.ShellStatusBar() -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistCard
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.AccessibleName.get -> string!
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.AutomationId.get -> string!
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.HasImage.get -> bool
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.HasSubtitle.get -> bool
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.Image.get -> Avalonia.Media.IImage?
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.Index.get -> int
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.Initial.get -> string!
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.IsFocused.get -> bool
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.IsFocused.set -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.Key.get -> string!
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.Note.get -> string!
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.PropertyChanged -> System.ComponentModel.PropertyChangedEventHandler?
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.SlotHeight.get -> double
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.SnapAssistCard(int index, string! key, string! title, string! subtitle, Avalonia.Media.IImage? image, bool thumbnailSlot, string! accessibleName, string! note = "") -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.Subtitle.get -> string!
+xkxk.frameworks.ui.views.Snap.SnapAssistCard.Title.get -> string!
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer.Hidden -> System.Action?
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer.Hide() -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer.Origin.get -> Avalonia.Point
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer.Picker.get -> xkxk.frameworks.ui.views.Snap.SnapAssistPicker?
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer.Show(xkxk.frameworks.ui.shell.Docking.SnapAssistView! view) -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer.SnapAssistLayer() -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer.Update(xkxk.frameworks.ui.shell.Docking.SnapAssistView! view) -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistLayer.View.get -> xkxk.frameworks.ui.shell.Docking.SnapAssistView?
+xkxk.frameworks.ui.views.Snap.SnapAssistPicker
+xkxk.frameworks.ui.views.Snap.SnapAssistPicker.BringFocusedIntoView(int index) -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistPicker.CardPicked -> System.Action<int>?
+xkxk.frameworks.ui.views.Snap.SnapAssistPicker.CurrentCards.get -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.views.Snap.SnapAssistCard!>!
+xkxk.frameworks.ui.views.Snap.SnapAssistPicker.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistPicker.SetCards(System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.views.Snap.SnapAssistCard!>! cards, int cell) -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistPicker.SnapAssistPicker() -> void
+xkxk.frameworks.ui.views.Snap.SnapAssistThumbnail
+xkxk.frameworks.ui.views.Snap.SnapBarCells
+xkxk.frameworks.ui.views.Snap.SnapBarCells.CellBorderBrush.get -> Avalonia.Media.IBrush?
+xkxk.frameworks.ui.views.Snap.SnapBarCells.CellBorderBrush.set -> void
+xkxk.frameworks.ui.views.Snap.SnapBarCells.CellBrush.get -> Avalonia.Media.IBrush?
+xkxk.frameworks.ui.views.Snap.SnapBarCells.CellBrush.set -> void
+xkxk.frameworks.ui.views.Snap.SnapBarCells.DisabledBorderBrush.get -> Avalonia.Media.IBrush?
+xkxk.frameworks.ui.views.Snap.SnapBarCells.DisabledBorderBrush.set -> void
+xkxk.frameworks.ui.views.Snap.SnapBarCells.HighlightBrush.get -> Avalonia.Media.IBrush?
+xkxk.frameworks.ui.views.Snap.SnapBarCells.HighlightBrush.set -> void
+xkxk.frameworks.ui.views.Snap.SnapBarCells.HighlightCell.get -> int
+xkxk.frameworks.ui.views.Snap.SnapBarCells.HighlightLayoutId.get -> string?
+xkxk.frameworks.ui.views.Snap.SnapBarCells.SetHighlight(string? layoutId, int cell) -> void
+xkxk.frameworks.ui.views.Snap.SnapBarCells.SetTiles(System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Docking.SnapBarTile!>! tiles, Avalonia.Point origin) -> void
+xkxk.frameworks.ui.views.Snap.SnapBarCells.SnapBarCells() -> void
+xkxk.frameworks.ui.views.Snap.SnapFlyoutHover
+xkxk.frameworks.ui.views.Snap.SnapLayoutBar
+xkxk.frameworks.ui.views.Snap.SnapLayoutBar.BarRect.get -> Avalonia.Rect
+xkxk.frameworks.ui.views.Snap.SnapLayoutBar.Context.get -> xkxk.frameworks.ui.shell.Docking.SnapZoneContext?
+xkxk.frameworks.ui.views.Snap.SnapLayoutBar.Highlight(string? layoutId, int cell) -> void
+xkxk.frameworks.ui.views.Snap.SnapLayoutBar.Highlighted.get -> (string? LayoutId, int Cell)
+xkxk.frameworks.ui.views.Snap.SnapLayoutBar.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Snap.SnapLayoutBar.SetContext(xkxk.frameworks.ui.shell.Docking.SnapZoneContext? ctx) -> void
+xkxk.frameworks.ui.views.Snap.SnapLayoutBar.SnapLayoutBar() -> void
+xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout
+xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.CellHovered -> System.Action<string?, int>?
+xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.CellPicked -> System.Action<string!, int>?
+xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.IsPointerInside.get -> bool
+xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.SetLayouts(System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Docking.SnapLayout!>! layouts, System.Func<string!, int, bool>! canApply) -> void
+xkxk.frameworks.ui.views.Snap.SnapLayoutFlyout.SnapLayoutFlyout() -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.Bar.get -> xkxk.frameworks.ui.views.Snap.SnapLayoutBar?
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.Hide() -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.HideBar() -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.HidePreview() -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.Highlight(string? layoutId, int cell) -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.IsBarVisible.get -> bool
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.Origin.get -> Avalonia.Point
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.Origin.set -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.PreviewRect.get -> Avalonia.Rect
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.Show(xkxk.frameworks.ui.shell.Docking.SnapZone zone) -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.ShowBar(xkxk.frameworks.ui.shell.Docking.SnapZoneContext! ctx) -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.ShowPreview(Avalonia.Rect target) -> void
+xkxk.frameworks.ui.views.Snap.SnapOverlayLayer.SnapOverlayLayer() -> void
+xkxk.frameworks.ui.views.SystemMenu.AboutView
+xkxk.frameworks.ui.views.SystemMenu.AboutView.AboutView() -> void
+xkxk.frameworks.ui.views.SystemMenu.AboutView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SystemMenu.AppMonitorView
+xkxk.frameworks.ui.views.SystemMenu.AppMonitorView.AppMonitorView() -> void
+xkxk.frameworks.ui.views.SystemMenu.AppMonitorView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SystemMenu.ChangelogView
+xkxk.frameworks.ui.views.SystemMenu.ChangelogView.ChangelogView() -> void
+xkxk.frameworks.ui.views.SystemMenu.ChangelogView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SystemMenu.InquiryListView
+xkxk.frameworks.ui.views.SystemMenu.InquiryListView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SystemMenu.InquiryListView.InquiryListView() -> void
+xkxk.frameworks.ui.views.SystemMenu.InquiryView
+xkxk.frameworks.ui.views.SystemMenu.InquiryView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SystemMenu.InquiryView.InquiryView() -> void
+xkxk.frameworks.ui.views.SystemMenu.LogViewerView
+xkxk.frameworks.ui.views.SystemMenu.LogViewerView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SystemMenu.LogViewerView.LogViewerView() -> void
+xkxk.frameworks.ui.views.SystemMenu.RestartRequiredView
+xkxk.frameworks.ui.views.SystemMenu.RestartRequiredView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SystemMenu.RestartRequiredView.RestartRequiredView() -> void
+xkxk.frameworks.ui.views.SystemMenu.SystemViews
+xkxk.frameworks.ui.views.SystemMenu.SystemViews.CanOpen(xkxk.frameworks.ui.shell.ViewModels.SystemView view) -> bool
+xkxk.frameworks.ui.views.SystemMenu.SystemViews.Open(xkxk.frameworks.ui.shell.ViewModels.SystemView view) -> void
+xkxk.frameworks.ui.views.SystemMenu.SystemViews.SystemViews() -> void
+xkxk.frameworks.ui.views.SystemMenu.UpdateCheckView
+xkxk.frameworks.ui.views.SystemMenu.UpdateCheckView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.SystemMenu.UpdateCheckView.UpdateCheckView() -> void
+xkxk.frameworks.ui.views.ThemeDesignPanel
+xkxk.frameworks.ui.views.ThemeDesignPanel.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.ThemeDesignPanel.ThemeDesignPanel() -> void
+xkxk.frameworks.ui.views.ThemeEditorView
+xkxk.frameworks.ui.views.ThemeEditorView.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.views.ThemeEditorView.ThemeEditorView() -> void
+xkxk.frameworks.ui.views.Themes.ChromeInactiveStyles
+xkxk.frameworks.ui.views.Themes.ChromeInactiveStyles.ChromeInactiveStyles() -> void
+xkxk.frameworks.ui.views.Themes.PinnedDockNoWindowTheme
+xkxk.frameworks.ui.views.Themes.PinnedDockNoWindowTheme.PinnedDockNoWindowTheme() -> void
+xkxk.frameworks.ui.views.UiStyleTransition
+xkxk.frameworks.ui.views.UiStyleTransition.Dispose() -> void
+xkxk.frameworks.ui.views.UiStyleTransition.LastAnimated.get -> bool
+xkxk.frameworks.ui.views.UiStyleTransition.LastMs.get -> int
+xkxk.frameworks.ui.views.UiStyleTransition.UiStyleTransition(Avalonia.Controls.Control! target, xkxk.frameworks.ui.shell.ViewModels.UiStyleViewModel! style, System.Action<string!>! log) -> void
+xkxk.frameworks.ui.views.WindowIcon
+xkxk.frameworks.ui.views.WindowIcon.DisplayState.get -> string!
+xkxk.frameworks.ui.views.WindowIcon.Document.get -> xkxk.frameworks.ui.shell.Docking.PocDocument?
+xkxk.frameworks.ui.views.WindowIcon.Document.set -> void
+xkxk.frameworks.ui.views.WindowIcon.EffectiveIconKey.get -> string?
+xkxk.frameworks.ui.views.WindowIcon.FallbackText.get -> string?
+xkxk.frameworks.ui.views.WindowIcon.FallbackText.set -> void
+xkxk.frameworks.ui.views.WindowIcon.Foreground.get -> Avalonia.Media.IBrush?
+xkxk.frameworks.ui.views.WindowIcon.Foreground.set -> void
+xkxk.frameworks.ui.views.WindowIcon.IconKey.get -> string?
+xkxk.frameworks.ui.views.WindowIcon.IconKey.set -> void
+xkxk.frameworks.ui.views.WindowIcon.IsBusyShown.get -> bool
+xkxk.frameworks.ui.views.WindowIcon.WindowIcon() -> void
+xkxk.frameworks.ui.views.Windows.IWindowOpenTracking
+xkxk.frameworks.ui.views.Windows.IWindowOpenTracking.BeginOpenTracking() -> void
+xkxk.frameworks.ui.views.Windows.UiWindowViewRegistration
+xkxk.frameworks.ui.views.WindowSystemMenu
+xkxk.frameworks.ui.views.WindowTitleMenu
+xkxk.frameworks.ui.views.WindowViewPool
+xkxk.frameworks.ui.views.ZoomDecorator
+xkxk.frameworks.ui.views.ZoomDecorator.Zoom.get -> double
+xkxk.frameworks.ui.views.ZoomDecorator.Zoom.set -> void
+xkxk.frameworks.ui.views.ZoomDecorator.ZoomDecorator() -> void

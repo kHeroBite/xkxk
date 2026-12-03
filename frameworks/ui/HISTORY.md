@@ -4,6 +4,15 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-04 — 별별UI B21-1b 1.0 전환(1.0.0)(D-172·D-173·D-174, O5, B21 batch 1b, conv_179594258694)
+- 전환. 8개 라이브러리의 `PublicAPI.Unshipped.txt` 본문을 `PublicAPI.Shipped.txt` 로 바이트 그대로 옮겼다(줄 내용 변경 0, 공개 API 추가·삭제 0). 옮긴 줄 수(머리 줄 제외)는 shell 4931·data 607·views 514·ui 280·hosting.android 26·hosting.desktop 11·hosting.browser 7·fonts 0 이고, Unshipped 8개는 머리 줄만 남았다. 셸 제품판 전용 선언 1줄(`RemoteControlServer()`)은 신규 `PublicAPI/product/PublicAPI.Shipped.txt` 로 옮기고, 셸 csproj 제품판(`PdDiagnostics != true`) ItemGroup 에 이 파일을 AdditionalFiles 로 넣었다. diagnostics 5파일은 1.0 호환 약속에서 빼고 Unshipped 로 둔다(PD-12). data·hosting.browser 의 Shipped 는 본문 줄바꿈(CRLF)에 맞춰 머리 줄도 CRLF 로 통일했다.
+- 판. `src/Directory.Build.props` 의 PackageVersion 을 1.0.0 으로, 기준판 XkxkUiBaselineVersion 을 0.1.0-alpha.1 로 바꿨다. 기준판 8개는 `pack_local.sh --baseline a461bf0` 으로 `artifacts/baseline` 에 새로 만들었다. 시험대 XkxkUiPackageVersion 과 템플릿 견본 csproj 의 패키지 판도 1.0.0 이다.
+- 판정기(D-174). `tools/one_zero_check.py` 의 ⑨⑫ 가 pack 로그를 고를 때 기준판 전용 로그(머리 variant=none)를 빼고, 로그 머리의 판이 현재 PackageVersion 과 같을 때만 통과시키도록 강화했다. 기준판 로그나 이전 판 로그로 ⑫ 가 거짓 PASS 를 내는 길을 막은 것이다. 자기 시험 27/27 PASS.
+- 문서. `docs/README.md`·`docs/01`~`07` 의 판 상태 문구를 '1.0 판(1.0.0), 공개 API 는 출시(Shipped) 표면' 으로 바꾸고 판 번호·템플릿 nupkg 이름을 1.0.0 으로 고쳤다. `tools/gen_api_docs_render.py` 의 '사전판 동안 전부 Unshipped' 고정 문장을 판과 무관한 문장으로 바꾸고 `docs/api/README.md` 를 다시 만들었다(`--check` rc 0, consumer_docs_check rc 0).
+- 전환 전 검증(0.x 판 881189b). 성능 16/16 PASS, A5 full 은 3회차 PASS(1·2회차 실패 원인은 D-172 PID 재사용·D-173 APK 선택 도구 결함이며 후속 과제다), A15 7축 빌드, A16 회귀, 소비자 3종, `one_zero_check --phase pre` ①~⑩ PASS.
+- 전환 뒤 검증. 제품·진단 3축 빌드 RS0016/RS0017/RS0037 0, `pack_local.sh --both`(1.0.0) NU 경고는 hosting.browser NU5104 만, `pack_check` 1.0.0 rc 0, 소비자 3종 1.0.0 피드 restore·build, api_surface_check(`--allow-unshipped-change` 플래그 기록)·층 검사, `one_zero_check --phase post` 13/14 PASS(⑭ 8개 라이브러리 줄 집합 missing·added 0). ③ 회귀는 커밋 전 트리라 api 단계 새 실패 1건으로 FAIL 이며 커밋 뒤 다시 판정한다.
+- A5(full)·A15(7축)는 전환 전 0.x 판(881189b) 증거, 전환 뒤는 3축·재pack·pack_check·소비자 3종·api 검사만.
+
 ## 2026-12-03 — 별별UI B21 검증 루프 2·3회차(D-169·D-170·D-171, O5, B21, conv_179594258694)
 - D-169. 셸 자산 로더 판정을 `AvaloniaLocator.Current.GetService(typeof(IAssetLoader))` 직접 호출로 바꾸는 안은 불가로 확정했다. Avalonia 12.1.4 참조 어셈블리(ref/net8.0·net10.0 `Avalonia.Base.dll`)에서 `AvaloniaLocator` 의 `Current`·`CurrentMutable`·`GetService` 와 `IAvaloniaDependencyResolver.GetService` 가 internal 로 깎여 있어 컴파일 오류가 난다(실행 어셈블리에서는 public, 메타데이터 실측). 우회 속성 `AvaloniaAccessUnstablePrivateApis` 는 경고 AVA3001 과 패키지 Pack 오류를 내서 쓰지 않았다.
 - D-170. `src/xkxk.frameworks.ui.shell/Framework/UiLocalizationRegistry.Build.cs` 의 판정을 UnsafeAccessor(`get_Current`·`GetService`, 이름으로 런타임 해석) 1순위로 바꿨다. 접근자가 해석되지 않으면(MissingMemberException 등) 예전 리플렉션 경로로 폴백한다. 판정 결과·'사전 보류' 로그·진단 Mark 키는 그대로다. '로케이터는 리플렉션으로만' 방침 주석은 D-170 근거로 고쳤다. 공개 API 추가 0, testbed 무변경, 층 검사 rc 0.

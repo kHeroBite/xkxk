@@ -36,6 +36,7 @@
   <!-- 제품판 전용 공개 선언: Diagnostics/Remote/RemoteProductStubs.cs 의 스텁 RemoteControlServer 는 암시적 공개 생성자를 갖지만 진단판 클래스는 private 생성자뿐이다.
        공용 txt 에 두면 진단판에서 RS0017, 빼면 제품판에서 RS0016 이 나므로 반대 조건으로 분리한다. 스텁에 private 생성자를 넣는 것은 공개 멤버 삭제라 UADR-0009 위반이다 -->
   <ItemGroup Condition="'$(PdDiagnostics)' != 'true'">
+    <AdditionalFiles Include="PublicAPI\product\PublicAPI.Shipped.txt" />
     <AdditionalFiles Include="PublicAPI\product\PublicAPI.Unshipped.txt" />
   </ItemGroup>
 

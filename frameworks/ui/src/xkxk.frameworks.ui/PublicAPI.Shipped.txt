@@ -1,1 +1,281 @@
 #nullable enable
+const xkxk.frameworks.ui.Controls.BusyOverlay.SpinnerOpacity = 0.45 -> double
+const xkxk.frameworks.ui.Controls.BusyOverlay.SpinnerSize = 28 -> double
+const xkxk.frameworks.ui.Controls.CursorSpinnerFrames.FrameCount = 8 -> int
+const xkxk.frameworks.ui.Controls.CursorSpinnerFrames.PixelSize = 24 -> int
+const xkxk.frameworks.ui.Controls.GanttSpinner.BarCount = 4 -> int
+const xkxk.frameworks.ui.Controls.PanelCornerButton.PointerSize = 18 -> double
+const xkxk.frameworks.ui.Controls.PanelCornerButton.TouchSize = 28 -> double
+const xkxk.frameworks.ui.Controls.PanelCornerProximity.RevealDistance = 50 -> double
+const xkxk.frameworks.ui.Controls.PointerFollower.SpinnerSize = 16 -> double
+const xkxk.frameworks.ui.Controls.TemplateParts.ContentBorder = "PART_ContentBorder" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.DragHandle = "PART_DragHandle" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.Header = "PART_Header" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.ManagedWindowLayer = "PART_ManagedWindowLayer" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.OuterBorder = "PART_OuterBorder" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.PinButton = "PART_PinButton" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.Prefix = "PART_" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.SelectorOverlay = "PART_SelectorOverlay" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.TitleGrid = "PART_Grid" -> string!
+const xkxk.frameworks.ui.Controls.TemplateParts.ToolPinButton = "PART_ToolPinButton" -> string!
+const xkxk.frameworks.ui.Controls.TitleTabWidth.DefaultMax = 240 -> double
+const xkxk.frameworks.ui.Controls.TitleTabWidth.DefaultMin = 72 -> double
+const xkxk.frameworks.ui.Controls.TourOverlay.SpotlightMoveMs = 200 -> int
+const xkxk.frameworks.ui.Input.DenseScale.ColumnMaxLevel = 5 -> int
+const xkxk.frameworks.ui.Input.DenseScale.ColumnMinLevel = -3 -> int
+const xkxk.frameworks.ui.Input.DenseScale.Ratio = 1.25 -> double
+const xkxk.frameworks.ui.Input.DenseScale.RowMaxLevel = 6 -> int
+const xkxk.frameworks.ui.Input.DenseScale.RowMinLevel = -1 -> int
+override xkxk.frameworks.ui.Controls.FeatureRowItem.Equals(object? obj) -> bool
+override xkxk.frameworks.ui.Controls.FeatureRowItem.GetHashCode() -> int
+override xkxk.frameworks.ui.Controls.FeatureRowItem.ToString() -> string!
+override xkxk.frameworks.ui.Controls.GanttSpinner.Render(Avalonia.Media.DrawingContext! context) -> void
+override xkxk.frameworks.ui.Controls.SettingsRow.ChildrenChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs! e) -> void
+override xkxk.frameworks.ui.Controls.SettingsRow.OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.Controls.SettingsRow.OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs! e) -> void
+override xkxk.frameworks.ui.Controls.SettingsRow.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override xkxk.frameworks.ui.Controls.SettingsShell.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+override xkxk.frameworks.ui.Controls.ShortcutRowItem.Equals(object? obj) -> bool
+override xkxk.frameworks.ui.Controls.ShortcutRowItem.GetHashCode() -> int
+override xkxk.frameworks.ui.Controls.ShortcutRowItem.ToString() -> string!
+override xkxk.frameworks.ui.Controls.TourOverlay.OnPropertyChanged(Avalonia.AvaloniaPropertyChangedEventArgs! change) -> void
+static readonly xkxk.frameworks.ui.Controls.BusyOverlay.ScopeProperty -> Avalonia.AttachedProperty<string?>!
+static readonly xkxk.frameworks.ui.Controls.GanttSpinner.BarBrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly xkxk.frameworks.ui.Controls.GanttSpinner.FrozenProgressProperty -> Avalonia.StyledProperty<double?>!
+static readonly xkxk.frameworks.ui.Controls.IconSpinner.BrushProperty -> Avalonia.StyledProperty<Avalonia.Media.IBrush?>!
+static readonly xkxk.frameworks.ui.Controls.PointerFollower.IsActiveProperty -> Avalonia.StyledProperty<bool>!
+static readonly xkxk.frameworks.ui.Controls.SettingsRow.LabelProperty -> Avalonia.StyledProperty<string?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsRow.SettingIdProperty -> Avalonia.StyledProperty<string?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.CategoriesProperty -> Avalonia.StyledProperty<System.Collections.IEnumerable?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.CategoryTemplateProperty -> Avalonia.StyledProperty<Avalonia.Controls.Templates.IDataTemplate?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.EmptyTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.FooterProperty -> Avalonia.StyledProperty<object?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.IsEmptyProperty -> Avalonia.StyledProperty<bool>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.PageContentProperty -> Avalonia.StyledProperty<object?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.SearchTextProperty -> Avalonia.StyledProperty<string?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.SearchWatermarkProperty -> Avalonia.StyledProperty<string?>!
+static readonly xkxk.frameworks.ui.Controls.SettingsShell.SelectedCategoryProperty -> Avalonia.StyledProperty<object?>!
+static readonly xkxk.frameworks.ui.Controls.TitleTabPanel.MaxTabWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly xkxk.frameworks.ui.Controls.TitleTabPanel.MinTabWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly xkxk.frameworks.ui.Controls.TitleTabPanel.SpacingProperty -> Avalonia.StyledProperty<double>!
+static readonly xkxk.frameworks.ui.Controls.TourOverlay.SpotHeightProperty -> Avalonia.StyledProperty<double>!
+static readonly xkxk.frameworks.ui.Controls.TourOverlay.SpotWidthProperty -> Avalonia.StyledProperty<double>!
+static readonly xkxk.frameworks.ui.Controls.TourOverlay.SpotXProperty -> Avalonia.StyledProperty<double>!
+static readonly xkxk.frameworks.ui.Controls.TourOverlay.SpotYProperty -> Avalonia.StyledProperty<double>!
+static readonly xkxk.frameworks.ui.Input.DenseList.EnableProperty -> Avalonia.AttachedProperty<bool>!
+static readonly xkxk.frameworks.ui.Input.DenseList.LocalFontProperty -> Avalonia.AttachedProperty<bool>!
+static xkxk.frameworks.ui.Controls.BusyOverlay.GetScope(Avalonia.Controls.Control! control) -> string?
+static xkxk.frameworks.ui.Controls.BusyOverlay.IsScopeActive(string! scope) -> bool
+static xkxk.frameworks.ui.Controls.BusyOverlay.OverlaysFor(string! scope) -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.Controls.BusyOverlay!>!
+static xkxk.frameworks.ui.Controls.BusyOverlay.SetScope(Avalonia.Controls.Control! control, string? scope) -> void
+static xkxk.frameworks.ui.Controls.BusyOverlay.SetScopeActive(string! scope, bool active, int showDelayMs = 0) -> void
+static xkxk.frameworks.ui.Controls.CursorSpinnerFrames.TryCreate(Avalonia.Media.IBrush! brush, out string? error) -> xkxk.frameworks.ui.Controls.CursorSpinnerFrames?
+static xkxk.frameworks.ui.Controls.FeatureRowItem.operator !=(xkxk.frameworks.ui.Controls.FeatureRowItem? left, xkxk.frameworks.ui.Controls.FeatureRowItem? right) -> bool
+static xkxk.frameworks.ui.Controls.FeatureRowItem.operator ==(xkxk.frameworks.ui.Controls.FeatureRowItem? left, xkxk.frameworks.ui.Controls.FeatureRowItem? right) -> bool
+static xkxk.frameworks.ui.Controls.GanttSpinner.BarProgress(int barIndex, double t) -> double
+static xkxk.frameworks.ui.Controls.GanttSpinner.BarRect(int barIndex, double t, double size) -> Avalonia.Rect?
+static xkxk.frameworks.ui.Controls.GanttSpinner.DrawBars(Avalonia.Media.DrawingContext! context, double size, double t, Avalonia.Media.IBrush! brush) -> void
+static xkxk.frameworks.ui.Controls.GanttSpinner.FrameAt(double elapsedSeconds) -> (double T, double Alpha)
+static xkxk.frameworks.ui.Controls.GanttSpinner.RenderFrame(double t, int pixelSize, Avalonia.Media.IBrush! brush) -> Avalonia.Media.Imaging.RenderTargetBitmap!
+static xkxk.frameworks.ui.Controls.GanttSpinner.RenderThreadFrames.get -> long
+static xkxk.frameworks.ui.Controls.GanttSpinner.RunningTimerCount.get -> int
+static xkxk.frameworks.ui.Controls.IconSpinner.RenderThreadFrames.get -> long
+static xkxk.frameworks.ui.Controls.IconSpinner.RunningCount.get -> int
+static xkxk.frameworks.ui.Controls.PanelCornerProximity.All.get -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.Controls.PanelCornerProximity!>!
+static xkxk.frameworks.ui.Controls.PanelCornerProximity.DistanceTo(Avalonia.Rect bounds, Avalonia.Point point) -> double
+static xkxk.frameworks.ui.Controls.PanelCornerProximity.NotifyPointerLeftHost() -> void
+static xkxk.frameworks.ui.Controls.PointerFollower.NotifyPointerLeftHost() -> void
+static xkxk.frameworks.ui.Controls.SettingsRow.Matches(string? label, string? search) -> bool
+static xkxk.frameworks.ui.Controls.ShortcutRowItem.operator !=(xkxk.frameworks.ui.Controls.ShortcutRowItem? left, xkxk.frameworks.ui.Controls.ShortcutRowItem? right) -> bool
+static xkxk.frameworks.ui.Controls.ShortcutRowItem.operator ==(xkxk.frameworks.ui.Controls.ShortcutRowItem? left, xkxk.frameworks.ui.Controls.ShortcutRowItem? right) -> bool
+static xkxk.frameworks.ui.Controls.TitleTabWidth.Compute(System.Collections.Generic.IReadOnlyList<double>! natural, double available, double min = 72, double max = 240) -> (double[]! Widths, bool Overflow)
+static xkxk.frameworks.ui.Input.DenseList.GetEnable(Avalonia.Controls.ListBox! list) -> bool
+static xkxk.frameworks.ui.Input.DenseList.GetLocalFont(Avalonia.Controls.ListBox! list) -> bool
+static xkxk.frameworks.ui.Input.DenseList.SetEnable(Avalonia.Controls.ListBox! list, bool value) -> void
+static xkxk.frameworks.ui.Input.DenseList.SetLocalFont(Avalonia.Controls.ListBox! list, bool value) -> void
+static xkxk.frameworks.ui.Input.DenseScale.Factor(int level) -> double
+static xkxk.frameworks.ui.Input.DenseScale.StepColumn(int level, int direction) -> int
+static xkxk.frameworks.ui.Input.DenseScale.StepRow(int level, int direction) -> int
+static xkxk.frameworks.ui.Input.DenseWheel.Attach(Avalonia.Controls.Control! host, xkxk.frameworks.ui.Input.IDenseViewTarget! target) -> void
+static xkxk.frameworks.ui.Input.DenseWheel.Classify(Avalonia.Input.KeyModifiers modifiers) -> xkxk.frameworks.ui.Input.DenseWheelAction
+static xkxk.frameworks.ui.Input.DenseWheel.Direction(Avalonia.Vector delta) -> int
+static xkxk.frameworks.ui.Input.DenseWheel.FindTarget(Avalonia.Controls.Control! control) -> xkxk.frameworks.ui.Input.IDenseViewTarget?
+static xkxk.frameworks.ui.Motion.MotionPreference.ForcedReduced.get -> bool?
+static xkxk.frameworks.ui.Motion.MotionPreference.ForcedReduced.set -> void
+static xkxk.frameworks.ui.Motion.MotionPreference.Provider.get -> System.Func<bool>?
+static xkxk.frameworks.ui.Motion.MotionPreference.Provider.set -> void
+static xkxk.frameworks.ui.Motion.MotionPreference.Reduced.get -> bool
+static xkxk.frameworks.ui.Text.UiText.Provider.get -> System.Func<string!, string!>?
+static xkxk.frameworks.ui.Text.UiText.Provider.set -> void
+static xkxk.frameworks.ui.Text.UiText.Tr(string! key) -> string!
+xkxk.frameworks.ui.Controls.BusyOverlay
+xkxk.frameworks.ui.Controls.BusyOverlay.BusyOverlay() -> void
+xkxk.frameworks.ui.Controls.BusyOverlay.Scope.get -> string?
+xkxk.frameworks.ui.Controls.BusyOverlay.Scope.set -> void
+xkxk.frameworks.ui.Controls.BusyOverlay.Spinner.get -> xkxk.frameworks.ui.Controls.GanttSpinner?
+xkxk.frameworks.ui.Controls.ClipBorder
+xkxk.frameworks.ui.Controls.ClipBorder.ClipBorder() -> void
+xkxk.frameworks.ui.Controls.CursorSpinnerFrames
+xkxk.frameworks.ui.Controls.CursorSpinnerFrames.Dispose() -> void
+xkxk.frameworks.ui.Controls.CursorSpinnerFrames.Frames.get -> System.Collections.Generic.IReadOnlyList<Avalonia.Input.Cursor!>!
+xkxk.frameworks.ui.Controls.FeatureRowItem
+xkxk.frameworks.ui.Controls.FeatureRowItem.<Clone>$() -> xkxk.frameworks.ui.Controls.FeatureRowItem!
+xkxk.frameworks.ui.Controls.FeatureRowItem.AutomationId.get -> string!
+xkxk.frameworks.ui.Controls.FeatureRowItem.Body.get -> string!
+xkxk.frameworks.ui.Controls.FeatureRowItem.Body.init -> void
+xkxk.frameworks.ui.Controls.FeatureRowItem.Deconstruct(out string! Id, out string! Title, out string! Body) -> void
+xkxk.frameworks.ui.Controls.FeatureRowItem.Equals(xkxk.frameworks.ui.Controls.FeatureRowItem? other) -> bool
+xkxk.frameworks.ui.Controls.FeatureRowItem.FeatureRowItem(string! Id, string! Title, string! Body) -> void
+xkxk.frameworks.ui.Controls.FeatureRowItem.Id.get -> string!
+xkxk.frameworks.ui.Controls.FeatureRowItem.Id.init -> void
+xkxk.frameworks.ui.Controls.FeatureRowItem.Title.get -> string!
+xkxk.frameworks.ui.Controls.FeatureRowItem.Title.init -> void
+xkxk.frameworks.ui.Controls.GanttSpinner
+xkxk.frameworks.ui.Controls.GanttSpinner.BarBrush.get -> Avalonia.Media.IBrush?
+xkxk.frameworks.ui.Controls.GanttSpinner.BarBrush.set -> void
+xkxk.frameworks.ui.Controls.GanttSpinner.FrozenProgress.get -> double?
+xkxk.frameworks.ui.Controls.GanttSpinner.FrozenProgress.set -> void
+xkxk.frameworks.ui.Controls.GanttSpinner.GanttSpinner() -> void
+xkxk.frameworks.ui.Controls.GanttSpinner.IsRunning.get -> bool
+xkxk.frameworks.ui.Controls.GanttSpinner.IsStaticFrame.get -> bool
+xkxk.frameworks.ui.Controls.GanttSpinner.ShowDelayMs.get -> int
+xkxk.frameworks.ui.Controls.GanttSpinner.ShowDelayMs.set -> void
+xkxk.frameworks.ui.Controls.IconSpinner
+xkxk.frameworks.ui.Controls.IconSpinner.Brush.get -> Avalonia.Media.IBrush?
+xkxk.frameworks.ui.Controls.IconSpinner.Brush.set -> void
+xkxk.frameworks.ui.Controls.IconSpinner.IconSpinner() -> void
+xkxk.frameworks.ui.Controls.PanelCornerButton
+xkxk.frameworks.ui.Controls.PanelCornerButton.Direction.get -> xkxk.frameworks.ui.Controls.PanelCornerDirection
+xkxk.frameworks.ui.Controls.PanelCornerButton.GlyphName.get -> string!
+xkxk.frameworks.ui.Controls.PanelCornerButton.IsShown.get -> bool
+xkxk.frameworks.ui.Controls.PanelCornerButton.PanelCornerButton(xkxk.frameworks.ui.Controls.PanelCornerDirection direction, bool touch) -> void
+xkxk.frameworks.ui.Controls.PanelCornerButton.RefreshText() -> void
+xkxk.frameworks.ui.Controls.PanelCornerDirection
+xkxk.frameworks.ui.Controls.PanelCornerDirection.Down = 3 -> xkxk.frameworks.ui.Controls.PanelCornerDirection
+xkxk.frameworks.ui.Controls.PanelCornerDirection.Left = 0 -> xkxk.frameworks.ui.Controls.PanelCornerDirection
+xkxk.frameworks.ui.Controls.PanelCornerDirection.Right = 1 -> xkxk.frameworks.ui.Controls.PanelCornerDirection
+xkxk.frameworks.ui.Controls.PanelCornerDirection.Up = 2 -> xkxk.frameworks.ui.Controls.PanelCornerDirection
+xkxk.frameworks.ui.Controls.PanelCornerProximity
+xkxk.frameworks.ui.Controls.PanelCornerProximity.ButtonCount.get -> int
+xkxk.frameworks.ui.Controls.PanelCornerProximity.HitTestCount.get -> long
+xkxk.frameworks.ui.Controls.PanelCornerProximity.IsSubscribed.get -> bool
+xkxk.frameworks.ui.Controls.PanelCornerProximity.MoveCount.get -> long
+xkxk.frameworks.ui.Controls.PointerFollower
+xkxk.frameworks.ui.Controls.PointerFollower.IsActive.get -> bool
+xkxk.frameworks.ui.Controls.PointerFollower.IsActive.set -> void
+xkxk.frameworks.ui.Controls.PointerFollower.IsFollowing.get -> bool
+xkxk.frameworks.ui.Controls.PointerFollower.PointerFollower() -> void
+xkxk.frameworks.ui.Controls.SettingsRow
+xkxk.frameworks.ui.Controls.SettingsRow.Label.get -> string?
+xkxk.frameworks.ui.Controls.SettingsRow.Label.set -> void
+xkxk.frameworks.ui.Controls.SettingsRow.SettingId.get -> string?
+xkxk.frameworks.ui.Controls.SettingsRow.SettingId.set -> void
+xkxk.frameworks.ui.Controls.SettingsRow.SettingsRow() -> void
+xkxk.frameworks.ui.Controls.SettingsShell
+xkxk.frameworks.ui.Controls.SettingsShell.Categories.get -> System.Collections.IEnumerable?
+xkxk.frameworks.ui.Controls.SettingsShell.Categories.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.CategoryTemplate.get -> Avalonia.Controls.Templates.IDataTemplate?
+xkxk.frameworks.ui.Controls.SettingsShell.CategoryTemplate.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.EmptyText.get -> string?
+xkxk.frameworks.ui.Controls.SettingsShell.EmptyText.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.Footer.get -> object?
+xkxk.frameworks.ui.Controls.SettingsShell.Footer.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.Controls.SettingsShell.IsEmpty.get -> bool
+xkxk.frameworks.ui.Controls.SettingsShell.IsEmpty.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.PageContent.get -> object?
+xkxk.frameworks.ui.Controls.SettingsShell.PageContent.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.SearchText.get -> string?
+xkxk.frameworks.ui.Controls.SettingsShell.SearchText.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.SearchTextChanged -> System.Action?
+xkxk.frameworks.ui.Controls.SettingsShell.SearchWatermark.get -> string?
+xkxk.frameworks.ui.Controls.SettingsShell.SearchWatermark.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.SelectedCategory.get -> object?
+xkxk.frameworks.ui.Controls.SettingsShell.SelectedCategory.set -> void
+xkxk.frameworks.ui.Controls.SettingsShell.SettingsShell() -> void
+xkxk.frameworks.ui.Controls.ShortcutLayer
+xkxk.frameworks.ui.Controls.ShortcutLayer.CloseRequested -> System.Action?
+xkxk.frameworks.ui.Controls.ShortcutLayer.FocusPrimary() -> void
+xkxk.frameworks.ui.Controls.ShortcutLayer.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.Controls.ShortcutLayer.PreviousRequested -> System.Action?
+xkxk.frameworks.ui.Controls.ShortcutLayer.ScrollByKey(Avalonia.Input.Key key) -> void
+xkxk.frameworks.ui.Controls.ShortcutLayer.ShortcutLayer() -> void
+xkxk.frameworks.ui.Controls.ShortcutLayer.Show(System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.Controls.ShortcutRowItem!>! keys, System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.Controls.FeatureRowItem!>! features, string! contactTitle, string! contactBody, int index, int total, bool canGoBack) -> void
+xkxk.frameworks.ui.Controls.ShortcutRowItem
+xkxk.frameworks.ui.Controls.ShortcutRowItem.<Clone>$() -> xkxk.frameworks.ui.Controls.ShortcutRowItem!
+xkxk.frameworks.ui.Controls.ShortcutRowItem.AutomationId.get -> string!
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Deconstruct(out string! Id, out string! Keys, out string! Text, out string! Note) -> void
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Equals(xkxk.frameworks.ui.Controls.ShortcutRowItem? other) -> bool
+xkxk.frameworks.ui.Controls.ShortcutRowItem.HasNote.get -> bool
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Id.get -> string!
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Id.init -> void
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Keys.get -> string!
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Keys.init -> void
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Note.get -> string!
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Note.init -> void
+xkxk.frameworks.ui.Controls.ShortcutRowItem.NoteAutomationId.get -> string!
+xkxk.frameworks.ui.Controls.ShortcutRowItem.ShortcutRowItem(string! Id, string! Keys, string! Text, string! Note) -> void
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Text.get -> string!
+xkxk.frameworks.ui.Controls.ShortcutRowItem.Text.init -> void
+xkxk.frameworks.ui.Controls.TemplateParts
+xkxk.frameworks.ui.Controls.TitleTabPanel
+xkxk.frameworks.ui.Controls.TitleTabPanel.MaxTabWidth.get -> double
+xkxk.frameworks.ui.Controls.TitleTabPanel.MaxTabWidth.set -> void
+xkxk.frameworks.ui.Controls.TitleTabPanel.MinTabWidth.get -> double
+xkxk.frameworks.ui.Controls.TitleTabPanel.MinTabWidth.set -> void
+xkxk.frameworks.ui.Controls.TitleTabPanel.Spacing.get -> double
+xkxk.frameworks.ui.Controls.TitleTabPanel.Spacing.set -> void
+xkxk.frameworks.ui.Controls.TitleTabPanel.TitleTabPanel() -> void
+xkxk.frameworks.ui.Controls.TitleTabWidth
+xkxk.frameworks.ui.Controls.TourCard
+xkxk.frameworks.ui.Controls.TourCard.CloseRequested -> System.Action?
+xkxk.frameworks.ui.Controls.TourCard.FocusPrimary() -> void
+xkxk.frameworks.ui.Controls.TourCard.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.Controls.TourCard.NextRequested -> System.Action?
+xkxk.frameworks.ui.Controls.TourCard.PreviousRequested -> System.Action?
+xkxk.frameworks.ui.Controls.TourCard.Show(string! title, string! body, int index, int total, bool canGoBack) -> void
+xkxk.frameworks.ui.Controls.TourCard.SkipRequested -> System.Action?
+xkxk.frameworks.ui.Controls.TourCard.TourCard() -> void
+xkxk.frameworks.ui.Controls.TourOverlay
+xkxk.frameworks.ui.Controls.TourOverlay.AttachTo(Avalonia.Controls.Panel! layer) -> void
+xkxk.frameworks.ui.Controls.TourOverlay.CloseRequested -> System.Action?
+xkxk.frameworks.ui.Controls.TourOverlay.Detach() -> void
+xkxk.frameworks.ui.Controls.TourOverlay.FocusPrimary() -> void
+xkxk.frameworks.ui.Controls.TourOverlay.InitializeComponent(bool loadXaml = true) -> void
+xkxk.frameworks.ui.Controls.TourOverlay.IsMotionReduced.get -> bool
+xkxk.frameworks.ui.Controls.TourOverlay.MoveFocus(bool back) -> void
+xkxk.frameworks.ui.Controls.TourOverlay.MoveSpotlight(Avalonia.Rect target) -> void
+xkxk.frameworks.ui.Controls.TourOverlay.NextRequested -> System.Action?
+xkxk.frameworks.ui.Controls.TourOverlay.PreviousRequested -> System.Action?
+xkxk.frameworks.ui.Controls.TourOverlay.ScrollLayer(Avalonia.Input.Key key) -> void
+xkxk.frameworks.ui.Controls.TourOverlay.ShowShortcuts(System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.Controls.ShortcutRowItem!>! keys, System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.Controls.FeatureRowItem!>! features, string! contactTitle, string! contactBody, int index, int total, bool canGoBack) -> void
+xkxk.frameworks.ui.Controls.TourOverlay.ShowStep(Avalonia.Rect target, string! title, string! body, int index, int total, bool canGoBack) -> void
+xkxk.frameworks.ui.Controls.TourOverlay.SkipRequested -> System.Action?
+xkxk.frameworks.ui.Controls.TourOverlay.SpotHeight.get -> double
+xkxk.frameworks.ui.Controls.TourOverlay.SpotHeight.set -> void
+xkxk.frameworks.ui.Controls.TourOverlay.SpotWidth.get -> double
+xkxk.frameworks.ui.Controls.TourOverlay.SpotWidth.set -> void
+xkxk.frameworks.ui.Controls.TourOverlay.SpotX.get -> double
+xkxk.frameworks.ui.Controls.TourOverlay.SpotX.set -> void
+xkxk.frameworks.ui.Controls.TourOverlay.SpotY.get -> double
+xkxk.frameworks.ui.Controls.TourOverlay.SpotY.set -> void
+xkxk.frameworks.ui.Controls.TourOverlay.TourOverlay() -> void
+xkxk.frameworks.ui.Input.DenseList
+xkxk.frameworks.ui.Input.DenseScale
+xkxk.frameworks.ui.Input.DenseWheel
+xkxk.frameworks.ui.Input.DenseWheelAction
+xkxk.frameworks.ui.Input.DenseWheelAction.ColumnScale = 2 -> xkxk.frameworks.ui.Input.DenseWheelAction
+xkxk.frameworks.ui.Input.DenseWheelAction.PageScale = 1 -> xkxk.frameworks.ui.Input.DenseWheelAction
+xkxk.frameworks.ui.Input.DenseWheelAction.PassThrough = 0 -> xkxk.frameworks.ui.Input.DenseWheelAction
+xkxk.frameworks.ui.Input.DenseWheelAction.RowScale = 3 -> xkxk.frameworks.ui.Input.DenseWheelAction
+xkxk.frameworks.ui.Input.IDenseViewTarget
+xkxk.frameworks.ui.Input.IDenseViewTarget.ColumnLevel.get -> int
+xkxk.frameworks.ui.Input.IDenseViewTarget.Kind.get -> string!
+xkxk.frameworks.ui.Input.IDenseViewTarget.RowIndexAt(Avalonia.Point at) -> int?
+xkxk.frameworks.ui.Input.IDenseViewTarget.RowLevel.get -> int
+xkxk.frameworks.ui.Input.IDenseViewTarget.Snapshot() -> System.Collections.Generic.IReadOnlyDictionary<string!, double>!
+xkxk.frameworks.ui.Input.IDenseViewTarget.StepColumns(int direction, Avalonia.Point at) -> void
+xkxk.frameworks.ui.Input.IDenseViewTarget.StepLocalFont(int direction) -> bool
+xkxk.frameworks.ui.Input.IDenseViewTarget.StepRows(int direction, Avalonia.Point at) -> void
+xkxk.frameworks.ui.Motion.MotionPreference
+xkxk.frameworks.ui.Text.UiText

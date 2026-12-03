@@ -15,8 +15,8 @@
 ## Shipped 와 Unshipped
 
 - Shipped 는 출시된 판에 실린 API 다. 지우거나 서명을 바꾸면 호환이 깨진다.
-- Unshipped 는 다음 판에 실릴 API 다. 사전판(0.x 전) 동안은 전부 Unshipped 이며 바뀔 수 있으니 고정 계약으로 가정하지 않는다.
-- 현재 줄 수: Shipped 0 · Unshipped 6376.
+- Unshipped 는 다음 판에 실릴 추가분이다. 출시 전이라 바뀔 수 있으니 고정 계약으로 가정하지 않는다.
+- 현재 줄 수: Shipped 6376 · Unshipped 0.
 
 ## 호환 규칙 (UADR-0009 8원칙)
 

@@ -1,8 +1,1 @@
 #nullable enable
-static xkxk.frameworks.ui.hosting.browser.BrowserHost.RunAsync(string![]! args) -> System.Threading.Tasks.Task!
-static xkxk.frameworks.ui.hosting.browser.BrowserHost.RunAsync(string![]! args, xkxk.frameworks.ui.hosting.browser.BrowserHostOptions! options) -> System.Threading.Tasks.Task!
-xkxk.frameworks.ui.hosting.browser.BrowserHost
-xkxk.frameworks.ui.hosting.browser.BrowserHostOptions
-xkxk.frameworks.ui.hosting.browser.BrowserHostOptions.BrowserHostOptions() -> void
-xkxk.frameworks.ui.hosting.browser.BrowserHostOptions.ConfigureUi.get -> System.Action<xkxk.frameworks.ui.shell.Framework.XkxkUiBuilder!>?
-xkxk.frameworks.ui.hosting.browser.BrowserHostOptions.ConfigureUi.init -> void
