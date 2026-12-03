@@ -23,19 +23,44 @@ public static class TestbedCommands
     {
         ArgumentNullException.ThrowIfNull(context);
         var r = context.Commands;
-        Add(r, ShellCommandIds.DemoOpen, "menu.file.openGrid", MenuIconCatalog.GridIconKey,
-            c => { if (c.Parameter is string s) { c.Windows.Open(s); } }, CanOpen);
-        Add(r, ShellCommandIds.DemoOpenSdi, "menu.file.openGridSdi", CmdIconKeys.OpenSdi,
-            c => { if (c.Parameter is string s) { c.Windows.Open(s, o => o.Placement = UiWindowPlacement.Sdi); } }, CanOpen);
+        Add(r, ShellCommandIds.DemoOpen, "menu.file.openGrid", MenuIconCatalog.GridIconKey, OpenDemo, CanOpen);
+        Add(r, ShellCommandIds.DemoOpenSdi, "menu.file.openGridSdi", CmdIconKeys.OpenSdi, OpenDemoSdi, CanOpen);
 #if PD_DIAGNOSTICS && PD_BENCH
-        Add(r, ShellCommandIds.BenchOpen, "menu.file.openBench", CmdIconKeys.OpenBench,
-            c => TestbedBench.Open(c.Parameter as string ?? "grid"), c => c.App.Shell is not null);
+        Add(r, ShellCommandIds.BenchOpen, "menu.file.openBench", CmdIconKeys.OpenBench, OpenBench, CanOpenBench);
 #endif
     }
 
+    // 처리기 — 손 등록(위 Register)과 매니페스트 모드 생성 코드(Manifest/commands.xkxkui.json 의 "@TestbedCommands.…")가 함께 쓴다(B22 a20 §7)
+
+    /// <summary>파라미터 문자열(창 ID·별칭·옛 이름)의 창을 연다.</summary>
+    internal static void OpenDemo(UiCommandContext c)
+    {
+        if (c.Parameter is string s)
+        {
+            c.Windows.Open(s);
+        }
+    }
+
+    /// <summary>파라미터 문자열의 창을 SDI 배치로 연다.</summary>
+    internal static void OpenDemoSdi(UiCommandContext c)
+    {
+        if (c.Parameter is string s)
+        {
+            c.Windows.Open(s, o => o.Placement = UiWindowPlacement.Sdi);
+        }
+    }
+
     /// <summary>셸이 있고 파라미터 문자열이 등록된 창으로 풀리면 열 수 있다.</summary>
-    private static bool CanOpen(UiCommandContext c) =>
+    internal static bool CanOpen(UiCommandContext c) =>
         c.App.Shell is not null && c.Parameter is string s && c.Windows.TryResolve(s, out _);
+
+#if PD_DIAGNOSTICS && PD_BENCH
+    /// <summary>벤치 문서를 연다(파라미터 없으면 grid).</summary>
+    internal static void OpenBench(UiCommandContext c) => TestbedBench.Open(c.Parameter as string ?? "grid");
+
+    /// <summary>셸이 있으면 벤치를 열 수 있다.</summary>
+    internal static bool CanOpenBench(UiCommandContext c) => c.App.Shell is not null;
+#endif
 
     private static void Add(IUiCommandRegistry r, string id, string titleKey, string icon,
         Action<UiCommandContext> execute, Func<UiCommandContext, bool> canExecute) =>

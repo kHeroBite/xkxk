@@ -27,9 +27,15 @@ public sealed class TestbedModule : UiModule
         Stamp(1);
         TestbedWindows.Register(context);
         Stamp(2);
+#if XKXK_UI_MANIFEST
+        // 매니페스트 모드(XkxkUiManifestMode=true, B22 a20 §7): 명령·메뉴 손 등록 전부를 생성 코드가 대체한다(Manifest/*.xkxkui.json)
+        XkxkUiManifest.Register(context);
+        Stamp(3);
+#else
         TestbedCommands.Register(context);
         Stamp(3);
         TestbedMenus.Register(context); // 셸 표에서 옮긴 데모·벤치 메뉴 8개(명령 등록 뒤)
+#endif
         Stamp(4);
         TestbedBench.Register(context);
         Stamp(5);

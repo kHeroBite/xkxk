@@ -4,6 +4,17 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-04 — 별별UI B22 매니페스트·소스 생성기 골격(메뉴·명령)(D-175, O5, batch 3, conv_179594258694)
+- 문서 먼저. 계약 정본 `plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a20_매니페스트_소스생성기.md` 를 새로 썼다(스키마·생성기 구조·진단·패키지·매니페스트 모드·동등성). 같이 고친 문서는 UADR-0028(`u27_UADR-0027_이후.md`), 층 정본 §11.1 의 generators 행(`02_소스구조_분할규칙.md`), `AGENTS.md` 층 표, `01_XKXK_저장소구조.md`, `plan/index.json` 이다.
+- 생성기. `src/xkxk.frameworks.ui.generators` 를 새로 만들었다(netstandard2.0 IIncrementalGenerator). 매니페스트 `*.xkxkui.json` 은 AdditionalFiles 로만 읽고, 값 동등 모델이라 증분 캐시가 동작한다. `<RootNamespace>.XkxkUiManifest.Register(IUiModuleContext)`(internal)를 명령 먼저, 메뉴 뒤 순서로 생성하고 `when` 은 `#if` 로 감싼다. 진단은 XKUIGEN001~006 이다. 진단 문구는 LocalizableResourceString 이고 중립 Resources.resx 는 영어, Resources.ko.resx 는 ko 위성 어셈블리다. 출시 추적은 AnalyzerReleases.Shipped/Unshipped.md 로 한다. 패키지 `analyzers/dotnet/cs/` 에는 생성기와 System.Text.Json 폐포 DLL 9개, `ko/` 위성 DLL 을 넣고, `build/`·`buildTransitive/` props(AdditionalFiles·CompilerVisibleProperty)도 넣는다. lib 은 없고 developmentDependency 다. 공개 API 추가는 0 이다.
+- 시험대 매니페스트 모드. `XkxkUiManifestMode=true` 이면 `XKXK_UI_MANIFEST` 아래에서 명령·메뉴 손 등록 전부를 `Manifest/commands.xkxkui.json`·`menus.xkxkui.json` 생성 코드가 대체한다. 처리기는 `TestbedCommands` 의 internal 메서드로 분리했고 손 코드 모드 동작은 바뀌지 않았다.
+- 동등성 판정기. `test/framework/judge/manifest_equivalence.py` 와 자기 시험을 더했다. 손 코드 모드와 매니페스트 모드의 registry.dump 를 비교해 명령 61·메뉴 93 이 diff 0 이다(AC-1210 11/11).
+- 층 규칙·LAYERS·pack. `check_layers_rules.json` 에 generators 행(CodeAnalysis.CSharp 5.0.0·System.Text.Json 8.0.5)을 더했고 LAYERS.md 를 다시 만들었다. `pack_local.sh` 에 생성기 패키지를 넣었다.
+- 검증. 3축 빌드 새 경고 0, pack NU 경고는 NU5104 만, 계약 122/0, api_surface 0, PD-15(PublicAPI) 0줄, b21_regress 새 실패 0, goal A15~A19·A30 rc 0 이다.
+- D-175. check_i18n 이 생성기 층의 하드코딩 한글 46건을 잡았다. 검사 범위를 빼는 대신 진단 문구를 지역화하고 생성 코드 문구를 영어로 바꿔 0건으로 만들었다. ko·영어 문화권 출력은 각각 실측했다.
+- 경위. RS2002 경고는 처음에 AnalyzerReleases md 를 지워서 0 으로 만들었다가 되돌렸다. 대신 서술자를 정적 필드로 두는 공식 추적 방식으로 0 을 만들었고, 행을 뺐을 때 RS2000 이 나는 진양성도 확인했다.
+- 알려진 한계. A15 는 B22 이전 7축 증거이고 batch 4 끝에 최종 판으로 다시 만든다. IDE(VS·Rider)의 분석기 적재는 실측하지 않았다.
+
 ## 2026-12-04 — 별별UI B21-1b 1.0 전환(1.0.0)(D-172·D-173·D-174, O5, B21 batch 1b, conv_179594258694)
 - 전환. 8개 라이브러리의 `PublicAPI.Unshipped.txt` 본문을 `PublicAPI.Shipped.txt` 로 바이트 그대로 옮겼다(줄 내용 변경 0, 공개 API 추가·삭제 0). 옮긴 줄 수(머리 줄 제외)는 shell 4931·data 607·views 514·ui 280·hosting.android 26·hosting.desktop 11·hosting.browser 7·fonts 0 이고, Unshipped 8개는 머리 줄만 남았다. 셸 제품판 전용 선언 1줄(`RemoteControlServer()`)은 신규 `PublicAPI/product/PublicAPI.Shipped.txt` 로 옮기고, 셸 csproj 제품판(`PdDiagnostics != true`) ItemGroup 에 이 파일을 AdditionalFiles 로 넣었다. diagnostics 5파일은 1.0 호환 약속에서 빼고 Unshipped 로 둔다(PD-12). data·hosting.browser 의 Shipped 는 본문 줄바꿈(CRLF)에 맞춰 머리 줄도 CRLF 로 통일했다.
 - 판. `src/Directory.Build.props` 의 PackageVersion 을 1.0.0 으로, 기준판 XkxkUiBaselineVersion 을 0.1.0-alpha.1 로 바꿨다. 기준판 8개는 `pack_local.sh --baseline a461bf0` 으로 `artifacts/baseline` 에 새로 만들었다. 시험대 XkxkUiPackageVersion 과 템플릿 견본 csproj 의 패키지 판도 1.0.0 이다.

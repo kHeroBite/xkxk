@@ -25,6 +25,24 @@
     <PackageReference Include="xkxk.frameworks.ui.views" Version="$(XkxkUiPackageVersion)" />
   </ItemGroup>
 
+  <!-- 매니페스트 모드(B22 a20 §5·§7): XkxkUiManifestMode=true 면 Manifest/*.xkxkui.json 에서 생성한 XkxkUiManifest.Register 가 명령·메뉴 손 등록 전부를 대체한다.
+       기본(false)은 지금과 같은 손 등록이고 생성기는 아무것도 생성하지 않는다. 생성기는 패키지가 아니라 ProjectReference(분석기)라
+       패키지 props 가 하는 AdditionalFiles·CompilerVisibleProperty 등록을 여기서 직접 한다 -->
+  <PropertyGroup>
+    <XkxkUiManifestMode Condition="'$(XkxkUiManifestMode)' == ''">false</XkxkUiManifestMode>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(XkxkUiManifestMode)' == 'true'">
+    <DefineConstants>$(DefineConstants);XKXK_UI_MANIFEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdditionalFiles Include="Manifest\*.xkxkui.json" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="XkxkUiManifestMode" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\xkxk.frameworks.ui.generators\xkxk.frameworks.ui.generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
   <!-- 시험대 사전(B14 D9): testbed.{lang}.json(상시)·testbed.extend.{lang}.json(testbed-extend 인자일 때만)을 avares:// 로 읽는다 -->
   <ItemGroup>
     <AvaloniaResource Include="Localization\*.json" />

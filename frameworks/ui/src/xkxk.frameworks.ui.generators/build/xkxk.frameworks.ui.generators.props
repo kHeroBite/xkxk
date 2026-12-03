@@ -1,0 +1,11 @@
+<!-- 별별UI 매니페스트 생성기 소비자 자동 설정(a20 §5) — 프로젝트 아래 *.xkxkui.json 을 AdditionalFiles 로 넣고 생성기가 읽을 MSBuild 속성을 연다 -->
+<Project>
+  <ItemGroup>
+    <!-- bin·obj 아래 사본은 넣지 않는다. 같은 파일이 두 번 등록돼도 생성기가 경로로 한 번만 읽는다 -->
+    <AdditionalFiles Include="$(MSBuildProjectDirectory)/**/*.xkxkui.json"
+                     Exclude="$(MSBuildProjectDirectory)/bin/**;$(MSBuildProjectDirectory)/obj/**" />
+    <!-- 생성기가 build_property.RootNamespace·build_property.XkxkUiManifestMode 로 읽는다. XkxkUiManifestMode 가 true 가 아니면 아무것도 생성하지 않는다 -->
+    <CompilerVisibleProperty Include="RootNamespace" />
+    <CompilerVisibleProperty Include="XkxkUiManifestMode" />
+  </ItemGroup>
+</Project>

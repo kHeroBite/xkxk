@@ -8,14 +8,14 @@
 | 층 | 파일 수 |
 |---|---:|
 | Control | 331 |
-| Data | 87 |
+| Data | 92 |
 | Diag | 94 |
 | Host | 81 |
 | Testbed | 81 |
 | Ui | 26 |
 | Views | 195 |
 
-합계 895개(.cs·.axaml).
+합계 900개(.cs·.axaml).
 
 ## 끊어야 하는 참조(현재 기준 금지 방향)
 
@@ -69,6 +69,11 @@
 | `xkxk.frameworks.ui.data/Theming/BackgroundImageStore.cs` | Data |  | xkxk.frameworks.ui.data 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.data/Theming/LocalBlobStore.cs` | Data |  | xkxk.frameworks.ui.data 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.data/Theming/ThemeFileExchange.cs` | Data |  | xkxk.frameworks.ui.data 프로젝트 |  |  |  |
+| `xkxk.frameworks.ui.generators/ManifestModel.cs` | Data |  | Avalonia 무참조, 참조 형식도 전부 Data |  |  | EquatableArray, ManifestValue, ManifestCommand, ManifestVisibility, ManifestMobile, ManifestMenu, ManifestDiagnostic, ManifestFile, GeneratorSettings |
+| `xkxk.frameworks.ui.generators/ManifestReader.Items.cs` | Data |  | Avalonia 무참조, 참조 형식도 전부 Data |  |  | ManifestReader |
+| `xkxk.frameworks.ui.generators/ManifestReader.cs` | Data |  | Avalonia 무참조, 참조 형식도 전부 Data |  |  | ManifestReader |
+| `xkxk.frameworks.ui.generators/MenuCommandEmitter.cs` | Data |  | Avalonia 무참조, 참조 형식도 전부 Data |  |  | EmitResult, MenuCommandEmitter |
+| `xkxk.frameworks.ui.generators/XkxkUiGenerator.cs` | Data |  | Avalonia 무참조, 참조 형식도 전부 Data |  |  | IsExternalInit |
 | `xkxk.frameworks.ui.hosting.android/AndroidDeviceInfo.cs` | Host |  | 호스트 프로젝트 |  |  | AndroidDeviceInfo |
 | `xkxk.frameworks.ui.hosting.android/AndroidHostOptions.cs` | Host |  | 호스트 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.hosting.android/AndroidHostStartup.cs` | Host |  | 호스트 프로젝트 |  |  | AndroidHostStartup |

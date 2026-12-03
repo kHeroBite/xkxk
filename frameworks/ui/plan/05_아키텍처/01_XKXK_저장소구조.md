@@ -52,7 +52,8 @@
 │   ├── plan/ (README.md · index.json · 00·01·04·05·09·90 · _build[menu_icons·menu_icon_data·icon_glyphs·menu_data])
 │   ├── src/                               # 프레임워크(패키지 대상)만
 │   │   ├── xkxk.frameworks.ui · .data · .shell · .views · .fonts
-│   │   └── xkxk.frameworks.ui.hosting.desktop · .browser · .android   # 호스팅 라이브러리 3개 = 호스트 공통 코드(F3 B11 소스 분리, 공개 진입점 7형식, 패키지화는 F5)
+│   │   ├── xkxk.frameworks.ui.hosting.desktop · .browser · .android   # 호스팅 라이브러리 3개 = 호스트 공통 코드(F3 B11 소스 분리, 공개 진입점 7형식, 패키지화는 F5)
+│   │   └── xkxk.frameworks.ui.generators     # 매니페스트 소스 생성기(B22, UADR-0028) — netstandard2.0 분석기 패키지, Roslyn·System.Text.Json 만 참조
 │   ├── testbed/                           # 시험대(IsPackable=false) — 모듈 1(testbed/xkxk.frameworks.ui.testbed, B10)·실행 프로젝트 3(testbed/xkxk.frameworks.ui.testbed.desktop·.browser·.android, B11, 처음엔 옛 AssemblyName 고정)·consumer·scenarios/ (F3 B10~)
 │   ├── templates/                         # dotnet new 템플릿 패키지(B21, UADR-0027) — xkxk.frameworks.ui.templates(PackageType=Template, content/xkxkui-app/), 층 검사 밖
 │   ├── ci/gitlab-ci.yml                   # 영역 CI 정의(B18 D5) — 단계 verify·pack·publish·consume, 작업은 wsl.exe 로 test/framework/ci/ci_job.sh 만 부른다
@@ -67,6 +68,7 @@
 - CI 정의는 2026-12-01 B18 에서 정했다(D5, 설계 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a17_사내피드_CI게이트.md`). 저장소 루트 `.gitlab-ci.yml` 은 여러 영역이 함께 쓰는 자리라 `include: - local: <영역>/ci/gitlab-ci.yml` 목록만 두고, 작업은 각 영역의 `ci/gitlab-ci.yml` 에 둔다. 새 영역은 루트 목록에 자기 파일 한 줄만 더한다. 별별UI 작업은 모두 `rules: changes: frameworks/ui/**/*` 로 이 영역이 바뀐 파이프라인에서만 돈다. 정합 검사는 `test/framework/judge/ci_config_check.py`(verify_framework 의 `ci` 단계)다.
 - `src/xkxk.frameworks.ui.hosting.*` 는 a4 Q3 확정에 따라 F3(B11)에서 지금 호스트의 공통 코드(Win32 훅·SDI 창·저장소)를 소스로만 분리한 자리다. 남는 Program·csproj·wwwroot·Android 특성·아이콘은 `testbed/` 의 실행 프로젝트로 옮긴다(UADR-0018). 공개 진입점은 `DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`XkxkAndroidApplication<TApp>`·`XkxkMainActivity`·`AndroidHostOptions` 7개다. NuGet 패키지화는 F5 에서 한다.
 - `templates/` 는 2026-12-03 B21 에서 정했다(UADR-0027, 설계 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a19_1.0판정_템플릿_접근자제거.md` §5). 패키지는 `templates/xkxk.frameworks.ui.templates/` 하나이고 소비자가 `dotnet new xkxkui` 로 새 앱을 만든다. 템플릿 안 코드는 소비자 코드라 `src/`·`testbed/` 층 검사 밖이며, 층 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/04_기술스택/02_소스구조_분할규칙.md` §11.1 에 그 사유를 적었다. pack 은 `tools/pack_local.sh` 가 라이브러리 8개와 함께 한다.
+- `src/xkxk.frameworks.ui.generators/` 는 2026-12-04 B22 에서 정했다(UADR-0028, 설계 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a20_매니페스트_소스생성기.md`). 소비자 프로젝트의 `*.xkxkui.json` 매니페스트를 읽어 메뉴·명령(B23 에서 창·아이콘·문구) 등록 코드를 만드는 netstandard2.0 분석기 패키지다. 참조는 `Microsoft.CodeAnalysis`·`System.Text.Json` 만 허용하고 다른 층은 참조하지 못한다(층 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/04_기술스택/02_소스구조_분할규칙.md` §11.1). 공개 API 파일은 두지 않는다. pack 은 `tools/pack_local.sh` 가 함께 한다.
 
 ## 5. 하네스 산출물과의 대응
 

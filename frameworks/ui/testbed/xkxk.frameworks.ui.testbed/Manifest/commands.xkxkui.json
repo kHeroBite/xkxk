@@ -1,0 +1,30 @@
+{
+  "schema": "xkxkui-manifest/1",
+  "commands": [
+    {
+      "id": "@ShellCommandIds.DemoOpen",
+      "titleKey": "menu.file.openGrid",
+      "iconKey": "@MenuIconCatalog.GridIconKey",
+      "category": "file",
+      "execute": "@TestbedCommands.OpenDemo",
+      "canExecute": "@TestbedCommands.CanOpen"
+    },
+    {
+      "id": "@ShellCommandIds.DemoOpenSdi",
+      "titleKey": "menu.file.openGridSdi",
+      "iconKey": "@CmdIconKeys.OpenSdi",
+      "category": "file",
+      "execute": "@TestbedCommands.OpenDemoSdi",
+      "canExecute": "@TestbedCommands.CanOpen"
+    },
+    {
+      "id": "@ShellCommandIds.BenchOpen",
+      "titleKey": "menu.file.openBench",
+      "iconKey": "@CmdIconKeys.OpenBench",
+      "category": "file",
+      "execute": "@TestbedCommands.OpenBench",
+      "canExecute": "@TestbedCommands.CanOpenBench",
+      "when": "PD_DIAGNOSTICS && PD_BENCH"
+    }
+  ]
+}

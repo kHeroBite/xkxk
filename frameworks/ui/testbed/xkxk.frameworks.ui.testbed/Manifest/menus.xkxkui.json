@@ -1,0 +1,106 @@
+{
+  "schema": "xkxkui-manifest/1",
+  "menus": [
+    {
+      "id": "@ShellMenuIds.FileOpenGrid",
+      "parent": "@ShellMenuIds.File",
+      "kind": "command",
+      "order": { "before": "@ShellMenuIds.FileSep1" },
+      "titleKey": "menu.file.openGrid",
+      "iconKey": "@MenuIconCatalog.GridIconKey",
+      "commandId": "@ShellCommandIds.DemoOpen",
+      "commandParameter": "Grid",
+      "automationId": "shell.mnuOpenGrid",
+      "visibleWhen": "commandRegistered",
+      "mobile": { "inDrawer": true, "available": true, "coveredAutomationIds": ["shell.mnuOpenGrid"] }
+    },
+    {
+      "id": "@ShellMenuIds.FileOpenGantt",
+      "parent": "@ShellMenuIds.File",
+      "kind": "command",
+      "order": { "after": "@ShellMenuIds.FileOpenGrid" },
+      "titleKey": "menu.file.openGantt",
+      "iconKey": "@MenuIconCatalog.GanttIconKey",
+      "commandId": "@ShellCommandIds.DemoOpen",
+      "commandParameter": "Gantt",
+      "automationId": "shell.mnuOpenGantt",
+      "visibleWhen": "commandRegistered",
+      "mobile": { "inDrawer": true, "available": true, "coveredAutomationIds": ["shell.mnuOpenGantt"] }
+    },
+    {
+      "id": "@ShellMenuIds.FileOpenForm",
+      "parent": "@ShellMenuIds.File",
+      "kind": "command",
+      "order": { "after": "@ShellMenuIds.FileOpenGantt" },
+      "titleKey": "menu.file.openForm",
+      "iconKey": "@MenuIconCatalog.FormIconKey",
+      "commandId": "@ShellCommandIds.DemoOpen",
+      "commandParameter": "Form",
+      "automationId": "shell.mnuOpenForm",
+      "visibleWhen": "commandRegistered",
+      "mobile": { "inDrawer": true, "available": true, "coveredAutomationIds": ["shell.mnuOpenForm"] }
+    },
+    {
+      "id": "@ShellMenuIds.FileOpenSdiGroup",
+      "parent": "@ShellMenuIds.File",
+      "kind": "submenu",
+      "order": { "after": "@ShellMenuIds.FileOpenForm" },
+      "titleKey": "menu.file.openSdi",
+      "iconKey": "@CmdIconKeys.OpenSdi",
+      "automationId": "shell.mnuOpenSdiGroup",
+      "visibleWhen": "commandRegistered",
+      "visibleCommandId": "@ShellCommandIds.DemoOpenSdi",
+      "mobile": { "inDrawer": true, "available": false, "unavailableReasonKey": "@NavMenuCatalog.ReasonPcTablet", "coveredAutomationIds": ["shell.mnuOpenSdiGroup"] }
+    },
+    {
+      "id": "@ShellMenuIds.FileOpenGridSdi",
+      "parent": "@ShellMenuIds.FileOpenSdiGroup",
+      "kind": "command",
+      "titleKey": "menu.file.openGridSdi",
+      "iconKey": "@MenuIconCatalog.GridIconKey",
+      "commandId": "@ShellCommandIds.DemoOpenSdi",
+      "commandParameter": "Grid",
+      "automationId": "shell.mnuOpenGridSdi",
+      "visibleWhen": "commandRegistered",
+      "mobile": { "inDrawer": true, "available": false, "unavailableReasonKey": "@NavMenuCatalog.ReasonPcTablet", "coveredAutomationIds": ["shell.mnuOpenGridSdi"] }
+    },
+    {
+      "id": "@ShellMenuIds.FileOpenGanttSdi",
+      "parent": "@ShellMenuIds.FileOpenSdiGroup",
+      "kind": "command",
+      "titleKey": "menu.file.openGanttSdi",
+      "iconKey": "@MenuIconCatalog.GanttIconKey",
+      "commandId": "@ShellCommandIds.DemoOpenSdi",
+      "commandParameter": "Gantt",
+      "automationId": "shell.mnuOpenGanttSdi",
+      "visibleWhen": "commandRegistered",
+      "mobile": { "inDrawer": true, "available": false, "unavailableReasonKey": "@NavMenuCatalog.ReasonPcTablet", "coveredAutomationIds": ["shell.mnuOpenGanttSdi"] }
+    },
+    {
+      "id": "@ShellMenuIds.FileOpenFormSdi",
+      "parent": "@ShellMenuIds.FileOpenSdiGroup",
+      "kind": "command",
+      "titleKey": "menu.file.openFormSdi",
+      "iconKey": "@MenuIconCatalog.FormIconKey",
+      "commandId": "@ShellCommandIds.DemoOpenSdi",
+      "commandParameter": "Form",
+      "automationId": "shell.mnuOpenFormSdi",
+      "visibleWhen": "commandRegistered",
+      "mobile": { "inDrawer": true, "available": false, "unavailableReasonKey": "@NavMenuCatalog.ReasonPcTablet", "coveredAutomationIds": ["shell.mnuOpenFormSdi"] }
+    },
+    {
+      "id": "@ShellMenuIds.FileOpenBench",
+      "parent": "@ShellMenuIds.File",
+      "kind": "command",
+      "order": { "after": "@ShellMenuIds.FileOpenSdiGroup" },
+      "titleKey": "menu.file.openBench",
+      "iconKey": "@CmdIconKeys.OpenBench",
+      "commandId": "@ShellCommandIds.BenchOpen",
+      "commandParameter": "grid",
+      "automationId": "shell.mnuOpenBench",
+      "visibleWhen": "commandRegistered",
+      "mobile": { "inDrawer": true, "available": true, "coveredAutomationIds": ["shell.mnuOpenBench"] },
+      "when": "PD_DIAGNOSTICS && PD_BENCH"
+    }
+  ]
+}

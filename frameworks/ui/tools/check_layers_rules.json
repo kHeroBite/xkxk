@@ -45,6 +45,14 @@
       "forbid_projects": ["xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
       "forbid_code": ["\\bxkxk\\.frameworks\\.ui\\.testbed\\b"]
     },
+    "xkxk.frameworks.ui.generators": {
+      "_note": "소스 생성기(B22, UADR-0028, 층 정본 §11.1). 다른 모든 층과 Avalonia 를 참조할 수 없다. 생성 코드 문자열 안의 프레임워크 형식 이름은 허용하므로 코드 금지는 줄 첫머리 using 지시문과 정규화 참조(global::)만 본다. required=false 는 호스팅 라이브러리와 같이 check_layers.py --self-test 최소 고정물에 없어서이다.",
+      "required": false,
+      "forbid_projects": ["xkxk.frameworks.ui", "xkxk.frameworks.ui.data", "xkxk.frameworks.ui.shell", "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.fonts", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_packages": ["^Avalonia", "^Dock\\.", "^xkxk\\."],
+      "allow_packages": { "Microsoft.CodeAnalysis.CSharp": "5.0.0", "System.Text.Json": "8.0.5" },
+      "forbid_code": ["(?m)^[ \\t]*(global[ \\t]+)?using[ \\t]+(static[ \\t]+)?(\\w+[ \\t]*=[ \\t]*)?(global::)?(xkxk\\.frameworks\\.ui(?!\\.generators\\b)|Avalonia|Dock)\\b"]
+    },
     "xkxk.frameworks.ui.testbed": {
       "_note": "시험대는 프레임워크 모든 층을 공개 형식으로 소비하는 최상위 앱이라 참조·패키지·코드 금지가 없다. Internal·NonPublic 금지는 consumer_rules 가 건다.",
       "path": "testbed/xkxk.frameworks.ui.testbed",
@@ -72,7 +80,7 @@
     "exts": [".cs", ".csproj"]
   },
   "new_files": {
-    "prefixes": ["src/xkxk.frameworks.ui/", "src/xkxk.frameworks.ui.views/", "src/xkxk.frameworks.ui.data/", "tools/check_layers.py", "tools/check_layers_parts.py", "tools/check_layers_consumer.py", "tools/classify_layers.py", "src/xkxk.frameworks.ui.shell/Framework/", "src/xkxk.frameworks.ui.hosting.desktop/", "src/xkxk.frameworks.ui.hosting.browser/", "src/xkxk.frameworks.ui.hosting.android/", "testbed/"],
+    "prefixes": ["src/xkxk.frameworks.ui/", "src/xkxk.frameworks.ui.views/", "src/xkxk.frameworks.ui.data/", "tools/check_layers.py", "tools/check_layers_parts.py", "tools/check_layers_consumer.py", "tools/classify_layers.py", "src/xkxk.frameworks.ui.shell/Framework/", "src/xkxk.frameworks.ui.hosting.desktop/", "src/xkxk.frameworks.ui.hosting.browser/", "src/xkxk.frameworks.ui.hosting.android/", "src/xkxk.frameworks.ui.generators/", "testbed/"],
     "max_lines": 300,
     "exts": [".cs", ".axaml", ".csproj", ".py"],
     "exempt": []

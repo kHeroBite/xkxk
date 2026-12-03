@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 별별UI 매니페스트 생성기 진단 문구 — ko 위성 어셈블리 한국어(a20 §4.3) -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="XKUIGEN001_Title" xml:space="preserve"><value>매니페스트 JSON 문법·schema 오류</value></data>
+  <data name="XKUIGEN001_Message" xml:space="preserve"><value>{0}</value></data>
+  <data name="XKUIGEN002_Title" xml:space="preserve"><value>매니페스트의 모르는 키</value></data>
+  <data name="XKUIGEN002_Message" xml:space="preserve"><value>{0}</value></data>
+  <data name="XKUIGEN003_Title" xml:space="preserve"><value>B22 생성기가 지원하지 않는 매니페스트 절</value></data>
+  <data name="XKUIGEN003_Message" xml:space="preserve"><value>{0}</value></data>
+  <data name="XKUIGEN004_Title" xml:space="preserve"><value>매니페스트 필수 키·형식·기호 참조 오류</value></data>
+  <data name="XKUIGEN004_Message" xml:space="preserve"><value>{0}</value></data>
+  <data name="XKUIGEN005_Title" xml:space="preserve"><value>매니페스트 id 중복</value></data>
+  <data name="XKUIGEN005_Message" xml:space="preserve"><value>{0}</value></data>
+  <data name="XKUIGEN006_Title" xml:space="preserve"><value>매니페스트 메뉴 참조를 찾을 수 없음</value></data>
+  <data name="XKUIGEN006_Message" xml:space="preserve"><value>{0}</value></data>
+  <data name="ReadFailed" xml:space="preserve"><value>매니페스트 파일을 읽을 수 없다</value></data>
+  <data name="JsonSyntax" xml:space="preserve"><value>JSON 문법 오류: {0}</value></data>
+  <data name="RootNotObject" xml:space="preserve"><value>뿌리는 JSON 객체여야 한다</value></data>
+  <data name="MissingKey" xml:space="preserve"><value>필수 키 {0} 가 없다</value></data>
+  <data name="SchemaMismatch" xml:space="preserve"><value>schema 값은 "{0}" 이어야 한다</value></data>
+  <data name="UnsupportedSection" xml:space="preserve"><value>{0} 절은 B22 생성기가 지원하지 않아 무시한다(B23 범위)</value></data>
+  <data name="NotArray" xml:space="preserve"><value>{0} 는 배열이어야 한다</value></data>
+  <data name="NotObject" xml:space="preserve"><value>{0} 는 객체여야 한다</value></data>
+  <data name="EmptyString" xml:space="preserve"><value>{0} 는 빈 문자열일 수 없다</value></data>
+  <data name="InvalidKind" xml:space="preserve"><value>{0} 는 "command"·"submenu"·"separator" 중 하나여야 한다</value></data>
+  <data name="VisibleNeedsCommand" xml:space="preserve"><value>{0}=commandRegistered 는 commandId 나 visibleCommandId 가 있어야 한다</value></data>
+  <data name="InvalidVisibleWhen" xml:space="preserve"><value>{0} 은 "always"·"commandRegistered"·"@형식.메서드" 중 하나여야 한다</value></data>
+  <data name="OrderNotObject" xml:space="preserve"><value>{0} 는 before 또는 after 키 하나를 가진 객체여야 한다</value></data>
+  <data name="OrderOneOf" xml:space="preserve"><value>{0} 는 before 와 after 중 정확히 하나만 가져야 한다</value></data>
+  <data name="NotStringArray" xml:space="preserve"><value>{0} 는 문자열 배열이어야 한다</value></data>
+  <data name="NotString" xml:space="preserve"><value>{0} 는 문자열이어야 한다</value></data>
+  <data name="InvalidSymbol" xml:space="preserve"><value>{0} 의 기호 참조 "{1}" 는 @식별자(.식별자)* 형식이어야 한다</value></data>
+  <data name="NotMethodRef" xml:space="preserve"><value>{0} 는 "@형식.메서드" 기호 참조여야 한다</value></data>
+  <data name="NotBool" xml:space="preserve"><value>{0} 는 true 나 false 여야 한다</value></data>
+  <data name="WhenEmpty" xml:space="preserve"><value>{0} 은 비어 있지 않은 전처리 조건 문자열이어야 한다</value></data>
+  <data name="WhenChars" xml:space="preserve"><value>{0} 은 전처리 기호·공백과 &amp;&amp; || ! ( ) 만 쓸 수 있다</value></data>
+  <data name="UnknownKey" xml:space="preserve"><value>모르는 키 {0} 를 무시한다</value></data>
+  <data name="DuplicateId" xml:space="preserve"><value>{0} 의 id "{1}" 가 {2} {3} 와 겹친다</value></data>
+  <data name="MissingCommandRef" xml:space="preserve"><value>{0} 의 "{1}" 를 매니페스트 명령에서 찾을 수 없다 — 프레임워크가 등록한 id 는 @ 상수로 적는다</value></data>
+  <data name="MissingMenuRef" xml:space="preserve"><value>{0} 의 "{1}" 를 매니페스트 메뉴에서 찾을 수 없다 — 프레임워크가 등록한 id 는 @ 상수로 적는다</value></data>
+</root>

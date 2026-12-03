@@ -1,0 +1,59 @@
+<!-- 별별UI 매니페스트(*.xkxkui.json) 소스 생성기(B22, 부록 a20 §4·§5) — netstandard2.0 Roslyn 분석기 패키지. 참조는 Microsoft.CodeAnalysis·System.Text.Json 뿐이다(층 규칙 §11.1) -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>xkxk.frameworks.ui.generators</RootNamespace>
+    <IsRoslynComponent>true</IsRoslynComponent>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <!-- 분석기 의존 DLL(System.Text.Json 폐포)을 pack 대상으로 모으기 위해 복사 목록을 만든다(a20 §5) -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+
+    <!-- 패키지(a20 §5): lib/ 은 비우고 analyzers/dotnet/cs/ 에만 넣는다. 소비자 런타임 의존을 만들지 않는다 -->
+    <PackageId>xkxk.frameworks.ui.generators</PackageId>
+    <Description>별별UI 매니페스트(*.xkxkui.json) 소스 생성기 — 메뉴·명령 선언을 손 코드와 같은 레지스트리 등록 호출로 바꿉니다.</Description>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);_XkxkUiPackAnalyzerFiles</TargetsForTfmSpecificContentInPackage>
+    <!-- 분석기 패키지는 공개 API(lib) 가 없어 기준판 비교 대상이 아니다(PublicAPI 파일 없음, a20 §6) -->
+    <EnablePackageValidation>false</EnablePackageValidation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 컴파일러가 제공하는 어셈블리라 런타임 자산은 동봉하지 않는다 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
+    <!-- 분석기는 의존 패키지를 스스로 풀지 못하므로 이 폐포의 DLL 을 analyzers/dotnet/cs/ 에 동봉한다 -->
+    <PackageReference Include="System.Text.Json" Version="8.0.5" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- 분석기 출시 추적(RS2008·RS2002, 공식 방식) — 진단 XKUIGEN001~006 을 등재한다 -->
+  <ItemGroup>
+    <AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+    <AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+  </ItemGroup>
+
+  <!-- 소비자 자동 설정(a20 §5): **/*.xkxkui.json AdditionalFiles 등록 + CompilerVisibleProperty -->
+  <ItemGroup>
+    <None Include="build\xkxk.frameworks.ui.generators.props" Pack="true" PackagePath="build\xkxk.frameworks.ui.generators.props" />
+    <None Include="build\xkxk.frameworks.ui.generators.props" Pack="true" PackagePath="buildTransitive\xkxk.frameworks.ui.generators.props" />
+  </ItemGroup>
+
+  <!-- 생성기 DLL 과 의존 DLL 을 analyzers/dotnet/cs/ 에 넣는다 -->
+  <Target Name="_XkxkUiPackAnalyzerFiles" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(TargetPath)" PackagePath="analyzers/dotnet/cs" />
+      <TfmSpecificPackageFile Include="@(ReferenceCopyLocalPaths)" Condition="'%(ReferenceCopyLocalPaths.Extension)' == '.dll'" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+    <!-- 진단 문구 위성 어셈블리(ko 등, Resources.<문화권>.resx) — analyzers/dotnet/cs/<문화권>/ 에 넣는다(a20 §4.3·§5) -->
+    <ItemGroup>
+      <_XkxkUiSatellite Include="$(TargetDir)**\$(TargetName).resources.dll" />
+      <!-- 폴더 PackagePath 에는 NuGet 이 RecursiveDir(ko\)를 스스로 붙인다 -->
+      <TfmSpecificPackageFile Include="@(_XkxkUiSatellite)" PackagePath="analyzers/dotnet/cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>
