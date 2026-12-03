@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using xkxk.frameworks.ui.shell.Framework;
@@ -25,6 +26,12 @@ internal sealed class ProbeModule : UiModule
     }
 }
 
+/// <summary>모든 호출에 null 을 돌려주는 가짜 구현(DispatchProxy). 로케이터 판정 시험의 가짜 자산 로더·다른 형식 로케이터로 쓴다.</summary>
+internal class NullProxy : DispatchProxy
+{
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => null;
+}
+
 /// <summary>
 /// 사용: dotnet run -c Release
 /// 사례
@@ -35,6 +42,9 @@ internal sealed class ProbeModule : UiModule
 ///   module.*           모듈(ID 가 xkxk. 로 시작) 등록의 무효 단축키는 버리고 XKUI0305, 없는 아이콘은 XKUI0304 — 검사 유지
 ///   app.*              앱 수준 등록(XkxkUi.Current.Commands)도 같은 검사
 ///   loc.*              언어 목록(코드·lang.self 이름, ko 먼저)·en 값·en 누락 키의 ko 대체·없는 키 빈 문자열을 원본 JSON 에서 계산한 기대값과 비교 — S3 지연 적재 전후 같아야 한다
+///   probe.*            자산 로더 판정(D-170 UnsafeAccessor 경로)이 폴백 리플렉션 경로(D-170 이전 판정)와 같은지 — 로더 없음(Application.Current 없음)=true,
+///                      Current 가 다른 형식 로케이터=null, 로더 바인딩=false, 강제 폴백도 같은 값, 이 런타임에서 접근자가 해석됐는지.
+///                      예외: 이 사례만 셸 internal 판정 함수를 NonPublic 리플렉션으로 부른다(공개 표면이 없는 내부 판정의 동등성 확인 — 공개 API 추가 0 유지).
 /// rc 0 = 전부 PASS, 1 = 그 밖.
 /// </summary>
 internal static class Program
@@ -51,6 +61,7 @@ internal static class Program
         CheckModuleKept(app);
         CheckAppKept();
         CheckLocalization();
+        CheckLoaderProbe();
 
         Console.WriteLine($"checks={_checks} failures={Failures.Count}");
         foreach (var f in Failures)
@@ -126,6 +137,74 @@ internal static class Program
         Check("loc.none", loc.Get("no.such.key.utodo0101") == "" && !loc.HasKey("no.such.key.utodo0101"), "없는 키가 빈 문자열이 아님");
         loc.Language = "xx";
         Check("loc.unknown.fallback", loc.Language == "ko", "모르는 언어 코드가 ko 로 바뀌지 않음: " + loc.Language);
+    }
+
+    /// <summary>자산 로더 판정 동등성(D-170) — 새 경로(AssetLoaderMissing)와 폴백 리플렉션 경로를 세 로케이터 상태에서 비교한다. 이 시험은 플랫폼을 띄우지 않는다.</summary>
+    private static void CheckLoaderProbe()
+    {
+        var reg = typeof(XkxkUi).Assembly.GetType("xkxk.frameworks.ui.shell.Framework.UiLocalizationRegistry");
+        var probe = reg?.GetMethod("AssetLoaderMissing", BindingFlags.NonPublic | BindingFlags.Static, Type.EmptyTypes);
+        var byReflection = reg?.GetMethod("AssetLoaderMissingByReflection", BindingFlags.NonPublic | BindingFlags.Static);
+        var unavailable = reg?.GetField("_accessorUnavailable", BindingFlags.NonPublic | BindingFlags.Static);
+        var locatorType = Type.GetType("Avalonia.AvaloniaLocator, Avalonia.Base");
+        var loaderType = Type.GetType("Avalonia.Platform.IAssetLoader, Avalonia.Base");
+        var resolverType = Type.GetType("Avalonia.IAvaloniaDependencyResolver, Avalonia.Base");
+        var currentProp = locatorType?.GetProperty("Current", BindingFlags.Public | BindingFlags.Static);
+        if (probe is null || byReflection is null || unavailable is null || locatorType is null || loaderType is null || resolverType is null || currentProp is null)
+        {
+            Check("probe.setup", false, "판정 함수·로케이터 형식을 찾지 못함");
+            return;
+        }
+
+        MethodInfo p = probe, f = byReflection;
+        FieldInfo u = unavailable;
+        bool? Probe() => (bool?)p.Invoke(null, null);
+        bool? Fallback() => (bool?)f.Invoke(null, [false]);
+        string Show(bool? v) => v?.ToString() ?? "null";
+        var accessorFailed = false;
+        void Same(string name, bool? expected)
+        {
+            var got = Probe();
+            var old = Fallback();
+            var saved = u.GetValue(null);
+            accessorFailed |= saved is true;
+            Check(name, got == expected && old == expected, $"새 경로 {Show(got)}, 폴백 {Show(old)}, 기대 {Show(expected)}");
+            u.SetValue(null, true); // 강제 폴백 분기(접근자 해석 실패 뒤 경로)도 같은 값인지
+            var forced = Probe();
+            u.SetValue(null, saved);
+            Check(name + ".forced", forced == expected, $"강제 폴백 {Show(forced)}, 기대 {Show(expected)}");
+        }
+
+        var app = Type.GetType("Avalonia.Application, Avalonia.Controls")?.GetProperty("Current", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+        Check("probe.no_app", app is null, "Application.Current 가 있음 — 로더 없음 사례 전제 깨짐");
+        Same("probe.none", true);
+
+        var original = currentProp.GetValue(null);
+        currentProp.SetValue(null, DispatchProxy.Create(resolverType, typeof(NullProxy)));
+        try
+        {
+            Same("probe.foreign", null); // AvaloniaLocator 가 아닌 로케이터 — 옛 경로는 Invoke 형식 불일치로 null
+        }
+        finally
+        {
+            currentProp.SetValue(null, original);
+        }
+
+        var mutable = locatorType.GetProperty("CurrentMutable", BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+        var helper = locatorType.GetMethod("Bind", BindingFlags.Public | BindingFlags.Instance)?.MakeGenericMethod(loaderType).Invoke(mutable, null);
+        var toConstant = helper?.GetType().GetMethod("ToConstant", BindingFlags.Public | BindingFlags.Instance);
+        if (toConstant is null)
+        {
+            Check("probe.loader.setup", false, "로더 바인딩 API 를 찾지 못함");
+        }
+        else
+        {
+            (toConstant.IsGenericMethodDefinition ? toConstant.MakeGenericMethod(loaderType) : toConstant)
+                .Invoke(helper, [DispatchProxy.Create(loaderType, typeof(NullProxy))]);
+            Same("probe.loader", false);
+        }
+
+        Check("probe.accessor.used", !accessorFailed && u.GetValue(null) is false, "이 런타임에서 UnsafeAccessor 가 해석되지 않아 폴백만 씀");
     }
 
     /// <summary>기본 언어(ko) 키 전부에서 현재 언어 값 = 그 언어 값, 없으면 ko 값(대체)인지 본다.</summary>

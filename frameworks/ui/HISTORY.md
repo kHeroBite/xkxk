@@ -4,6 +4,13 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-03 — 별별UI B21 검증 루프 2·3회차(D-169·D-170·D-171, O5, B21, conv_179594258694)
+- D-169. 셸 자산 로더 판정을 `AvaloniaLocator.Current.GetService(typeof(IAssetLoader))` 직접 호출로 바꾸는 안은 불가로 확정했다. Avalonia 12.1.4 참조 어셈블리(ref/net8.0·net10.0 `Avalonia.Base.dll`)에서 `AvaloniaLocator` 의 `Current`·`CurrentMutable`·`GetService` 와 `IAvaloniaDependencyResolver.GetService` 가 internal 로 깎여 있어 컴파일 오류가 난다(실행 어셈블리에서는 public, 메타데이터 실측). 우회 속성 `AvaloniaAccessUnstablePrivateApis` 는 경고 AVA3001 과 패키지 Pack 오류를 내서 쓰지 않았다.
+- D-170. `src/xkxk.frameworks.ui.shell/Framework/UiLocalizationRegistry.Build.cs` 의 판정을 UnsafeAccessor(`get_Current`·`GetService`, 이름으로 런타임 해석) 1순위로 바꿨다. 접근자가 해석되지 않으면(MissingMemberException 등) 예전 리플렉션 경로로 폴백한다. 판정 결과·'사전 보류' 로그·진단 Mark 키는 그대로다. '로케이터는 리플렉션으로만' 방침 주석은 D-170 근거로 고쳤다. 공개 API 추가 0, testbed 무변경, 층 검사 rc 0.
+- 시험. `test/unit/shell_startup_cost` 에 probe.* 8건(no_app·none·none.forced·foreign·foreign.forced·loader·loader.forced·accessor.used)을 더해 89/89 PASS 다. 새 경로·폴백 경로·기대값이 로더 없음(true)·다른 형식 로케이터(null)·로더 바인딩(false)에서 같고, 강제 폴백도 같으며, 데스크톱에서 접근자가 실제로 해석된다. 이 사례만 셸 internal 판정 함수를 NonPublic 리플렉션으로 부르는 예외를 두기로 했고, 시험 파일 머리 설명에 그 사실을 적었다.
+- 빌드. 데스크톱 Release·웹 Release 진단판 publish·Android Debug·계약 시험 컴파일 모두 rc 0, 새 경고 0(IL2xxx·IL3xxx·CS0618·AVA 새 줄 0).
+- 판정(D-171). 성능 16항목 회차 `_b21d` 16/16 PASS. MODULES-web 30.6→19.4ms(한도 20ms)이고, 웹 진단판 `probe.reflect` 3.7→0.1ms·`probe` 7.0→0.1ms 로 wasm 에서도 접근자 경로가 쓰인 것으로 추정한다. goal A3·A4 PASS. 이전 공식 증거는 `*_pre_b21d` 로 보존한 뒤 공식 경로를 갱신했다(`logs/` 는 커밋 제외).
+
 ## 2026-12-03 — 별별UI B21 검증 루프 1회차(O5, B21, conv_179594258694)
 - PERF-12-effect-web. 1b 판정의 FAIL 원인은 측정 중 부하였고 코드 회귀가 아니다(odev-14 분석). `test/framework/measure/perf_budget_web.py` 에 시행 쌍별 부하 관문(D-165)을 넣고 표본마다 load1 을 기록하며 순열 참고치를 더했다. 판정식·n·기준은 바꾸지 않았고 자기 시험(`perf_budget_web_selftest.py`) 70/70 PASS 다. 이 도구로 잰 새 회차 b21c 에서 0.8247 로 PASS 다.
 - MODULES-web. 첫 호출 경로가 인터프리터로 도는 것은 5/273 뿐이었다(D-166). 결합 실험판(Dedup 끔·-O3)은 효과가 없어 기각했다(D-167). 빌드 구성 변경이나 동작 불변 코드 수정으로는 20ms 를 맞출 수 없어 구조 변경 설계가 필요하다.
