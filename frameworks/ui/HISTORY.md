@@ -4,6 +4,10 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-03 — 별별UI B21-1b 1.0 전환 전 판정·one_zero_check 도구 결함 수정(O5, B21 batch 1b, conv_179594258694)
+- 판정. 0.x 판 전환 전 판정에서 성능은 16개 중 14 PASS 다. PERF-12-effect-web 1.3673(한도 1.15)과 MODULES-web 30.6ms(한도 20ms)가 FAIL 이라 PD-17 에 따라 1.0 전환(PublicAPI Shipped 이동·PackageVersion)을 보류했다(D-161). A1·A5·A15·A16·소비자 3종·Fold5 는 PASS 다.
+- 도구. `tools/one_zero_check.py` 의 라이브러리 목록을 src 구조에서 도출하도록 바꿔 host_paths 회귀를 고쳤다(D-162). 판정 키 ⑦⑨⑫ 를 실제 출력 형식에 맞췄고 자기 시험 23건이 PASS 다(D-163). pre 재판정은 ⑥ 성능 외 PASS 다.
+
 ## 2026-12-03 — 별별UI B21-1a 접근자 제거·템플릿·소비 가이드·시작 비용 S1/S2(O5, B21 batch 1a, conv_179594258694)
 - 결정. D-146~D-160. 1a 는 0.x 판 그대로 커밋하고, 1.0 전환(PublicAPI Shipped 이동·PackageVersion)은 1b 에서 0.x 판으로 full·7축·성능·소비자 3종·pre 체크를 통과한 뒤에 한다(D-146). 성능이 끝내 FAIL 이면 전환을 이월한다. 템플릿·생성기 층 등재 문서는 A29·A30 으로 판정에 더했다(D-147). 빈 `public static class ViewRegistry` 는 남기고 1.0 뒤 `[Obsolete]` 검토 후보로 적었다(D-149). 패키지 검증은 pack 로그 error CP 0 과 리뷰한 19멤버 억제로 본다(D-150). 셸 csproj 는 `PdDiagnostics=true` 일 때만 `ApiCompatPermitUnnecessarySuppressions` 를 켠다(D-151). 시작 비용은 S0 진단 → S1 → S2 로 확정했고 S3·S4 는 근거가 부족해 적용하지 않았다(D-148·D-152·D-154). 웹 기준판 캐시 3벌이 %TEMP% 안에서 손상된 사실을 기록했다(D-153). JSON 파서 경량화는 실측 효과가 없어 되돌렸다(D-155). 1a 커밋은 done_gate 가 batch 를 구분하지 않아 batch 2 DEV 첫 작업으로 한다(D-160).
 - 공개 API. 위임 접근자 9종을 지우고 App setter 8종을 internal 로 내렸다. `PublicAPI.Unshipped.txt` 에서 19줄(접근자 11 + setter 8)을 지웠고, `CompatibilitySuppressions.xml` 에 CP0002 19건을 리뷰해 넣었다. 호출부·주석은 `XkxkUi.Current` 경로로 바꿨다. 제거 확인 계약(반사로 9종·setter 8종 부재, `Loc.Tr`·`DesignThemeResolver.Current` 존재)을 `test/framework/contract` 와 판정기 3종에 더했다. 공개 API 추가는 0 이다.

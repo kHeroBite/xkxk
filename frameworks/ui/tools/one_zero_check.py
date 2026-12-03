@@ -8,9 +8,17 @@
 종료코드: 0 전부 PASS, 1 FAIL 있음, 2 인자 오류"""
 import argparse, datetime, glob, json, os, re, shutil, subprocess, sys, tempfile
 
-LIBS = ["xkxk.frameworks.ui", "xkxk.frameworks.ui.data", "xkxk.frameworks.ui.fonts", "xkxk.frameworks.ui.shell",
-        "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser",
-        "xkxk.frameworks.ui.hosting.android"]
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIBS_BASE = "567fb6a"  # 라이브러리 목록이 리터럴이던 마지막 커밋 — 자기시험이 도출 목록과 대조한다
+
+
+def derive_libs(root):
+    """src 직속 폴더 중 PublicAPI.Shipped.txt 를 가진 것(정렬) — 공개 API 를 추적하는 라이브러리가 곧 패키지 대상이다.
+    시험·생성기·픽스처 폴더는 PublicAPI.Shipped.txt 가 없어 빠진다. bin·obj 는 src 직속이 아니라 대상이 아니다."""
+    s = os.path.join(root, "src")
+    return sorted(n for n in os.listdir(s) if os.path.isfile(os.path.join(s, n, "PublicAPI.Shipped.txt")))
+
+
 P = "static xkxk.frameworks.ui.shell."
 # a19 §3.3 삭제 19줄(위임 접근자 9종 11줄 + App 호스트 주입 setter 8줄) — b21_gate A8·A9 와 같은 목록
 REMOVED = [P + x for x in ("App.MainViewModel.get", "App.Shell.get", "ViewRegistry.Current.get", "ViewRegistry.Current.set",
@@ -43,6 +51,7 @@ class Ctx:
         s.ac = os.path.join(s.root, a.ac_dir)
         s.since = datetime.datetime.fromisoformat(a.since).timestamp()
         s.used = {}
+        s.libs = derive_libs(s.root) if os.path.isdir(os.path.join(s.root, "src")) else []
 
     def p(s, rel):
         return rel if os.path.isabs(rel) else os.path.join(s.root, rel)
@@ -165,16 +174,24 @@ def i6(c):
 def i7(c):
     pv = c.pkgver()
     pc = c.js(c.a.pack_consume)
-    st = {s.get("name"): s for s in pc.get("steps") or [] if isinstance(s, dict)}
-    for n in ("consumer", "testbed"):
-        need(n in st and st[n].get("rc") == 0, "pack_consume %s 단계 rc=%s" % (n, (st.get(n) or {}).get("rc")))
+    steps = [s for s in pc.get("steps") or [] if isinstance(s, dict)]
+    st = {s.get("name"): s for s in steps}
+    need("consumer" in st and st["consumer"].get("rc") == 0, "pack_consume consumer 단계 rc=%s" % (st.get("consumer") or {}).get("rc"))
+    # pack_consume.sh 는 시험대 단계를 testbed.desktop·testbed.web.diag·testbed.web.product·testbed.android 로 쓴다
+    tb = {str(s.get("name")): s.get("rc") for s in steps if str(s.get("name")) == "testbed" or str(s.get("name")).startswith("testbed.")}
+    need(tb, "pack_consume testbed 단계 0개")
+    bad = {k: v for k, v in tb.items() if v != 0}
+    need(not bad, "pack_consume testbed 단계 rc≠0: %s" % bad)
     need(str(pc.get("version")) == pv, "pack_consume version %s ≠ PackageVersion %s" % (pc.get("version"), pv))
     ts = c.js(c.a.template_smoke)
+    # template_smoke.py 출력은 AC 형식({id, result, evidence:{builds, template_cache_isolated, template_package_version …}})이다 — 최상위 형식도 받는다
+    if isinstance(ts.get("evidence"), dict):
+        ts = ts["evidence"]
     b = [x for x in ts.get("builds") or [] if isinstance(x, dict)]
     need(b and all(x.get("rc") == 0 for x in b), "template_smoke builds %s" % b)
     need(ts.get("template_cache_isolated") is True, "template_cache_isolated 아님")
     need(str(ts.get("template_package_version")) == pv, "template_package_version %s ≠ %s" % (ts.get("template_package_version"), pv))
-    return {"version": pv, "testbed": 0, "consumer": 0, "template_builds": len(b)}
+    return {"version": pv, "testbed": tb, "consumer": 0, "template_builds": len(b)}
 
 
 def rc_of(e, n):
@@ -193,10 +210,21 @@ def i8(c):
     return r
 
 
+def pack_end_ok(c, log, t):
+    """pack_local 끝 줄은 '# pack_local end <시각> rc=N' 이다(pack_local.sh). 마지막 끝 줄이 rc=0 이고 같은 이름 .rc 가 있으면 그 값도 0 이어야 한다"""
+    ends = re.findall(r"^# pack_local end\b.*$", t, re.M)
+    need(ends, "%s 끝 줄(# pack_local end) 없음" % log)
+    need(re.fullmatch(r"# pack_local end .*\brc=0\s*", ends[-1]), "%s 끝 줄 rc≠0: %s" % (log, ends[-1].strip()))
+    rcf = c.p(log) + ".rc"
+    if os.path.isfile(rcf):
+        v = open(rcf, encoding="utf-8-sig").read().strip()
+        need(v == "0", "%s.rc=%s" % (log, v))
+
+
 def i9(c):
     log = c.packlog()
     t = c.text(log)
-    need("# pack_local end rc=0" in t, "%s 끝 줄 rc=0 없음" % log)
+    pack_end_ok(c, log, t)
     cp = sorted({m.group(0) for m in re.finditer(r"error CP\d{4}[^\r\n]*", t)})
     need(not cp, "억제되지 않은 CP 오류 %d건: %s" % (len(cp), cp[:2]))
     x = c.text("src/xkxk.frameworks.ui.shell/CompatibilitySuppressions.xml", False)
@@ -222,8 +250,9 @@ def i10(c):
 
 
 def i11(c):
+    need(c.libs, "src 아래 PublicAPI.Shipped.txt 를 가진 라이브러리 없음")
     bad = []
-    for lib in LIBS:
+    for lib in c.libs:
         f = "src/%s/PublicAPI.Unshipped.txt" % lib
         if payload(c.text(f, False)):
             bad.append(f)
@@ -241,7 +270,7 @@ def i11(c):
 def i12(c):
     log = c.packlog()
     t = c.text(log)
-    need("# pack_local end rc=0" in t, "%s 끝 줄 rc=0 없음" % log)
+    pack_end_ok(c, log, t)
     rows = sorted({x.strip() for x in t.splitlines() if re.search(r"warning NU\d{4}", x)})
     bad = [x for x in rows if "NU5104" not in x or "hosting.browser" not in x]
     need(not bad, "허용 밖 NU 경고 %d행: %s" % (len(bad), bad[:2]))
@@ -269,8 +298,9 @@ def git(c, *args):
 def i14(c):
     c.line_set = out = {}
     need(c.a.base, "--base(1a 커밋) 없음")
+    need(c.libs, "src 아래 PublicAPI.Shipped.txt 를 가진 라이브러리 없음")
     bad = []
-    for lib in LIBS:
+    for lib in c.libs:
         names = [x for x in git(c, "ls-tree", "-r", "--name-only", c.a.base, "--", "src/%s/" % lib).splitlines()
                  if re.search(r"(^|/)PublicAPI[^/]*\.txt$", x) and "/bin/" not in x and "/obj/" not in x]
         before = set()
@@ -388,9 +418,19 @@ def self_test():
         cond or fails.append(name)
 
     try:
+        libs = derive_libs(REPO)
+        old = subprocess.run(["git", "-C", REPO, "show", "%s:./tools/one_zero_check.py" % LIBS_BASE],
+                             capture_output=True, text=True, encoding="utf-8")
+        m = re.search(r"^LIBS = (\[.*?\])", old.stdout, re.S | re.M) if old.returncode == 0 else None
+        prev = __import__("ast").literal_eval(m.group(1)) if m else None
+        expect("저장소 도출 목록 == %s 의 LIBS(집합 %s·정렬 순서 %s·%d개)" % (LIBS_BASE, prev is not None and set(libs) == set(prev),
+               prev is not None and libs == sorted(prev), len(libs)),
+               prev is not None and len(libs) == 8 and set(libs) == set(prev) and libs == sorted(prev))
         sh = "src/xkxk.frameworks.ui.shell/"
         hdr = "#nullable enable\n"
-        for lib in LIBS:
+        w("src/fixture.tests/fixture.tests.csproj", "<Project />")  # PublicAPI.Shipped.txt 없는 시험·픽스처 폴더 — 도출에서 빠져야 한다
+        w("src/gen.tool/PublicAPI.Unshipped.txt", hdr)
+        for lib in libs:
             w("src/%s/PublicAPI.Shipped.txt" % lib, hdr)
             w("src/%s/PublicAPI.Unshipped.txt" % lib, hdr + "%s.Thing.Do() -> void\n" % lib)
         w(sh + "PublicAPI.Unshipped.txt", hdr + "\n".join(KEEP) + " -> x\n")
@@ -411,16 +451,64 @@ def self_test():
                                         "metrics": [{"id": "M%d" % i, "result": "PASS"} for i in range(16)]})
         w("logs/b21_regress.json", {"judges": 17, "new_failures": 0, "wait": 0, "results": [{"rc": 0}]})
         w("logs/verify_framework_summary.json", {"profile": "full", "rc": 0, "stages": {"contract": {"rc": 0}}})
-        w("logs/pack_consume/pack_consume.json", {"version": "0.1.0-alpha.1", "steps": [{"name": "consumer", "rc": 0}, {"name": "testbed", "rc": 0}]})
-        w("logs/b21/raw/template_smoke.json", {"template_cache_isolated": True, "template_package_version": "0.1.0-alpha.1",
-                                               "builds": [{"host": "desktop", "rc": 0}]})
-        w("logs/pack_local_1.log", "# pack_local start\nwarning NU5104: xkxk.frameworks.ui.hosting.browser 시험판 의존\n# pack_local end rc=0\n")
+        # 실제 pack_consume.sh 결과 형식(logs/pack_consume/pack_consume.json) — 시험대 단계는 testbed.* 4개다
+        steps = lambda bad=None, tb=True: [{"name": n, "feed": "local", "rc": 1 if n == bad else 0, "log": "logs/x.log", "run": "20261203_203432"}
+                                           for n in ("pack", "check", "consumer", "smoke") + (("testbed.desktop", "testbed.web.diag",
+                                                                                                "testbed.web.product", "testbed.android") if tb else ())]
+        pcj = lambda **k: w("logs/pack_consume/pack_consume.json", {"version": "0.1.0-alpha.1", "feed": "local", "rc": 0, "steps": steps(**k)})
+        pcj()
+        # 실제 template_smoke.py 출력 형식(logs/b21/raw/template_smoke_b21.json) — AC 형식이고 판정 값은 evidence 아래에 있다
+        def tsj(builds=((("restore", 0), ("build", 0))), iso=True, ver="0.1.0-alpha.1", top=False):
+            e = {"sdk": "11.0.100", "src_package_version": "0.1.0-alpha.1", "template_package_version": ver, "version_match": True,
+                 "isolation": {"hive_used": True}, "template_cache_isolated": iso,
+                 "steps": [{"name": n, "rc": 0, "sec": 1.0} for n in ("install", "new", "restore", "build")],
+                 "builds": [{"name": n, "rc": r, "sec": 1.0} for n, r in builds], "residual": 0}
+            w("logs/b21/raw/template_smoke.json", e if top else {"id": "AC-1120", "result": "PASS", "tool": "test/framework/measure/template_smoke.py",
+                                                                 "evidence": e, "fail_reasons": []})
+        tsj()
+        # 실제 pack_local.sh 끝 줄 형식(logs/pack_local_20261203_192259.log) — 시각이 rc 앞에 낀다
+        plog = lambda end="# pack_local end 2026-12-03 19:27:11 rc=0\n": w(
+            "logs/pack_local_1.log", "# pack_local start\nwarning NU5104: xkxk.frameworks.ui.hosting.browser 시험판 의존\n"
+            "xkxk.frameworks.ui.templates.0.1.0-alpha.1.nupkg\n" + end)
+        plog()
         w("logs/pack_local_1.log.rc", "0\n")
         g = lambda *x: subprocess.run(["git", "-C", t] + list(x), capture_output=True, check=True)
         g("init", "-q"); g("add", "-A"); g("-c", "user.name=st", "-c", "user.email=st@x", "commit", "-qm", "1a")
         bc = subprocess.run(["git", "-C", t, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
         rc, d = go("pre")
         expect("pre 전부 PASS", rc == 0 and d["result"] == "PASS" and len(d["evidence"]["checklist"]) == 10)
+        ckn = lambda d: {x["no"]: x for x in d["evidence"]["checklist"]}
+        expect("pre ⑦ testbed.* 4개 rc 0 → PASS", ckn(d)[7]["result"] == "PASS" and len(ckn(d)[7]["detail"]["testbed"]) == 4)
+        expect("pre ⑨ 시각 포함 끝 줄 rc=0 → PASS", ckn(d)[9]["result"] == "PASS")
+        pcj(bad="testbed.web.product")
+        rc, d = go("pre")
+        expect("pre ⑦ testbed.* 중 1개 rc 1 → FAIL", rc == 1 and ckn(d)[7]["result"] == "FAIL")
+        pcj(tb=False)
+        rc, d = go("pre")
+        expect("pre ⑦ testbed 단계 0개 → FAIL", rc == 1 and ckn(d)[7]["result"] == "FAIL")
+        pcj()
+        for nm, kw in (("builds 빈 목록", {"builds": ()}), ("build rc 1", {"builds": (("restore", 0), ("build", 1))}),
+                       ("template_cache_isolated false", {"iso": False}), ("판 번호 불일치", {"ver": "0.0.9"})):
+            tsj(**kw)
+            rc, d = go("pre")
+            expect("pre ⑦ template_smoke(AC 형식) %s → FAIL" % nm, rc == 1 and ckn(d)[7]["result"] == "FAIL")
+        tsj(top=True)
+        rc, d = go("pre")
+        expect("pre ⑦ template_smoke 최상위 형식 → PASS", ckn(d)[7]["result"] == "PASS")
+        tsj()
+        plog("# pack_local end 2026-12-03 19:27:11 rc=1\n")
+        rc, d = go("pre")
+        expect("pre ⑨ 시각 포함 끝 줄 rc=1 → FAIL", rc == 1 and ckn(d)[9]["result"] == "FAIL")
+        plog("")
+        rc, d = go("pre")
+        expect("pre ⑨ 끝 줄 없음 → FAIL", rc == 1 and ckn(d)[9]["result"] == "FAIL")
+        plog()
+        w("logs/pack_local_1.log.rc", "1\n")
+        rc, d = go("pre", pack_log="logs/pack_local_1.log")
+        expect("pre ⑨ 끝 줄 rc=0 이나 .rc=1 → FAIL", rc == 1 and ckn(d)[9]["result"] == "FAIL")
+        w("logs/pack_local_1.log.rc", "0\n")
+        rc, d = go("pre")
+        expect("pre 복원 후 전부 PASS", rc == 0)
         os.remove(os.path.join(t, "logs/b21/AC-1121.json"))
         rc, d = go("pre")
         r8 = d["evidence"]["checklist"][7]
@@ -428,7 +516,7 @@ def self_test():
         ac("AC-1121", {"rc": 0, "consumer_docs_check": 0, "gen_api_docs": 0})
         go("pre")
         # 1.0 전환 모의 — Unshipped→Shipped, product Shipped, 1.0.0
-        for lib in LIBS:
+        for lib in libs:
             u = os.path.join(t, "src/%s/PublicAPI.Unshipped.txt" % lib)
             w("src/%s/PublicAPI.Shipped.txt" % lib, open(u, encoding="utf-8").read())
             w("src/%s/PublicAPI.Unshipped.txt" % lib, hdr)
@@ -439,9 +527,17 @@ def self_test():
         rc, d = go("post", base=bc)
         ls = d["evidence"].get("line_set_equal", {})
         expect("post 전부 PASS·⑭ missing·added 0", rc == 0 and d["result"] == "PASS" and len(d["evidence"]["checklist"]) == 14
-               and len(ls) == 8 and all(v["missing"] == 0 and v["added"] == 0 for v in ls.values()))
+               and list(ls) == libs and all(v["missing"] == 0 and v["added"] == 0 for v in ls.values()))
+        expect("post ⑫ 시각 포함 끝 줄 rc=0 → PASS", ckn(d)[12]["result"] == "PASS")
+        plog("# pack_local end 2026-12-03 19:27:11 rc=1\n")
+        rc, d = go("post", base=bc)
+        expect("post ⑫ 시각 포함 끝 줄 rc=1 → FAIL", rc == 1 and ckn(d)[12]["result"] == "FAIL")
+        plog("")
+        rc, d = go("post", base=bc)
+        expect("post ⑫ 끝 줄 없음 → FAIL", rc == 1 and ckn(d)[12]["result"] == "FAIL")
+        plog()
         w(sh + "PublicAPI.Shipped.txt", open(os.path.join(t, sh + "PublicAPI.Shipped.txt"), encoding="utf-8").read() + "x.New() -> void\n")
-        w("logs/pack_local_1.log", "warning NU1603: xkxk.frameworks.ui.views\n# pack_local end rc=0\n")
+        w("logs/pack_local_1.log", "warning NU1603: xkxk.frameworks.ui.views\n# pack_local end 2026-12-03 19:27:11 rc=0\n")
         rc, d = go("post", base=bc)
         ck = {x["no"]: x for x in d["evidence"]["checklist"]}
         expect("post ⑭ 줄 추가 → FAIL(added 1)", rc == 1 and ck[14]["result"] == "FAIL"
