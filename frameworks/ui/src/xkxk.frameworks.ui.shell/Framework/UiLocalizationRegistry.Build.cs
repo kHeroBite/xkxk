@@ -61,6 +61,7 @@ internal sealed partial class UiLocalizationRegistry
         try
         {
             var r = LocatorReflection.Instance;
+            UiModuleTimings.Mark("probe.reflect"); // 진단판 전용(UTODO-0101 S0) — 리플렉션 대상 1회 확보(형식 초기화)까지, 나머지는 probe
             var current = r.Current?.GetValue(null);
             if (current is null || r.GetService is null || r.Loader is null)
             {

@@ -57,7 +57,9 @@ internal sealed partial class UiCommandStore
             return Fail(sink, UiDiagnosticIds.CommandExecuteMissing, $"명령 '{id}' 에 Execute 가 없어 등록하지 않는다.", owner); // i18n-ok 개발자 진단
         }
 
-        var def = new UiCommandDefinition(id, o, UiGestureText.IsValid(o.Gesture) ? o.Gesture : null, owner);
+        // UTODO-0101 S2: 셸 주체 기본 명령은 단축키·아이콘 유효성을 단위 시험(test/unit/shell_startup_cost)으로 고정하고 검사를 생략한다. 모듈·앱 등록은 그대로 검사한다.
+        var trusted = string.Equals(owner, UiRegistryOwners.Shell, StringComparison.Ordinal);
+        var def = new UiCommandDefinition(id, o, trusted || UiGestureText.IsValid(o.Gesture) ? o.Gesture : null, owner);
         var entry = new Entry(def, o.Execute, o.CanExecute);
         var reserved = !UiRegistryOwners.IsFramework(owner) && id.StartsWith(UiRegistryOwners.ReservedPrefix, StringComparison.Ordinal);
         int index;
@@ -88,9 +90,9 @@ internal sealed partial class UiCommandStore
             return Fail(sink, UiDiagnosticIds.CommandIdReserved, $"명령 ID '{id}' 는 프레임워크 예약 접두어({UiRegistryOwners.ReservedPrefix})를 쓴다.", owner); // i18n-ok 개발자 진단
         }
 
-        ReportGesture(sink, def, o.Gesture, conflict);
+        ReportGesture(sink, def, o.Gesture, conflict); // 셸 주체는 Gesture 가 그대로라 문법 경고는 나지 않고 겹침 경고만 유지된다
 
-        if (o.Icon is not null && (session is null || !session.Defer(id, o.Icon, owner)) && !_icons.CanResolve(o.Icon))
+        if (!trusted && o.Icon is not null && (session is null || !session.Defer(id, o.Icon, owner)) && !_icons.CanResolve(o.Icon))
         {
             ReportIconMissing(sink, id, o.Icon, owner);
         }

@@ -37,8 +37,7 @@ public sealed partial class ThemeCatalog
         };
     }
 
-    /// <summary>옛 정적 접근자. 앱 컨텍스트(XkxkUi.Current.Themes)로 위임한다(B05, B16 Obsolete 예고·B21 제거).</summary>
-    public static ThemeCatalog Current => XkxkUi.Current.Themes;
+    // 옛 위임 접근자 ThemeCatalog.Current 는 B21 에 지웠다(UADR-0012·UADR-0027). XkxkUi.Current.Themes 를 쓴다.
 
     /// <summary>내장 먼저, 이어서 사용자 테마.</summary>
     public ObservableCollection<ThemeDefinition> Themes { get; } = new();

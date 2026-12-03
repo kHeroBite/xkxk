@@ -3,6 +3,7 @@
 # 사용: pack_local.sh [--bg] [--product|--diag|--both] [--baseline <커밋>] [--out <폴더, 기본 artifacts>] [--help]
 #   --both(기본): pack_docs_stage.py 로 docs 단계 폴더를 만든 뒤 8개를 PdDiagnostics=false → <out>/feed, true → <out>/feed-diag 로 pack.
 #                 vendor/feed/Avalonia.Browser.12.1.4-pd.1.nupkg 를 두 피드에 복사한다(피드 하나 + nuget.org 만으로 웹 복원).
+#                 dotnet new 템플릿 패키지 xkxk.frameworks.ui.templates 도 pack 해 만든 피드마다 둔다(B21 A11, 기준판에는 없다).
 #   --product / --diag: 한 피드만.
 #   --baseline <커밋>: git archive <커밋> 영역 트리를 bin_pkg/baseline_tree_<시각>(git 제외, 끝나면 trap 으로 삭제)에 풀어 제품판 8개를 <out>/baseline 에 pack.
 #                 변형 인자를 함께 주지 않으면 기준판만 만든다. 함께 주면 기준판 다음에 피드를 만든다.
@@ -20,6 +21,9 @@ DOTNET="${DOTNET_EXE:-/mnt/c/Program Files/dotnet/dotnet.exe}"
 # 의존 순서(data·fonts·ui → shell → views → 호스팅). 이름 = 폴더 = csproj = PackageId
 LIBS="xkxk.frameworks.ui.data xkxk.frameworks.ui.fonts xkxk.frameworks.ui xkxk.frameworks.ui.shell xkxk.frameworks.ui.views xkxk.frameworks.ui.hosting.desktop xkxk.frameworks.ui.hosting.browser xkxk.frameworks.ui.hosting.android"
 BROWSER_PKG="vendor/feed/Avalonia.Browser.12.1.4-pd.1.nupkg"
+# dotnet new 템플릿 패키지(B21 A11) — 이름 = 폴더 = csproj = PackageId
+TEMPLATE_ID="xkxk.frameworks.ui.templates"
+TEMPLATE_DIR="templates/$TEMPLATE_ID"
 
 usage() { sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; }
 
@@ -122,6 +126,22 @@ pack_tree() {
   return 0
 }
 
+# pack_template <출력 폴더> → dotnet new 템플릿 패키지(templates/xkxk.frameworks.ui.templates, B21 A11) pack, 실패 시 rc 1
+#   판은 템플릿 csproj 가 src/Directory.Build.props 의 PackageVersion 을 직접 읽는다. 진단 구분이 없어 한 번만 만들고 진단 피드에는 복사한다.
+#   pack_tree 의 rm 이 xkxk.frameworks.ui*.nupkg 를 지우므로 pack_tree 뒤에 부른다.
+pack_template() {
+  local dest="$1" tproj="$ROOT/$TEMPLATE_DIR/$TEMPLATE_ID.csproj" rc
+  [ -f "$tproj" ] || { echo "# 템플릿 csproj 없음: $tproj" >>"$LOG"; return 1; }
+  rm -rf "${ROOT:?}/$TEMPLATE_DIR/bin/Release" "${ROOT:?}/$TEMPLATE_DIR/obj"
+  echo "# pack $TEMPLATE_ID → $dest" >>"$LOG"
+  "$DOTNET" pack "$(wslpath -w "$tproj")" -c Release -o "$(wslpath -w "$dest")" \
+    -nologo -v:"${PD_PACK_VERBOSITY:-minimal}" -clp:Summary >>"$LOG" 2>&1 9>&-
+  rc=$?
+  if [ "$rc" -ne 0 ]; then echo "# pack 실패 $TEMPLATE_ID rc=$rc" >>"$LOG"; return 1; fi
+  [ -f "$dest/$TEMPLATE_ID.$VERSION.nupkg" ] || { echo "# 템플릿 판 불일치: $TEMPLATE_ID.$VERSION.nupkg 없음" >>"$LOG"; return 1; }
+  return 0
+}
+
 cd "$ROOT" || finish 2
 
 if [ -n "$BASELINE" ]; then
@@ -159,6 +179,14 @@ if [ -n "$VARIANT" ]; then
     pack_tree "$ROOT" true "$OUT_ABS/feed-diag" || finish 1
     cp -f "$ROOT/$BROWSER_PKG" "$OUT_ABS/feed-diag/"
   fi
+  # 템플릿 패키지: 만든 피드 중 첫 피드에 pack 하고 나머지 피드에는 복사한다
+  if [ "$VARIANT" = "diag" ]; then TFEEDS="feed-diag"; elif [ "$VARIANT" = "product" ]; then TFEEDS="feed"; else TFEEDS="feed feed-diag"; fi
+  TFIRST=""
+  for tf in $TFEEDS; do
+    if [ -z "$TFIRST" ]; then pack_template "$OUT_ABS/$tf" || finish 1; TFIRST="$tf"
+    else cp -f "$OUT_ABS/$TFIRST/$TEMPLATE_ID.$VERSION.nupkg" "$OUT_ABS/$tf/"; fi
+  done
+  ls -1 "$OUT_ABS/$TFIRST" | grep -F "$TEMPLATE_ID" >>"$LOG"
   # 마지막 pack 의 PdDiagnostics 산출물이 src obj/Release 에 남는다 — 시험대 빌드 스크립트는 --no-incremental 이라 영향이 없다
 fi
 finish 0

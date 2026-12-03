@@ -1,0 +1,23 @@
+<!-- 셸 기동 비용 개선(UTODO-0101 S2·S3) 동등 자기시험 — 셸 공개 형식으로 기본 명령 58개의 단축키·아이콘 유효성과 문구 사전 동작(언어 목록·대체 조회)을 고정한다 -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>xkxk.frameworks.ui.test.unit.shell_startup_cost</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 소비자 관점: 셸 공개 형식만 쓴다(InternalsVisibleTo·NonPublic 리플렉션 없음) -->
+    <ProjectReference Include="../../../src/xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj" />
+    <!-- 단축키 문법 검사기 원본(링크, Avalonia.Input 만 참조) — 셸 기본 명령의 단축키를 등록 검사와 같은 규칙으로 본다 -->
+    <Compile Include="../../../src/xkxk.frameworks.ui.shell/Platform/UiGestureText.cs" Link="Src/UiGestureText.cs" />
+    <!-- 기대값 원천: 셸 내장 사전 원본(구현과 무관하게 JSON 에서 직접 계산) -->
+    <None Include="../../../src/xkxk.frameworks.ui.shell/Localization/*.json" Link="Dict/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

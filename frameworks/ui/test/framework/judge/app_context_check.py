@@ -1,9 +1,9 @@
-# 옛 정적 접근자(App.MainViewModel·App.Shell·ViewRegistry.Current·Loc.Instance) 직접 참조와 정의 파일 위임 형태를 확인하는 판정기 — B04 끝 조건
+# 옛 정적 접근자(App.MainViewModel·App.Shell·ViewRegistry.Current·Loc.Instance) 직접 참조 0 과 정의 파일의 공개 정적 정의 제거를 확인하는 판정기 — B04 끝 조건, B21 제거 기준(UADR-0027)
 # 사용: app_context_check.py [--root <R>] [--scope all|defs] [--report] [--self-test] [--help]
 #   refs : src 아래 *.cs·*.axaml(bin·obj 제외, 주석 //·/* */·<!-- --> 제외)에서 옛 정적 접근자 직접 참조와 using static 을 센다
-#   defs : 정의 파일 3개가 위임 접근자만 남겼는지 본다 — App.cs 두 속성 '=> XkxkUi.Current.' 위임·자동 속성 0·App 안 대입 0,
-#          ViewRegistry.cs 정적 IViewRegistry 필드 0·XkxkUi.Current.Views/RegisterViews 사용, Loc.cs 'public static Loc Instance =>'
-#          (정의 줄 자체는 'App.'·'Loc.' 한정이 없으므로 refs 에 잡히지 않는다 — 위임 접근자 선언은 허용된다)
+#   defs : B21 에 위임 접근자가 지워졌는지 본다 — App.cs 공개 정적 MainViewModel·Shell 정의 0·자동 속성 0·App 안 대입 0,
+#          ViewRegistry.cs(파일째 지웠으면 통과) 공개 정적 Current 0·정적 IViewRegistry 필드 0,
+#          Loc.cs 공개 정적 Instance 0·'{ get; } = new' 0·공개 정적 Tr 남음(UADR-0011 상태 없는 편의 함수)
 #   --scope defs : defs 만 본다(파일 수 하한 없음)
 #   --report     : 파일별 남은 참조 수(REMAIN <경로> <수>)와 끝 줄만 출력한다, rc 0(훑은 파일 <100 이면 2)
 # 출력: REF <상대경로>:<줄> <일치> / DEF FAIL <사유> / 끝 줄 'files=N refs=M defs=ok|fail'
@@ -96,26 +96,34 @@ def find_refs(text, axaml=False):
     return hits
 
 
+def pub_static_prop(name):
+    """공개 정적 속성 정의(식 본문·블록 본문) 패턴. 형식 이름은 따지지 않는다."""
+    return re.compile(r"\bpublic\s+static\s+(?:new\s+)?[\w.<>,?\[\] ]+?\s+" + name + r"\s*(?:=>|\{)")
+
+
 def check_defs(app, views, loc):
-    """정의 파일 본문 3개(주석 포함 원문) → 실패 사유 목록(빈 목록이면 ok)."""
+    """정의 파일 본문 3개(주석 포함 원문, views 는 파일째 지웠으면 None) → 실패 사유 목록(빈 목록이면 ok). B21 기준."""
     bad = []
-    a, v, l = strip_cs(app), strip_cs(views), strip_cs(loc)
-    if not re.search(r"public\s+static\s+MainViewModel\?\s*MainViewModel\s*=>\s*XkxkUi\.Current\.", a):
-        bad.append("App.MainViewModel 이 '=> XkxkUi.Current.' 위임이 아님")
-    if not re.search(r"public\s+static\s+IShellCommands\?\s*Shell\s*=>\s*XkxkUi\.Current\.", a):
-        bad.append("App.Shell 이 '=> XkxkUi.Current.' 위임이 아님")
+    a, l = strip_cs(app), strip_cs(loc)
+    for name in ("MainViewModel", "Shell"):
+        if pub_static_prop(name).search(a):
+            bad.append("App.%s 공개 정적 정의가 남음(B21 제거 대상)" % name)
     if re.search(r"\b(?:MainViewModel|Shell)\s*\{\s*(?:(?:public|private|internal|protected)\s+)?get\s*;", a):
         bad.append("App 에 MainViewModel·Shell 자동 속성이 남음")
     if re.search(r"(?:(?<![\w.])|\bApp\.)(?:MainViewModel|Shell)\s*(?:=(?![=>])|\?\?=)", a):
         bad.append("App 안에 MainViewModel·Shell 대입이 남음")
-    if re.search(r"\bstatic\s+(?:readonly\s+|volatile\s+)*IViewRegistry\??\s+\w+\s*[;=]", v):
-        bad.append("ViewRegistry 에 정적 IViewRegistry 필드가 남음")
-    if "XkxkUi.Current.Views" not in v or "XkxkUi.Current.RegisterViews" not in v:
-        bad.append("ViewRegistry.Current 가 XkxkUi.Current.Views/RegisterViews 위임이 아님")
-    if not re.search(r"public\s+static\s+Loc\s+Instance\s*=>", l):
-        bad.append("Loc.Instance 가 'public static Loc Instance =>' 위임이 아님")
+    if views is not None:
+        v = strip_cs(views)
+        if re.search(r"\bstatic\s+(?:readonly\s+|volatile\s+)*IViewRegistry\??\s+\w+\s*(?:;|=(?!>))", v):
+            bad.append("ViewRegistry 에 정적 IViewRegistry 필드가 남음")
+        if pub_static_prop("Current").search(v):
+            bad.append("ViewRegistry.Current 공개 정적 정의가 남음(B21 제거 대상)")
+    if pub_static_prop("Instance").search(l):
+        bad.append("Loc.Instance 공개 정적 정의가 남음(B21 제거 대상)")
     if re.search(r"\bInstance\s*\{\s*get\s*;\s*\}\s*=\s*new\b", l):
         bad.append("Loc.Instance 가 '{ get; } = new' 로 남음")
+    if not re.search(r"\bpublic\s+static\s+string\s+Tr\s*\(", l):
+        bad.append("Loc.Tr 공개 정적 함수가 없음(UADR-0011 남기는 표면)")
     return bad
 
 
@@ -145,23 +153,23 @@ def scan_refs(root):
 
 
 def scan_defs(root):
-    """실패 사유 목록. 정의 파일이 없으면 None."""
-    paths = [os.path.join(root, p) for p in (DEF_APP, DEF_VIEWS, DEF_LOC)]
-    for p in paths:
-        if not os.path.isfile(p):
-            print("정의 파일 없음: %s" % os.path.relpath(p, root), file=sys.stderr)
+    """실패 사유 목록. App.cs·Loc.cs 가 없으면 None(ViewRegistry.cs 는 B21 에 파일째 지울 수 있어 없으면 통과)."""
+    for p in (DEF_APP, DEF_LOC):
+        if not os.path.isfile(os.path.join(root, p)):
+            print("정의 파일 없음: %s" % p, file=sys.stderr)
             return None
-    return check_defs(*[read(p) for p in paths])
+    views = os.path.join(root, DEF_VIEWS)
+    return check_defs(read(os.path.join(root, DEF_APP)), read(views) if os.path.isfile(views) else None, read(os.path.join(root, DEF_LOC)))
 
 
-GOOD_APP = ("public partial class App {\n    public static IShellCommands? Shell => XkxkUi.Current.Shell;\n"
-            "    public static MainViewModel? MainViewModel => XkxkUi.Current.MainViewModel;\n"
-            "    void Init() { var vm = new MainViewModel(s); UiAppContext.Instance.SetMain(vm); vm.Shell = 1; if (MainViewModel == null) { } }\n}\n")
-GOOD_VIEWS = ("public static class ViewRegistry {\n    public static IViewRegistry Current\n    {\n"
-              "        get => XkxkUi.Current.Views;\n        set => XkxkUi.Current.RegisterViews(value);\n    }\n}\n")
+GOOD_APP = ("public partial class App {\n    // 옛 형태: public static IShellCommands? Shell => XkxkUi.Current.Shell;\n"
+            "    public static IReadOnlyList<string> StartupArgs { get; internal set; } = Array.Empty<string>();\n"
+            "    void Init() { var vm = new MainViewModel(s); UiAppContext.Instance.SetMain(vm); vm.Shell = 1; if (XkxkUi.Current.MainViewModel == null) { } }\n}\n")
+GOOD_VIEWS = ("public static class ViewRegistry {\n    internal static void Touch() { _ = XkxkUi.Current.Views; }\n}\n")
 GOOD_LOC = ("public sealed class Loc : INotifyPropertyChanged, IUiLocalizer {\n"
-            "    // 옛 형태: public static Loc Instance { get; } = new();\n"
-            "    public static Loc Instance => UiAppContext.Instance.CoreLoc;\n}\n")
+            "    // 옛 형태: public static Loc Instance => UiAppContext.Instance.CoreLoc;\n"
+            "    private static Loc Core => UiAppContext.Instance.CoreLoc;\n"
+            "    public static string Tr(string key) => Core.Get(key);\n}\n")
 
 
 def self_test():
@@ -183,12 +191,19 @@ def self_test():
         ok = got == want
         bad += 0 if ok else 1
         print("SELFTEST %s %s (기대 %d, 실측 %d)" % ("PASS" if ok else "FAIL", name, want, got))
+    left_app = GOOD_APP.replace("{\n", "{\n    public static IShellCommands? Shell => XkxkUi.Current.Shell;\n"
+                                      "    public static MainViewModel? MainViewModel\n    {\n        get => XkxkUi.Current.MainViewModel;\n    }\n", 1)
     def_cases = [
-        ("defs_delegate_ok", GOOD_APP, GOOD_VIEWS, GOOD_LOC, 0),
-        ("defs_auto_property_fail", GOOD_APP.replace("Shell => XkxkUi.Current.Shell;", "Shell { get; private set; }"), GOOD_VIEWS, GOOD_LOC, 2),
+        ("defs_removed_ok", GOOD_APP, GOOD_VIEWS, GOOD_LOC, 0),
+        ("defs_views_file_removed_ok", GOOD_APP, None, GOOD_LOC, 0),
+        ("defs_app_accessors_left_fail", left_app, GOOD_VIEWS, GOOD_LOC, 2),
+        ("defs_auto_property_fail", GOOD_APP.replace("{\n", "{\n    internal static IShellCommands? Shell { get; private set; }\n", 1), GOOD_VIEWS, GOOD_LOC, 1),
         ("defs_app_assign_fail", GOOD_APP.replace("vm.Shell = 1;", "MainViewModel = vm; Shell = vm.Commands;"), GOOD_VIEWS, GOOD_LOC, 1),
         ("defs_static_field_fail", GOOD_APP, GOOD_VIEWS.replace("{\n", "{\n    private static IViewRegistry? s_current;\n", 1), GOOD_LOC, 1),
-        ("defs_loc_new_fail", GOOD_APP, GOOD_VIEWS, GOOD_LOC.replace("Instance => UiAppContext.Instance.CoreLoc;", "Instance { get; } = new();"), 2),
+        ("defs_views_current_left_fail", GOOD_APP, GOOD_VIEWS.replace("{\n", "{\n    public static IViewRegistry Current => XkxkUi.Current.Views;\n", 1), GOOD_LOC, 1),
+        ("defs_loc_instance_left_fail", GOOD_APP, GOOD_VIEWS, GOOD_LOC.replace("private static Loc Core", "public static Loc Instance"), 1),
+        ("defs_loc_new_fail", GOOD_APP, GOOD_VIEWS, GOOD_LOC.replace("Core => UiAppContext.Instance.CoreLoc;", "Instance { get; } = new();"), 1),
+        ("defs_loc_tr_missing_fail", GOOD_APP, GOOD_VIEWS, GOOD_LOC.replace("public static string Tr(", "internal static string Tr("), 1),
     ]
     for name, a, v, l, want in def_cases:
         got = len(check_defs(a, v, l))

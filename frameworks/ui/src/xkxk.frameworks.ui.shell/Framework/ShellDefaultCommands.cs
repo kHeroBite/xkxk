@@ -26,6 +26,7 @@ internal static partial class ShellDefaultCommands
     internal static void Register(IUiCommandRegistry r)
     {
         ArgumentNullException.ThrowIfNull(r);
+        UiModuleTimings.Mark("cmd.store"); // 진단판 전용(UTODO-0101 S0) — 명령 저장소 생성까지(Build 구간만 기록, 제품판은 호출이 빠진다)
         Add(r, ShellCommandIds.LayoutSave, "menu.file.saveLayout", CmdIconKeys.SaveLayout, "Ctrl+S", Layout,
             c => Watch(c, Shell(c)?.SaveLayoutAsync()), HasShell);
         Add(r, ShellCommandIds.LayoutLoad, "menu.file.loadLayout", CmdIconKeys.LoadLayout, null, Layout,
@@ -72,7 +73,9 @@ internal static partial class ShellDefaultCommands
             c => Shell(c)?.ApplyPreset(LayoutPreset.Tabbed), HasShell);
         Add(r, ShellCommandIds.LayoutPresetMdiTileVertical, "menu.view.presetTile", CmdIconKeys.TileV, null, Layout,
             c => Shell(c)?.ApplyPreset(LayoutPreset.MdiTileVertical), HasShell);
+        UiModuleTimings.Mark("cmd.b06"); // 진단판 전용(UTODO-0101 S0) — B06 23개 등록
         RegisterMenuCommands(r);
+        UiModuleTimings.Mark("cmd.b07"); // 진단판 전용(UTODO-0101 S0) — B07 38개 등록
     }
 
     private static void Add(IUiCommandRegistry r, string id, string titleKey, string icon, string? gesture, string category,

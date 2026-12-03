@@ -2,8 +2,8 @@
 # 사용: context_services_check.py [--root <R>] [--scope all|refs|defs] [--report <json>] [--self-test] [--help]
 #   refs : src 아래 *.cs·*.axaml(bin·obj 제외, 주석 //·/* */·<!-- --> 제외)에서 옛 접근자 직접 참조(한정 이름·global::·axaml x:Static 포함)와
 #          using static 을 센다. 위임 접근자 선언 줄('public static <형식> Current|Instance|Provider')은 참조가 아니다
-#   defs : 정의 형태 — UiSettings·ThemeCatalog·TourCatalog·MonitorMenuViewModel 의 '=> XkxkUi.Current.<서비스>' 위임, ThemeCatalog·
-#          MonitorMenuViewModel 공개 생성자 0, MonitorMenuViewModel.Provider 위임·CurrentProvider, TourCatalog·DesignThemeResolver*
+#   defs : 정의 형태(B21 제거 기준, UADR-0027) — UiSettings·ThemeCatalog·TourCatalog.Current·MonitorMenuViewModel.Instance·Provider 공개 정적 정의 0,
+#          ThemeCatalog·MonitorMenuViewModel 공개 생성자 0, MonitorMenuViewModel.CurrentProvider 남음, TourCatalog·DesignThemeResolver*
 #          정적 가변 상태 0(WindowOverviewHost 는 범위 밖), 데스크톱 DesktopMonitorProvider·DesktopWindowHost 의 정적 Instance 0
 #   --report <json> : 위 판정과 함께 src 의 정적 상태 인벤토리(category: migrated·host_injection·delegate_hook·diagnostics·cache·other)를 JSON 으로 쓴다
 #   --scope refs|defs : 한쪽만 본다(defs 만이면 파일 수 하한 없음)
@@ -136,30 +136,30 @@ def check_defs(src):
             return None
         return strip_cs(src[rel])
 
-    def delegate(rel, typ, name, target):
+    def removed(rel, owner, names):
+        """B21(UADR-0027): 위임 접근자 공개 정적 정의 0·단일 인스턴스 자동 속성 0."""
         s = body(rel)
         if s is None:
             return None
-        if not re.search(r"public\s+static\s+%s\s+%s\s*=>\s*XkxkUi\.Current\.%s\s*;" % (typ, name, target), s):
-            bad.append("%s.%s 가 '=> XkxkUi.Current.%s' 위임이 아님" % (typ, name, target))
-        if re.search(r"static\s+%s\s+%s\s*\{\s*get;\s*\}\s*=" % (typ, name), s):
-            bad.append("%s.%s 단일 인스턴스 자동 속성이 남음" % (typ, name))
+        for name in names:
+            if re.search(r"\bpublic\s+static\s+(?:new\s+)?[\w.<>?]+\s+%s\s*(?:=>|\{)" % name, s):
+                bad.append("%s.%s 공개 정적 정의가 남음(B21 제거 대상)" % (owner, name))
+            if re.search(r"static\s+[\w.<>?]+\s+%s\s*\{\s*get;\s*\}\s*=" % name, s):
+                bad.append("%s.%s 단일 인스턴스 자동 속성이 남음" % (owner, name))
         return s
-    delegate(SH + "Theming/UiSettings.cs", "UiSettings", "Current", "Settings")
-    tc = delegate(SH + "Theming/ThemeCatalog.cs", "ThemeCatalog", "Current", "Themes")
+    removed(SH + "Theming/UiSettings.cs", "UiSettings", ("Current",))
+    tc = removed(SH + "Theming/ThemeCatalog.cs", "ThemeCatalog", ("Current",))
     if tc is not None and re.search(r"public\s+ThemeCatalog\s*\(", tc):
         bad.append("ThemeCatalog 공개 생성자가 있음")
-    tr = delegate(SH + "Tour/TourCatalog.cs", "TourCatalogData", "Current", "Tour")
+    tr = removed(SH + "Tour/TourCatalog.cs", "TourCatalog", ("Current",))
     if tr is not None and mutable(src[SH + "Tour/TourCatalog.cs"]):
         bad.append("TourCatalog 에 정적 가변 상태가 남음: %s" % mutable(src[SH + "Tour/TourCatalog.cs"])[:3])
-    mm = delegate(SH + "ViewModels/MonitorMenuViewModel.cs", "MonitorMenuViewModel", "Instance", "Monitors")
+    mm = removed(SH + "ViewModels/MonitorMenuViewModel.cs", "MonitorMenuViewModel", ("Instance", "Provider"))
     if mm is not None:
         if re.search(r"public\s+MonitorMenuViewModel\s*\(", mm):
             bad.append("MonitorMenuViewModel 공개 생성자가 있음")
         if not re.search(r"public\s+IMonitorProvider\?\s*CurrentProvider\b", mm):
             bad.append("MonitorMenuViewModel.CurrentProvider 인스턴스 속성 없음")
-        if not (re.search(r"get\s*=>\s*XkxkUi\.Current\.Monitors\.CurrentProvider\s*;", mm) and re.search(r"set\s*=>\s*XkxkUi\.Current\.Monitors\.Attach\(\s*value\s*\)", mm)):
-            bad.append("MonitorMenuViewModel.Provider 가 XkxkUi.Current.Monitors(CurrentProvider·Attach) 위임이 아님")
     dtr = sorted(r for r in src if re.match(re.escape(SH) + r"Theming/DesignThemeResolver[\w.]*\.cs$", r))
     if len(dtr) < 3:
         bad.append("DesignThemeResolver 부분 파일 %d개 < 3" % len(dtr))
@@ -234,15 +234,14 @@ def run(root, scope, report, quiet=False):
 
 
 GOOD = {
-    SH + "Theming/UiSettings.cs": "public sealed class UiSettings {\n    public UiSettings() { }\n    public static UiSettings Current => XkxkUi.Current.Settings;\n"
+    SH + "Theming/UiSettings.cs": "public sealed class UiSettings {\n    public UiSettings() { }\n    // 옛 형태: public static UiSettings Current => XkxkUi.Current.Settings;\n"
                                   "    public static Func<string, FontFamily> FontResolver { get; set; } = n => new FontFamily(n);\n}\n",
-    SH + "Theming/ThemeCatalog.cs": "public sealed class ThemeCatalog {\n    internal ThemeCatalog() { }\n    public static ThemeCatalog Current => XkxkUi.Current.Themes;\n}\n",
+    SH + "Theming/ThemeCatalog.cs": "public sealed class ThemeCatalog {\n    internal ThemeCatalog() { }\n    public ThemeDefinition Requested => default;\n}\n",
     SH + "Tour/TourCatalog.cs": "public sealed class EmbeddedTourCatalogSource { }\npublic static class TourCatalog {\n"
-                                "    public static TourCatalogData Current => XkxkUi.Current.Tour;\n    public static void UseSource(ITourCatalogSource? s) => UiAppContext.Instance.UseTourSource(s);\n}\n",
+                                "    public static IEnumerable<TourStep> All => XkxkUi.Current.Tour.Steps;\n    public static void UseSource(ITourCatalogSource? s) => UiAppContext.Instance.UseTourSource(s);\n}\n",
     SH + "ViewModels/MonitorMenuViewModel.cs": "public sealed class MonitorMenuViewModel {\n    internal MonitorMenuViewModel() { }\n"
-                                               "    public static MonitorMenuViewModel Instance => XkxkUi.Current.Monitors;\n    public IMonitorProvider? CurrentProvider => _provider;\n"
-                                               "    public static IMonitorProvider? Provider\n    {\n        get => XkxkUi.Current.Monitors.CurrentProvider;\n"
-                                               "        set => XkxkUi.Current.Monitors.Attach(value);\n    }\n    private IMonitorProvider? _provider;\n}\n",
+                                               "    public IMonitorProvider? CurrentProvider => _provider;\n    internal void Attach(IMonitorProvider? p) { _provider = p; }\n"
+                                               "    private IMonitorProvider? _provider;\n}\n",
     SH + "Theming/DesignThemeResolver.cs": "public static partial class DesignThemeResolver {\n    private static readonly IReadOnlyDictionary<string, string> NoOverrides = new();\n"
                                            "    private static DesignThemeState S => UiAppContext.Instance.DesignTheme;\n    public static Func<int>? WindowCount { get => S.WindowCount; set => S.WindowCount = value; }\n"
                                            "    public static event Action? Changed { add => S.Changed += value; remove => S.Changed -= value; }\n}\n"
@@ -280,12 +279,17 @@ def self_test():
         got = len(find_refs(src, axaml))
         report(got == want, name, " (기대 %d, 실측 %d)" % (want, got))
     old = dict(GOOD)
-    old[SH + "Theming/UiSettings.cs"] = old[SH + "Theming/UiSettings.cs"].replace("Current => XkxkUi.Current.Settings;", "Current { get; } = new();")
+    old[SH + "Theming/UiSettings.cs"] = old[SH + "Theming/UiSettings.cs"].replace("    public static Func", "    public static UiSettings Current { get; } = new();\n    public static Func")
     old[SH + "Theming/ThemeCatalog.cs"] = old[SH + "Theming/ThemeCatalog.cs"].replace("internal ThemeCatalog()", "public ThemeCatalog()")
     tour = dict(GOOD)
-    tour[SH + "Tour/TourCatalog.cs"] = tour[SH + "Tour/TourCatalog.cs"].replace("public static TourCatalogData", "private static TourCatalogData? s_current;\n    public static TourCatalogData")
+    tour[SH + "Tour/TourCatalog.cs"] = tour[SH + "Tour/TourCatalog.cs"].replace("    public static void UseSource", "    private static TourCatalogData? s_current;\n    public static void UseSource")
     mon = dict(GOOD)
-    mon[SH + "ViewModels/MonitorMenuViewModel.cs"] = mon[SH + "ViewModels/MonitorMenuViewModel.cs"].replace("set => XkxkUi.Current.Monitors.Attach(value);", "set => Instance.Attach(value);")
+    mon[SH + "ViewModels/MonitorMenuViewModel.cs"] = mon[SH + "ViewModels/MonitorMenuViewModel.cs"].replace(
+        "    private IMonitorProvider? _provider;", "    public static MonitorMenuViewModel Instance => XkxkUi.Current.Monitors;\n"
+        "    public static IMonitorProvider? Provider\n    {\n        get => Instance.CurrentProvider;\n        set => Instance.Attach(value);\n    }\n    private IMonitorProvider? _provider;")
+    left = dict(GOOD)
+    left[SH + "Theming/ThemeCatalog.cs"] = left[SH + "Theming/ThemeCatalog.cs"].replace("    public ThemeDefinition", "    public static ThemeCatalog Current => XkxkUi.Current.Themes;\n    public ThemeDefinition")
+    left[SH + "Tour/TourCatalog.cs"] = left[SH + "Tour/TourCatalog.cs"].replace("    public static void UseSource", "    public static TourCatalogData Current => XkxkUi.Current.Tour;\n    public static void UseSource")
     dtr = dict(GOOD)
     dtr[SH + "Theming/DesignThemeResolver.cs"] = dtr[SH + "Theming/DesignThemeResolver.cs"].replace(
         "    private static DesignThemeState S", "    private static string _selected = \"\";\n    public static event Action? Requested;\n    private static DesignThemeState S")
@@ -295,8 +299,8 @@ def self_test():
     host[DK + "DesktopWindowHost.cs"] = host[DK + "DesktopWindowHost.cs"].replace("private static Window? s_main;", "public static DesktopWindowHost Instance { get; } = new();")
     gone = dict(GOOD)
     del gone[SH + "Theming/DesignThemeResolver.Motion.cs"]
-    def_cases = [("defs_delegate_ok", GOOD, 0), ("defs_singleton_and_public_ctor_fail", old, 3), ("defs_tour_static_state_fail", tour, 1),
-                 ("defs_provider_not_delegate_fail", mon, 1), ("defs_design_theme_mutable_fail", dtr, 2), ("defs_host_instance_fail", host, 1),
+    def_cases = [("defs_removed_ok", GOOD, 0), ("defs_singleton_and_public_ctor_fail", old, 3), ("defs_tour_static_state_fail", tour, 1),
+                 ("defs_monitor_accessors_left_fail", mon, 2), ("defs_theme_tour_current_left_fail", left, 2), ("defs_design_theme_mutable_fail", dtr, 2), ("defs_host_instance_fail", host, 1),
                  ("defs_missing_part_file_fail", gone, 1)]
     for name, src, want in def_cases:
         got = check_defs(src)

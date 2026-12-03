@@ -72,7 +72,7 @@ public sealed partial class UiSettings : ObservableObject
         }
     }
 
-    public static UiSettings Current => XkxkUi.Current.Settings;
+    // 옛 위임 접근자 UiSettings.Current 는 B21 에 지웠다(UADR-0012·UADR-0027). XkxkUi.Current.Settings 를 쓴다.
 
     /// <summary>폰트 이름 → FontFamily. 브라우저 호스트는 임베드 폰트 URI 로 바꿔 끼운다.</summary>
     public static Func<string, FontFamily> FontResolver { get; set; } = name => new FontFamily(name);

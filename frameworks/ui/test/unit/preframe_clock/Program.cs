@@ -59,6 +59,7 @@ internal static class Program
         ExpectFallback("cleared");
 
         CheckFormatSame(key, localMinutes);
+        CheckFastFormat();
         CheckNoTimeZoneInit(key, localMinutes);
 
         Console.WriteLine($"checks={_checks} failures={Failures.Count}");
@@ -144,6 +145,56 @@ internal static class Program
         {
             CultureInfo.CurrentCulture = saved;
             AppContext.SetData(key, null);
+        }
+    }
+
+    /// <summary>
+    /// UTODO-0101 안 X: 내부 포맷터 3형식이 불변 문화권 ToString 과 글자가 같은지 경계 시각(자정·0 채움·999ms·틱 절사·연도 1·9999·월말·윤일)과
+    /// 고정 씨앗 난수 시각 2000개로 본다. 3형식 밖 형식은 null 이어야 한다(호출자가 ToString 으로 간다).
+    /// </summary>
+    private static void CheckFastFormat()
+    {
+        var formats = new[] { "yyyy-MM-dd HH:mm:ss.fff", "HH:mm:ss", "HH:mm" };
+        var samples = new List<DateTime>
+        {
+            new(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Local),
+            new(2026, 12, 31, 23, 59, 59, 999, DateTimeKind.Local),
+            new DateTime(2026, 12, 31, 23, 59, 59, 999, DateTimeKind.Local).AddTicks(9999),
+            new(2024, 2, 29, 9, 5, 7, 8, DateTimeKind.Local),
+            new(2026, 3, 4, 10, 20, 30, 40, DateTimeKind.Unspecified),
+            new(2026, 3, 4, 10, 20, 30, 400, DateTimeKind.Utc),
+            new(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Local),
+            new(999, 9, 9, 9, 9, 9, 9, DateTimeKind.Local),
+            DateTime.MaxValue,
+            DateTime.MinValue,
+        };
+        var rnd = new Random(20261203);
+        for (var i = 0; i < 2000; i++)
+        {
+            samples.Add(new DateTime(rnd.NextInt64(DateTime.MinValue.Ticks, DateTime.MaxValue.Ticks), DateTimeKind.Local));
+        }
+
+        foreach (var f in formats)
+        {
+            var bad = 0;
+            string? first = null;
+            foreach (var t in samples)
+            {
+                var expected = t.ToString(f, CultureInfo.InvariantCulture);
+                var got = ShellClock.FastFormat(t, f);
+                if (got != expected)
+                {
+                    bad++;
+                    first ??= $"{got} vs {expected} ticks={t.Ticks}";
+                }
+            }
+
+            Check($"fastformat.{f}", bad == 0, $"불일치 {bad}/{samples.Count} 첫 사례 {first}");
+        }
+
+        foreach (var other in new[] { "yyyy-MM-dd", "HH:mm:ss.fff", "O", "hh:mm tt", "" })
+        {
+            Check($"fastformat.other.{other}", ShellClock.FastFormat(samples[0], other) is null, "3형식 밖인데 null 이 아님");
         }
     }
 

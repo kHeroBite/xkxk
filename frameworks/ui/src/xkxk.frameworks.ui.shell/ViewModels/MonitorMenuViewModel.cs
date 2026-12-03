@@ -28,15 +28,8 @@ public sealed class MonitorMenuViewModel : ObservableObject
         XkxkUi.Current.Settings.PropertyChanged += OnSettingChanged;
     }
 
-    /// <summary>옛 정적 접근자. 앱 컨텍스트(XkxkUi.Current.Monitors)로 위임한다(B05, B16 Obsolete 예고·B21 제거).</summary>
-    public static MonitorMenuViewModel Instance => XkxkUi.Current.Monitors;
-
-    /// <summary>옛 호스트 등록 접근자. 앱 컨텍스트로 위임한다(B05, 새 호스트는 UiHostOptions.MonitorProvider, B16 Obsolete 예고·B21 제거).</summary>
-    public static IMonitorProvider? Provider
-    {
-        get => XkxkUi.Current.Monitors.CurrentProvider;
-        set => XkxkUi.Current.Monitors.Attach(value);
-    }
+    // 옛 위임 접근자 MonitorMenuViewModel.Instance·Provider 는 B21 에 지웠다(UADR-0012·UADR-0027).
+    // 인스턴스는 XkxkUi.Current.Monitors, 공급자는 UiHostOptions.MonitorProvider(호스트 연결 App.BindHost)로 넘긴다.
 
     /// <summary>지금 연결된 모니터 공급자(없으면 null).</summary>
     public IMonitorProvider? CurrentProvider => _provider;
@@ -85,7 +78,7 @@ public sealed class MonitorMenuViewModel : ObservableObject
             $"monitor-menu items={Items.Count} provider={(_provider is null ? "none" : "set")} [{string.Join(" | ", System.Linq.Enumerable.Select(Items, x => (x.IsSelected ? "(*)" : "( )") + x.Header))}]");
     }
 
-    /// <summary>공급자를 바꾸고 목록을 다시 만든다. 호스트 연결(App.BindHost)과 옛 Provider setter 가 부른다.</summary>
+    /// <summary>공급자를 바꾸고 목록을 다시 만든다. 호스트 연결(App.BindHost)이 부른다.</summary>
     internal void Attach(IMonitorProvider? provider)
     {
         if (_provider is not null)

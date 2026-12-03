@@ -1,4 +1,4 @@
-// 공개 계약 시험 진입점 — C01~C130 을 돌려 PASS/FAIL 을 찍고 --out JSON 을 쓴다(--canary 는 일부러 실패 1건 추가)
+// 공개 계약 시험 진입점 — C01~C131 을 돌려 PASS/FAIL 을 찍고 --out JSON 을 쓴다(--canary 는 일부러 실패 1건 추가)
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -100,7 +100,7 @@ internal static class Program
         cases.AddRange(WindowContextChecks.All()); // C74~C81 — 순서 의존: C76→C77(창 저장소는 프로세스 전역·Remove 는 소유 모듈 전용이라 원복 불가 — C76 을 맨 앞에 돌려 빈 상태를 본다), C68·C69·C73 은 EnsureDemoWindows 로 데모 창 등록
         cases.AddRange(WindowPrewarmChecks.All()); // C82~C85 — 예열 옵션(B10 batch 2): 시험마다 고유 창 ID 로 등록하고 Remove 하지 않음(창 저장소는 프로세스 전역), 다른 시험 상태에 의존하지 않음
         cases.AddRange(HostingIdentityChecks.All()); // C86~C94 — 데이터 폴더 지정(B11-3, UADR-0018 D4): 사례마다 자식 프로세스라 이 프로세스 상태를 바꾸지 않는다(C91~C94 는 PD_DIAGNOSTICS 빌드만)
-        cases.AddRange(AppContextChecks.All()); // C24~C27 — XkxkUi.Current 는 프로세스 전역·리셋 없음: C25 는 언어를 원복, C26 은 화면 등록 상태를 남기는 마지막 동작 시험(C27 은 리플렉션 구조 검사만)
+        cases.AddRange(AppContextChecks.All()); // C24~C27·C131 — XkxkUi.Current 는 프로세스 전역·리셋 없음: C25 는 언어를 원복, C26 은 화면 등록 상태를 남기는 마지막 동작 시험(C27·C131(B21 제거 확인)은 리플렉션 구조 검사만)
         cases.AddRange(CustomizationChecks.All()); // C105~C110 — 테마·글꼴 구성(B13): 시험마다 기본 구성으로 다시 Build 해 원복하고, C107 은 UiSettings.FontResolver 를 원복한다
         cases.AddRange(FeatureChecks.All()); // C100~C104·C111·C112 — 셸 기능 켬·끔(B13): 끈 뒤 반드시 기본 Build 로 전부 켬 복귀
         cases.AddRange(LocalizationChecks.All()); // C113~C118 — 문구 레지스트리(B14): 고유 c11x.* 키만 더하고, 내장 키 Override·언어는 원복한다(추가 언어 ja 는 프로세스에 남는다)

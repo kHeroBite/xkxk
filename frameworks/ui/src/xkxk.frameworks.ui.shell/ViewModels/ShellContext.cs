@@ -18,7 +18,7 @@ public sealed class ShellContext
 
     public ExplorerTool Explorer => Main.Explorer;
 
-    /// <summary>UI 설정 서비스(UiSettings.Current).</summary>
+    /// <summary>UI 설정 서비스(XkxkUi.Current.Settings).</summary>
     public UiSettings Settings => Main.Settings;
 
     public void AddLog(string line) => Main.AddLog(line);

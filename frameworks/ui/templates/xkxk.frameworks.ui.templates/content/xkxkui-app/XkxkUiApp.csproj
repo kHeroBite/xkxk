@@ -1,0 +1,22 @@
+<!-- 별별UI 데스크톱 앱 견본 프로젝트(dotnet new xkxkui) — 별별UI 패키지만으로 데스크톱 호스트를 띄운다 -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>XkxkUiApp</RootNamespace>
+    <AssemblyName>XkxkUiApp</AssemblyName>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <RollForward>LatestMajor</RollForward>
+  </PropertyGroup>
+
+  <!-- 실행 호스트는 데스크톱 호스팅과 화면 조립 층을 참조한다. 셸·순수 UI·데이터·글꼴은 패키지 의존으로 따라온다.
+       별별UI 패키지 판은 템플릿 패키지 판과 같다 -->
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
+    <PackageReference Include="xkxk.frameworks.ui.hosting.desktop" Version="0.1.0-alpha.1" />
+    <PackageReference Include="xkxk.frameworks.ui.views" Version="0.1.0-alpha.1" />
+  </ItemGroup>
+</Project>

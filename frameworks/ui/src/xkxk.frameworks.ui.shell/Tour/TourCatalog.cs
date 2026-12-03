@@ -46,10 +46,8 @@ public static class TourCatalog
     /// <summary>문서 본문 앵커. AutomationId 가 없는 문서 래퍼를 TourTargets 가 찾는다.</summary>
     public const string ContentAnchor = "@content";
 
-    // 소스·캐시 상태는 앱 컨텍스트(UiAppContext)가 소유한다(B05). 아래 정적 접근자는 위임만 한다(B16 Obsolete 예고·B21 제거).
-
-    /// <summary>지금 카탈로그(처음 쓸 때 읽는다). 읽기 실패도 앱을 멈추지 않고 빈 목록으로 간다. 그때 투어는 마지막 레이어만 보여 준다.</summary>
-    public static TourCatalogData Current => XkxkUi.Current.Tour;
+    // 소스·캐시 상태는 앱 컨텍스트(UiAppContext)가 소유한다(B05). 아래 정적 함수는 위임만 한다.
+    // 옛 위임 접근자 TourCatalog.Current 는 B21 에 지웠다(UADR-0012·UADR-0027). 지금 카탈로그는 XkxkUi.Current.Tour 로 본다.
 
     /// <summary>모든 단계(카탈로그 순서).</summary>
     public static IEnumerable<TourStep> All => XkxkUi.Current.Tour.Steps;

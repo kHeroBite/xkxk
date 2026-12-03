@@ -13,8 +13,8 @@ namespace xkxk.frameworks.ui.shell.Framework;
 /// <see cref="IUiAppContext"/> 의 유일한 구현이다. 소비자에게는 <see cref="XkxkUi.Current"/> 로만 보인다.
 /// </summary>
 /// <remarks>
-/// 프로세스 전역 인스턴스 1개이며 리셋하지 않는다. 옛 정적 접근자(Loc.Instance·ViewRegistry.Current·App.MainViewModel·App.Shell)는
-/// 모두 이 인스턴스로 위임한다(B04). 리플렉션을 쓰지 않는다(AOT·WASM).
+/// 프로세스 전역 인스턴스 1개이며 리셋하지 않는다. 옛 정적 위임 접근자(Loc.Instance·ViewRegistry.Current·App.MainViewModel·App.Shell)는
+/// B21 에 지웠다(UADR-0011·UADR-0027). 리플렉션을 쓰지 않는다(AOT·WASM).
 /// </remarks>
 internal sealed class UiAppContext : IUiAppContext
 {

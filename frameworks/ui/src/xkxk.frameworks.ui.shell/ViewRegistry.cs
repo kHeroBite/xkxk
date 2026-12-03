@@ -1,15 +1,9 @@
-// 화면 층 등록 지점 — 앱 컨텍스트(XkxkUi.Current)에 위임하며 등록 전 사용은 조용히 무동작하지 않고 예외로 드러낸다
+// 화면 층 등록 지점 자리 — 옛 위임 접근자 ViewRegistry.Current 는 B21 에 지웠고 등록은 XkxkUi.Current.RegisterViews 로 한다
 using xkxk.frameworks.ui.shell.Framework;
 
 namespace xkxk.frameworks.ui.shell;
 
-/// <summary>기동 때 화면 층이 넣는 <see cref="IViewRegistry"/> 보관소. B04 부터 <see cref="XkxkUi.Current"/> 의 Views·RegisterViews 위임 접근자다. B16 에 Obsolete 예고, B21 에 제거한다.</summary>
+/// <summary>옛 화면 층 보관소 자리. 위임 접근자 <c>ViewRegistry.Current</c> 는 B21 에 지웠다(UADR-0011·UADR-0027). 등록은 <see cref="IUiAppContext.RegisterViews"/>, 조회는 <see cref="IUiAppContext.Views"/>(<see cref="XkxkUi.Current"/>)로 한다.</summary>
 public static class ViewRegistry
 {
-    /// <summary>등록된 화면 층. 미등록이면 InvalidOperationException, null 대입은 ArgumentNullException.</summary>
-    public static IViewRegistry Current
-    {
-        get => XkxkUi.Current.Views;
-        set => XkxkUi.Current.RegisterViews(value);
-    }
 }

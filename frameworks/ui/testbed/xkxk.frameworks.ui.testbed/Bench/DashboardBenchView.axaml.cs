@@ -32,7 +32,7 @@ public partial class DashboardBenchView : UserControl
 
     /// <summary>
     /// scenario=load|drag|dragsdi|resize|relayout|clear. 인자: lib(scottplot|livecharts|theone) n(6|12|24) points(500) style(default|pd) anim(true|false) dragfreeze(true|false, livecharts 빌드 전용 L2 — load 에서 주면 이후 만든 차트를 drag·dragsdi 중 얼림)
-    /// frames(60) dx(400) dy(250) — drag: MDI 문서 전체를 App.Shell.MoveAll 로 프레임마다 옮긴다(실입력 없음, AutomationBridge --move-all 과 같은 방식).
+    /// frames(60) dx(400) dy(250) — drag: MDI 문서 전체를 XkxkUi.Current.Shell.MoveAll 로 프레임마다 옮긴다(실입력 없음, AutomationBridge --move-all 과 같은 방식).
     /// dragsdi: 이 화면이 SDI OS 창 안에 있을 때 Window.Position 을 프레임마다 바꾼다(SetWindowPos 와 같은 이동, 관리형 창은 NotApplicable).
     /// resize: 대시보드 호스트 폭을 800→1400 으로 프레임마다 바꾼다(창 크기 변경의 근사 — 차트 재배치·재그리기 부하).
     /// relayout: seconds 동안 창 크기 변경(Fold5 회전·접힘/펼침, adb 로 외부에서 일으킨다)을 지켜보며 변경마다 '크기 변경 → 2프레임 렌더' ms 를 모은다.

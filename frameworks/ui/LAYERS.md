@@ -7,8 +7,8 @@
 
 | 층 | 파일 수 |
 |---|---:|
-| Control | 332 |
-| Data | 86 |
+| Control | 331 |
+| Data | 87 |
 | Diag | 94 |
 | Host | 81 |
 | Testbed | 81 |
@@ -629,7 +629,7 @@
 | `xkxk.frameworks.ui.shell/ViewModels/UiStyleViewModel.Options.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  |  |
 | `xkxk.frameworks.ui.shell/ViewModels/UiStyleViewModel.cs` | Control |  | Avalonia 를 쓰는 비화면 코드: 명령·상태·서비스·도킹 | O |  |  |
 | `xkxk.frameworks.ui.shell/ViewModels/WindowMenuViewModel.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(App.cs) |  |  |  |
-| `xkxk.frameworks.ui.shell/ViewRegistry.cs` | Control |  | Avalonia 무참조지만 Data 밖 참조로 Data 불가(XkxkUi.cs) |  |  |  |
+| `xkxk.frameworks.ui.shell/ViewRegistry.cs` | Data | xkxk.frameworks.ui.data/ViewRegistry.cs | Avalonia 무참조, 참조 형식도 전부 Data |  |  |  |
 | `xkxk.frameworks.ui.views/CaptionClickTiming.cs` | Views |  | xkxk.frameworks.ui.views 프로젝트 | O |  | CaptionClickTiming |
 | `xkxk.frameworks.ui.views/ChromeButtons.axaml` | Views |  | xkxk.frameworks.ui.views 프로젝트 | O |  |  |
 | `xkxk.frameworks.ui.views/ChromeButtons.axaml.cs` | Views |  | xkxk.frameworks.ui.views 프로젝트 | O |  |  |

@@ -19,7 +19,7 @@ namespace xkxk.frameworks.ui.shell.Docking;
 internal readonly record struct SnapAssistCandidateList(IReadOnlyList<SnapAssistCandidate> Candidates, int ExcludedSmall);
 
 /// <summary>
-/// 화면을 그리지 않는다. 대상 목록은 App.Shell(WindowCommands)에서, 썸네일 원천은 anchor 의 시각 트리에서 찾아 opaque 로 넘긴다.
+/// 화면을 그리지 않는다. 대상 목록은 XkxkUi.Current.Shell(WindowCommands)에서, 썸네일 원천은 anchor 의 시각 트리에서 찾아 opaque 로 넘긴다.
 /// Mdi: 배치한 창과 같은 MDI 문서 영역(IDocumentDock, LayoutMode=Mdi)의 MDI 창. 탭 묶음은 묶음 창 1개. 패널 문서 제외. 순서 = Z 순서(MRU) 위가 먼저.
 /// Managed: 관리형 창 레이어의 SDI 창(OS 창 제외). Sdi: 배치한 창과 같은 모니터의 OS SDI 창(다른 모니터 제외 — 배율이 다른 경로 미검증, 11 문서 §12).
 /// Managed·Sdi 순서는 열거 순서다(활성 시각 정보가 Shell 공개 API 에 없다).

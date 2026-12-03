@@ -21,17 +21,17 @@ namespace xkxk.frameworks.ui.shell;
 
 public class App : Application
 {
-    /// <summary>AutomationBridge 인자. 데스크톱=Main args, 브라우저=URL 쿼리를 호스트가 --인자 배열로 변환. 호스트는 XkxkUiBuilderOptions.Args(1개 이상일 때)로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static IReadOnlyList<string> StartupArgs { get; set; } = Array.Empty<string>();
+    /// <summary>AutomationBridge 인자. 데스크톱=Main args, 브라우저=URL 쿼리를 호스트가 --인자 배열로 변환. 호스트는 XkxkUiBuilderOptions.Args(1개 이상일 때)로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B21 에 공개 표면에서 내렸다(internal, UADR-0010·UADR-0027).</summary>
+    public static IReadOnlyList<string> StartupArgs { get; internal set; } = Array.Empty<string>();
 
     /// <summary>--fresh 로 시작했는가(기동 자동 복원 생략·종료 자동 저장 끔). 브라우저는 URL ?fresh 가 같은 인자가 된다.</summary>
     public static bool FreshStart { get; private set; }
 
-    /// <summary>레이아웃 저장소. 호스트가 시작 전에 주입(데스크톱 파일 / 브라우저 localStorage). 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static ILayoutStore LayoutStore { get; set; } = new MemoryLayoutStore();
+    /// <summary>레이아웃 저장소. 호스트가 시작 전에 주입(데스크톱 파일 / 브라우저 localStorage). 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B21 에 공개 표면에서 내렸다(internal, UADR-0010·UADR-0027).</summary>
+    public static ILayoutStore LayoutStore { get; internal set; } = new MemoryLayoutStore();
 
-    /// <summary>UI 설정(테마·글자 크기·폰트) 저장소. 호스트가 주입(데스크톱 파일 / 브라우저 localStorage). null 이면 저장 안 함. 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static ILayoutStore? SettingsStore { get; set; }
+    /// <summary>UI 설정(테마·글자 크기·폰트) 저장소. 호스트가 주입(데스크톱 파일 / 브라우저 localStorage). null 이면 저장 안 함. 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B21 에 공개 표면에서 내렸다(internal, UADR-0010·UADR-0027).</summary>
+    public static ILayoutStore? SettingsStore { get; internal set; }
 
     /// <summary>문서 종류 → 뷰 생성기.</summary>
     public static IDocumentViewFactory DocumentViews
@@ -42,20 +42,20 @@ public class App : Application
 
     private static IDocumentViewFactory? s_documentViews;
 
-    /// <summary>데스크톱 메인 창 생성 직후 호출(화면 밖 배치·위치 정상화 등 호스트 처리). 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static Action<Window>? ConfigureMainWindow { get; set; }
+    /// <summary>데스크톱 메인 창 생성 직후 호출(화면 밖 배치·위치 정상화 등 호스트 처리). 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B21 에 공개 표면에서 내렸다(internal, UADR-0010·UADR-0027).</summary>
+    public static Action<Window>? ConfigureMainWindow { get; internal set; }
 
-    /// <summary>창의 보이는 프레임(물리 px). 데스크톱 호스트가 준다. 없거나 null 이면 창 틀 크기로 본다(알림 패널 비켜 놓기용). 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static Func<Window, PixelRect?>? VisibleFrameOf { get; set; }
+    /// <summary>창의 보이는 프레임(물리 px). 데스크톱 호스트가 준다. 없거나 null 이면 창 틀 크기로 본다(알림 패널 비켜 놓기용). 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B21 에 공개 표면에서 내렸다(internal, UADR-0010·UADR-0027).</summary>
+    public static Func<Window, PixelRect?>? VisibleFrameOf { get; internal set; }
 
-    /// <summary>데스크톱 SDI(플로팅) 호스트 창 생성기. null 이면 Dock 기본 HostWindow. 같은 UI 스레드에서 생성된다. 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static Func<IHostWindow>? CreateHostWindow { get; set; }
+    /// <summary>데스크톱 SDI(플로팅) 호스트 창 생성기. null 이면 Dock 기본 HostWindow. 같은 UI 스레드에서 생성된다. 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B21 에 공개 표면에서 내렸다(internal, UADR-0010·UADR-0027).</summary>
+    public static Func<IHostWindow>? CreateHostWindow { get; internal set; }
 
-    /// <summary>윈도우 메뉴 ④~⑩·⑬ 실행 호스트(데스크톱 = odev-4b, 브라우저 관리형 창 = odev-7c). null 이면 셸 기본 경로만 쓴다. 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static IWindowHostCommands? WindowHost { get; set; }
+    /// <summary>윈도우 메뉴 ④~⑩·⑬ 실행 호스트(데스크톱 = odev-4b, 브라우저 관리형 창 = odev-7c). null 이면 셸 기본 경로만 쓴다. 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B21 에 공개 표면에서 내렸다(internal, UADR-0010·UADR-0027).</summary>
+    public static IWindowHostCommands? WindowHost { get; internal set; }
 
-    /// <summary>개인 레이아웃 저장소(UI-11). 호스트가 주입(데스크톱·Android 폴더 / 브라우저 localStorage). null 이면 메모리(종료 시 소멸). 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static IKeyValueStore? LayoutLibraryStore { get; set; }
+    /// <summary>개인 레이아웃 저장소(UI-11). 호스트가 주입(데스크톱·Android 폴더 / 브라우저 localStorage). null 이면 메모리(종료 시 소멸). 호스트는 XkxkUiBuilderOptions.Host로 준다(B03). 옵션 값이 있으면 옵션이 우선한다. setter 는 B21 에 공개 표면에서 내렸다(internal, UADR-0010·UADR-0027).</summary>
+    public static IKeyValueStore? LayoutLibraryStore { get; internal set; }
 
     /// <summary>레이아웃 라이브러리(UI-11) — 메뉴·관리 창·원격 공용 표면.</summary>
     public static ILayoutLibrary? Layouts { get; private set; }
@@ -69,11 +69,7 @@ public class App : Application
     /// <summary>셸이 모르는 레이아웃 변경 알림(예: 호스트의 SDI 창 크기 조절 끝) — 디바운스 저장 예약.</summary>
     public static void NotifyLayoutChanged() => AutoSaver?.MarkDirty();
 
-    /// <summary>MainView 생성 후 설정되는 셸 명령 표면. B04 부터 <see cref="XkxkUi.Current"/> 의 Shell 위임 접근자다. B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static IShellCommands? Shell => XkxkUi.Current.Shell;
-
-    /// <summary>메인 화면 뷰모델. B04 부터 <see cref="XkxkUi.Current"/> 의 MainViewModel 위임 접근자다. B16 에 Obsolete 예고, B21 에 제거한다.</summary>
-    public static MainViewModel? MainViewModel => XkxkUi.Current.MainViewModel;
+    // 옛 위임 접근자 App.Shell·App.MainViewModel 은 B21 에 지웠다(UADR-0011·UADR-0027). XkxkUi.Current.Shell·MainViewModel 을 쓴다.
 
     public override void OnFrameworkInitializationCompleted()
     {

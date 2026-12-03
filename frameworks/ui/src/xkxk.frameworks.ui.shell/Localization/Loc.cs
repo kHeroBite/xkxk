@@ -39,13 +39,16 @@ public sealed partial class Loc : INotifyPropertyChanged, IUiLocalizer
 
     internal Loc()
     {
+        UiModuleTimings.Mark("loc.lazy"); // 진단판 전용(UTODO-0101 S0) — 생성자 진입까지(Build 구간만 기록, 제품판은 호출이 빠진다)
         LoadEmbedded(typeof(Loc).Assembly);
+        UiModuleTimings.Mark("loc.json"); // 진단판 전용(UTODO-0101 S0) — 내장 사전 JSON 파싱
         // 기동 언어(ko)의 문화권을 처음부터 적용한다(D-CULTURE: 이전엔 Language 를 바꿀 때만 적용해 OS·브라우저 로캘 형식이 남았다).
         // 생성 시점의 스레드가 UI 스레드라는 보장이 없어 디스패처는 건드리지 않는다 — 기본 스레드 문화권(DefaultThread*)이 흐름 밖 값을 맡는다.
         ApplyCulture(_language);
+        UiModuleTimings.Mark("loc.culture"); // 진단판 전용(UTODO-0101 S0) — 기동 문화권 적용(ICU)
     }
 
-    // ★ 정적 필드 초기화는 선언 순서대로 돈다 — Warn 은 반드시 Instance 보다 먼저 선언(생성자 안 LoadEmbedded 가 Warn 을 부른다).
+    // ★ 정적 필드 초기화는 선언 순서대로 돈다 — Warn 은 반드시 다른 정적 상태보다 먼저 선언(생성자 안 LoadEmbedded 가 Warn 을 부른다).
     //   00:27 기동 실패(TypeInitializationException ← NRE, odev-4b 실측)의 원인이었다.
 
     /// <summary>경고 기록(누락 키·중복 키). 기본은 Console(호스트 로그로 들어간다).</summary>
@@ -58,8 +61,7 @@ public sealed partial class Loc : INotifyPropertyChanged, IUiLocalizer
         Console.WriteLine(line);
     };
 
-    /// <summary>앱 컨텍스트의 문구 서비스(<c>XkxkUi.Current.Localization</c>)로의 위임 접근자. B04 위임, B16 Obsolete 예고·B21 제거.</summary>
-    public static Loc Instance => UiAppContext.Instance.CoreLoc;
+    // 옛 위임 접근자 Loc.Instance 는 B21 에 지웠다(UADR-0011·UADR-0027). XkxkUi.Current.Localization 을 쓴다. Tr 은 상태 없는 편의 함수로 남는다.
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -121,10 +123,10 @@ public sealed partial class Loc : INotifyPropertyChanged, IUiLocalizer
     public string this[string key] => Get(key);
 
     /// <summary>현재 언어 문자열.</summary>
-    public static string Tr(string key) => Instance.Get(key);
+    public static string Tr(string key) => UiAppContext.Instance.CoreLoc.Get(key);
 
     /// <summary>현재 언어 형식 문자열(사전 값의 {0}·{1} …를 현재 문화권으로 채운다).</summary>
-    public static string Tr(string key, params object?[] args) => Instance.Format(key, args);
+    public static string Tr(string key, params object?[] args) => UiAppContext.Instance.CoreLoc.Format(key, args);
 
     /// <summary>현재 언어 형식 문자열(사전 값의 {0}·{1} …를 현재 문화권으로 채운다). 형식 오류면 경고 1회 뒤 사전 값 그대로.</summary>
     public string Format(string key, params object?[] args)

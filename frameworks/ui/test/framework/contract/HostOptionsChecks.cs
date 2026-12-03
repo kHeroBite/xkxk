@@ -12,7 +12,11 @@ using xkxk.frameworks.ui.shell.Framework;
 
 namespace xkxk.frameworks.ui.test.framework.contract;
 
-/// <summary>App 공개 정적 호스트 값 8개의 사본 — C22·C23 이 바꾼 값을 시험 끝에 되돌린다(시험 간 격리).</summary>
+/// <summary>
+/// App 공개 정적 호스트 값 8개의 사본 — C22·C23 이 바꾼 값을 시험 끝에 되돌린다(시험 간 격리).
+/// B21 에 setter 가 공개 표면에서 빠져(UADR-0010·UADR-0027) 호스트 연결 경로(UseXkxkUi)로만 되돌린다.
+/// 그 경로는 비 null 값(Args 는 1개 이상)만 넣으므로 처음 값이 null·빈 Args 인 항목은 되돌리지 못한다(뒤 시험은 이 값을 읽지 않는다).
+/// </summary>
 internal sealed class AppStaticSnapshot
 {
     private readonly IReadOnlyList<string> _startupArgs = App.StartupArgs;
@@ -24,17 +28,18 @@ internal sealed class AppStaticSnapshot
     private readonly Func<IHostWindow>? _createHostWindow = App.CreateHostWindow;
     private readonly IWindowHostCommands? _windowHost = App.WindowHost;
 
-    /// <summary>찍어 둔 값을 공개 setter 로 되돌린다.</summary>
+    /// <summary>찍어 둔 값 중 비 null 값을 호스트 옵션으로 다시 연결한다.</summary>
     public void Restore()
     {
-        App.StartupArgs = _startupArgs;
-        App.LayoutStore = _layoutStore;
-        App.SettingsStore = _settingsStore;
-        App.LayoutLibraryStore = _layoutLibraryStore;
-        App.ConfigureMainWindow = _configureMainWindow;
-        App.VisibleFrameOf = _visibleFrameOf;
-        App.CreateHostWindow = _createHostWindow;
-        App.WindowHost = _windowHost;
+        var o = new XkxkUiBuilderOptions { Args = _startupArgs.ToArray() };
+        o.Host.LayoutStore = _layoutStore;
+        o.Host.SettingsStore = _settingsStore;
+        o.Host.LayoutLibraryStore = _layoutLibraryStore;
+        o.Host.ConfigureMainWindow = _configureMainWindow;
+        o.Host.VisibleFrameOf = _visibleFrameOf;
+        o.Host.CreateHostWindow = _createHostWindow;
+        o.Host.WindowHost = _windowHost;
+        AppBuilder.Configure<Application>().UseXkxkUi(XkxkUi.CreateBuilder(o).Build());
     }
 }
 
@@ -139,10 +144,11 @@ internal static class HostOptionsChecks
             var s2 = new MemoryLayoutStore();
             Action<Window> a1 = _ => { };
             var w1 = new ManagedWindowHostCommands();
-            App.LayoutStore = s1;
-            App.ConfigureMainWindow = a1;
-            App.WindowHost = w1;
-            App.StartupArgs = new[] { "--keep" };
+            var first = new XkxkUiBuilderOptions { Args = new[] { "--keep" } }; // B21: 정적 setter 대신 호스트 연결로 기존 값을 만든다
+            first.Host.LayoutStore = s1;
+            first.Host.ConfigureMainWindow = a1;
+            first.Host.WindowHost = w1;
+            AppBuilder.Configure<Application>().UseXkxkUi(XkxkUi.CreateBuilder(first).Build());
 
             var empty = XkxkUi.CreateBuilder().Build(); // Args 0개·Host 전부 null
             AppBuilder.Configure<Application>().UseXkxkUi(empty);

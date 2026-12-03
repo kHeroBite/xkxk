@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "xkxk",
+  "classifications": [ "Desktop", "Avalonia", "xkxk" ],
+  "identity": "xkxk.frameworks.ui.templates.app",
+  "groupIdentity": "xkxk.frameworks.ui.templates.app",
+  "name": "xkxk.frameworks.ui desktop app",
+  "description": "Desktop app on xkxk.frameworks.ui: DesktopHost + one UiModule that registers a command and a menu item.",
+  "shortName": "xkxkui",
+  "sourceName": "XkxkUiApp",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "primaryOutputs": [
+    { "path": "XkxkUiApp.csproj" }
+  ]
+}

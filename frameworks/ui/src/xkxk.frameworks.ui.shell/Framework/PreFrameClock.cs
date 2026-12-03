@@ -56,8 +56,47 @@ internal static class PreFrameClock
     {
         var culture = CultureInfo.CurrentCulture;
         return Enabled && AppContext.GetData(Key) is Func<double> && IsColonGregorian(culture.Name)
-            ? value.ToString(format, CultureInfo.InvariantCulture)
+            ? FastFormat(value, format) ?? value.ToString(format, CultureInfo.InvariantCulture) // UTODO-0101 안 X: 3형식은 .NET 날짜 포맷 첫 실행 없이
             : value.ToString(format, culture);
+    }
+
+    /// <summary>
+    /// UTODO-0101 안 X — 불변 문화권 숫자 형식 3개("yyyy-MM-dd HH:mm:ss.fff"·"HH:mm:ss"·"HH:mm")를 0 채움 숫자로 직접 잇는다.
+    /// <c>value.ToString(format, CultureInfo.InvariantCulture)</c> 와 글자가 같다(fff 는 밀리초 절사, 연도는 1~9999 라 늘 4자리 — 단위 시험이 확인).
+    /// 그 밖의 형식은 null(호출자가 ToString 으로 간다). 첫 프레임 전 웹에서 DateTimeFormat 첫 실행 비용(wm9 loc.warn_format)을 피한다.
+    /// </summary>
+    internal static string? FastFormat(DateTime value, string format) => format switch
+    {
+        "yyyy-MM-dd HH:mm:ss.fff" => string.Create(23, value, static (s, v) =>
+        {
+            Put4(s, 0, v.Year); s[4] = '-'; Put2(s, 5, v.Month); s[7] = '-'; Put2(s, 8, v.Day); s[10] = ' ';
+            Put2(s, 11, v.Hour); s[13] = ':'; Put2(s, 14, v.Minute); s[16] = ':'; Put2(s, 17, v.Second); s[19] = '.';
+            var ms = v.Millisecond;
+            s[20] = (char)('0' + (ms / 100)); s[21] = (char)('0' + (ms / 10 % 10)); s[22] = (char)('0' + (ms % 10));
+        }),
+        "HH:mm:ss" => string.Create(8, value, static (s, v) =>
+        {
+            Put2(s, 0, v.Hour); s[2] = ':'; Put2(s, 3, v.Minute); s[5] = ':'; Put2(s, 6, v.Second);
+        }),
+        "HH:mm" => string.Create(5, value, static (s, v) =>
+        {
+            Put2(s, 0, v.Hour); s[2] = ':'; Put2(s, 3, v.Minute);
+        }),
+        _ => null,
+    };
+
+    private static void Put2(Span<char> s, int at, int n)
+    {
+        s[at] = (char)('0' + (n / 10));
+        s[at + 1] = (char)('0' + (n % 10));
+    }
+
+    private static void Put4(Span<char> s, int at, int n)
+    {
+        s[at] = (char)('0' + (n / 1000));
+        s[at + 1] = (char)('0' + (n / 100 % 10));
+        s[at + 2] = (char)('0' + (n / 10 % 10));
+        s[at + 3] = (char)('0' + (n % 10));
     }
 
     /// <summary>날짜·시각 숫자 형식이 불변 문화권과 같은 글자가 되는 문화권(기본 달력 그레고리력, 시간 구분자 ':'). 단위 시험이 같음을 확인한다.</summary>

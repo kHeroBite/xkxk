@@ -1,7 +1,7 @@
-# 호스트 진입부의 App 정적 속성 대입을 찾는 판정기 — B03 끝 조건(대입 0건)을 다시 확인한다
+# 호스트 진입부의 App 정적 속성 대입과 App 호스트 주입 setter 공개 여부를 찾는 판정기 — B03 끝 조건(대입 0건), B21 setter 8종 공개 0(UADR-0010·UADR-0027)
 # 사용: host_injection_check.py [--root <R>] [--self-test]
-# 출력: INJECT <상대경로>:<줄> <일치> / 끝 줄 HOST_INJECTION count=N files=M
-# 종료코드: 0=0건, 1=대입 있음 또는 훑은 파일 수 M<8(대상 소실 의심), 2=인자 오류·대상 폴더 없음·M=0(판정불가)
+# 출력: INJECT <상대경로>:<줄> <일치> / SETTER <속성> <사유> / 끝 줄 HOST_INJECTION count=N files=M public_setters=K
+# 종료코드: 0=대입 0건·공개 setter 0, 1=대입 있음·공개 setter 있음 또는 훑은 파일 수 M<8(대상 소실 의심), 2=인자 오류·대상 폴더 없음·App.cs 없음·M=0(판정불가)
 import json
 import os
 import re
@@ -15,6 +15,28 @@ IDENT_KEYS = ["desktop.project_dir", "browser.project_dir", "android.project_dir
 SKIP_DIRS = {"bin", "obj"}
 MIN_FILES = 8
 PATTERN = re.compile(r"\bApp\.[A-Z]\w*\s*(=(?!=)|\+=|-=|\?\?=)")
+APP_CS = "src/xkxk.frameworks.ui.shell/App.cs"
+# UADR-0010 App 호스트 주입 setter 8종 — B21 에 get 은 공개로 두고 set 은 공개 표면에서 내린다(a19 §3.2)
+HOST_SETTERS = ("StartupArgs", "LayoutStore", "SettingsStore", "ConfigureMainWindow", "VisibleFrameOf", "CreateHostWindow", "WindowHost", "LayoutLibraryStore")
+
+
+def setter_problems(app_text):
+    """App.cs 원문 → [(속성, 사유)]. 공개 정적 속성 선언이 없거나(get 소실) set 에 접근 한정자가 없으면(공개 setter) 문제다."""
+    body = strip_comments(app_text)
+    out = []
+    for name in HOST_SETTERS:
+        m = re.search(r"\bpublic\s+static\s+[^;{=()]*?\b%s\s*\{" % name, body)
+        if not m:
+            out.append((name, "공개 정적 속성 선언 없음(get 은 남겨야 함)"))
+            continue
+        depth, i = 1, m.end()
+        while i < len(body) and depth:
+            depth += {"{": 1, "}": -1}.get(body[i], 0)
+            i += 1
+        block = body[m.end():i - 1]
+        if any(not acc for acc in re.findall(r"(?:(internal|private|protected)\s+)?\bset\b", block)):
+            out.append((name, "공개 setter 가 남음(B21 제거 대상)"))
+    return out
 
 
 def strip_comments(text):
@@ -134,6 +156,21 @@ def self_test():
         ok = got == want
         bad += 0 if ok else 1
         print("SELFTEST %s %s (기대 %d, 실측 %d)" % ("PASS" if ok else "FAIL", name, want, got))
+    good = "".join("    public static Func<Window, PixelRect?>? %s { get; internal set; }\n" % n for n in HOST_SETTERS)
+    good = "public class App {\n    // public static ILayoutStore LayoutStore { get; set; }\n" + good + \
+        "    public static IDocumentViewFactory DocumentViews\n    {\n        get => s ?? X;\n        set => s = value;\n    }\n}\n"
+    setter_cases = [
+        ("setters_internal_ok", good, 0),
+        ("setter_public_detect", good.replace("WindowHost { get; internal set; }", "WindowHost { get; set; }"), 1),
+        ("setter_private_ok", good.replace("LayoutStore { get; internal set; }", "LayoutStore { get; private set; }"), 0),
+        ("setter_block_public_detect", good.replace("SettingsStore { get; internal set; }", "SettingsStore\n    {\n        get => a;\n        set => a = value;\n    }"), 1),
+        ("getter_missing_detect", good.replace("public static Func<Window, PixelRect?>? StartupArgs", "internal static Func<Window, PixelRect?>? StartupArgs"), 1),
+    ]
+    for name, src, want in setter_cases:
+        got = len(setter_problems(src))
+        ok = got == want
+        bad += 0 if ok else 1
+        print("SELFTEST %s %s (기대 %d, 실측 %d)" % ("PASS" if ok else "FAIL", name, want, got))
     # 디렉터리 수준: 대상 없음 → 판정불가, 양성 폴더 → 1건
     tmp = tempfile.mkdtemp()
     try:
@@ -176,16 +213,24 @@ def main(argv):
     if r is None:
         return 2
     hits, files = r
+    app = os.path.join(root, APP_CS)
+    if not os.path.isfile(app):
+        print("App.cs 없음: %s — 판정불가" % APP_CS, file=sys.stderr)
+        return 2
+    with open(app, encoding="utf-8-sig", errors="replace") as f:
+        setters = setter_problems(f.read())
     for rel, no, m in hits:
         print("INJECT %s:%d %s" % (rel, no, m))
-    print("HOST_INJECTION count=%d files=%d" % (len(hits), files))
+    for name, why in setters:
+        print("SETTER %s %s" % (name, why))
+    print("HOST_INJECTION count=%d files=%d public_setters=%d" % (len(hits), files, len(setters)))
     if files == 0:
         print("검사한 파일 0건 — 판정불가", file=sys.stderr)
         return 2
     if files < MIN_FILES:
         print("검사한 파일 %d < %d — 대상 소실 의심(FAIL)" % (files, MIN_FILES), file=sys.stderr)
         return 1
-    return 1 if hits else 0
+    return 1 if hits or setters else 0
 
 
 if __name__ == "__main__":

@@ -114,7 +114,7 @@ public sealed class DashboardBench
     }
 
     /// <summary>
-    /// U5: frames 프레임 동안 step(i) 을 불러(창 이동·크기 변경) 프레임 간격을 모은다. step 은 호출자가 넘긴다(MDI 이동 = App.Shell.MoveAll, 크기 = 호스트 폭).
+    /// U5: frames 프레임 동안 step(i) 을 불러(창 이동·크기 변경) 프레임 간격을 모은다. step 은 호출자가 넘긴다(MDI 이동 = XkxkUi.Current.Shell.MoveAll, 크기 = 호스트 폭).
     /// 16.7ms·33.3ms·66.7ms 초과 횟수를 같이 낸다(PerfProbe 에 없는 지표).
     /// </summary>
     public async Task<JsonObject> SweepAsync(int frames, Action<int> step)

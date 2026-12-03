@@ -14,7 +14,7 @@ namespace xkxk.frameworks.ui.shell.Docking;
 public sealed record MonitorInfo(string Id, string Name, PixelRect Bounds, PixelRect WorkingArea, bool IsPrimary);
 
 /// <summary>
-/// 데스크톱 호스트가 구현해 MonitorMenuViewModel.Provider 에 넣는다(DesktopMonitorProvider). 웹·모바일은 단일 표면이라 구현이 없다(null → 메뉴 비활성).
+/// 데스크톱 호스트가 구현해 UiHostOptions.MonitorProvider 로 넘긴다(DesktopMonitorProvider). 웹·모바일은 단일 표면이라 구현이 없다(null → 메뉴 비활성).
 /// 모든 멤버는 UI 스레드에서 불린다. 예외를 밖으로 던지지 않는다.
 /// </summary>
 public interface IMonitorProvider

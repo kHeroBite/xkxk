@@ -580,30 +580,20 @@ static xkxk.frameworks.ui.shell.App.ApplyStartupArgs() -> void
 static xkxk.frameworks.ui.shell.App.ApplyStartupArgs(System.Collections.Generic.IReadOnlyList<string!>! args) -> void
 static xkxk.frameworks.ui.shell.App.AutoSaver.get -> xkxk.frameworks.ui.shell.Docking.LayoutAutoSaver?
 static xkxk.frameworks.ui.shell.App.ConfigureMainWindow.get -> System.Action<Avalonia.Controls.Window!>?
-static xkxk.frameworks.ui.shell.App.ConfigureMainWindow.set -> void
 static xkxk.frameworks.ui.shell.App.CreateHostWindow.get -> System.Func<Dock.Model.Core.IHostWindow!>?
-static xkxk.frameworks.ui.shell.App.CreateHostWindow.set -> void
 static xkxk.frameworks.ui.shell.App.DocumentViews.get -> xkxk.frameworks.ui.shell.Docking.IDocumentViewFactory!
 static xkxk.frameworks.ui.shell.App.DocumentViews.set -> void
 static xkxk.frameworks.ui.shell.App.FlushLayoutAutoSave() -> void
 static xkxk.frameworks.ui.shell.App.FreshStart.get -> bool
 static xkxk.frameworks.ui.shell.App.LayoutLibraryStore.get -> xkxk.frameworks.ui.data.Layout.IKeyValueStore?
-static xkxk.frameworks.ui.shell.App.LayoutLibraryStore.set -> void
 static xkxk.frameworks.ui.shell.App.LayoutStore.get -> xkxk.frameworks.ui.data.Layout.ILayoutStore!
-static xkxk.frameworks.ui.shell.App.LayoutStore.set -> void
 static xkxk.frameworks.ui.shell.App.Layouts.get -> xkxk.frameworks.ui.data.Layout.ILayoutLibrary?
-static xkxk.frameworks.ui.shell.App.MainViewModel.get -> xkxk.frameworks.ui.shell.ViewModels.MainViewModel?
 static xkxk.frameworks.ui.shell.App.NotifyLayoutChanged() -> void
 static xkxk.frameworks.ui.shell.App.RequestExit() -> void
 static xkxk.frameworks.ui.shell.App.SettingsStore.get -> xkxk.frameworks.ui.data.Layout.ILayoutStore?
-static xkxk.frameworks.ui.shell.App.SettingsStore.set -> void
-static xkxk.frameworks.ui.shell.App.Shell.get -> xkxk.frameworks.ui.shell.Docking.IShellCommands?
 static xkxk.frameworks.ui.shell.App.StartupArgs.get -> System.Collections.Generic.IReadOnlyList<string!>!
-static xkxk.frameworks.ui.shell.App.StartupArgs.set -> void
 static xkxk.frameworks.ui.shell.App.VisibleFrameOf.get -> System.Func<Avalonia.Controls.Window!, Avalonia.PixelRect?>?
-static xkxk.frameworks.ui.shell.App.VisibleFrameOf.set -> void
 static xkxk.frameworks.ui.shell.App.WindowHost.get -> xkxk.frameworks.ui.shell.Docking.IWindowHostCommands?
-static xkxk.frameworks.ui.shell.App.WindowHost.set -> void
 static xkxk.frameworks.ui.shell.Busy.BusyHooks.AfterRender(Avalonia.Controls.Control! anchor, System.Action! action) -> void
 static xkxk.frameworks.ui.shell.Busy.BusyHooks.AttachMain(xkxk.frameworks.ui.Controls.PointerFollower! follower) -> void
 static xkxk.frameworks.ui.shell.Busy.BusyHooks.BeginUntilLaid(string! scope, string! reason) -> void
@@ -1041,7 +1031,6 @@ static xkxk.frameworks.ui.shell.Lifecycle.ShellExitSave.Done.get -> bool
 static xkxk.frameworks.ui.shell.Lifecycle.ShellExitSave.OnClosingAsync(Avalonia.Controls.Window! window, xkxk.frameworks.ui.shell.ViewModels.MainViewModel! vm, Avalonia.Controls.WindowClosingEventArgs! e) -> System.Threading.Tasks.Task!
 static xkxk.frameworks.ui.shell.Lifecycle.ShellStartup.Start(xkxk.frameworks.ui.shell.ViewModels.MainViewModel! vm, Avalonia.Controls.TopLevel! topLevel) -> void
 static xkxk.frameworks.ui.shell.Localization.DockStrings.Install(Avalonia.Application! app) -> void
-static xkxk.frameworks.ui.shell.Localization.Loc.Instance.get -> xkxk.frameworks.ui.shell.Localization.Loc!
 static xkxk.frameworks.ui.shell.Localization.Loc.Tr(string! key) -> string!
 static xkxk.frameworks.ui.shell.Localization.Loc.Tr(string! key, params object?[]! args) -> string!
 static xkxk.frameworks.ui.shell.Localization.Loc.Warn.get -> System.Action<string!>!
@@ -1220,7 +1209,6 @@ static xkxk.frameworks.ui.shell.Theming.ThemeApplier.Apply(Avalonia.Application!
 static xkxk.frameworks.ui.shell.Theming.ThemeApplier.ColorOf(string! key, Avalonia.Media.Color fallback) -> Avalonia.Media.Color
 static xkxk.frameworks.ui.shell.Theming.ThemeApplier.IsOsDark(Avalonia.Application! app) -> bool
 static xkxk.frameworks.ui.shell.Theming.ThemeApplier.WatchOs(Avalonia.Application! app, System.Action! onChanged) -> void
-static xkxk.frameworks.ui.shell.Theming.ThemeCatalog.Current.get -> xkxk.frameworks.ui.shell.Theming.ThemeCatalog!
 static xkxk.frameworks.ui.shell.Theming.ThemeCatalog.DesignKey(string! el, string! prop) -> string!
 static xkxk.frameworks.ui.shell.Theming.ThemeCatalog.Export(xkxk.frameworks.ui.shell.Theming.ThemeDefinition! theme) -> string!
 static xkxk.frameworks.ui.shell.Theming.ThemeDesignApplier.Apply(Avalonia.Application! app, xkxk.frameworks.ui.shell.Theming.ThemeDefinition! t) -> void
@@ -1262,7 +1250,6 @@ static xkxk.frameworks.ui.shell.Theming.UiKeyNames.Of<T>(T value) -> string!
 static xkxk.frameworks.ui.shell.Theming.UiKeyNames.OfFlags(xkxk.frameworks.ui.shell.Theming.MotionSwitchSources value) -> string!
 static xkxk.frameworks.ui.shell.Theming.UiKeyNames.Parse<T>(string? text, T fallback) -> T
 static xkxk.frameworks.ui.shell.Theming.UiKeyNames.ParseFlags(string? text, xkxk.frameworks.ui.shell.Theming.MotionSwitchSources fallback) -> xkxk.frameworks.ui.shell.Theming.MotionSwitchSources
-static xkxk.frameworks.ui.shell.Theming.UiSettings.Current.get -> xkxk.frameworks.ui.shell.Theming.UiSettings!
 static xkxk.frameworks.ui.shell.Theming.UiSettings.DefaultSnapLayouts.get -> string!
 static xkxk.frameworks.ui.shell.Theming.UiSettings.DefaultTabHeaderFirst.get -> bool
 static xkxk.frameworks.ui.shell.Theming.UiSettings.FontResolver.get -> System.Func<string!, Avalonia.Media.FontFamily!>!
@@ -1302,7 +1289,6 @@ static xkxk.frameworks.ui.shell.Tour.ShortcutCatalog.Shortcuts.get -> System.Col
 static xkxk.frameworks.ui.shell.Tour.ShortcutEntry.operator !=(xkxk.frameworks.ui.shell.Tour.ShortcutEntry? left, xkxk.frameworks.ui.shell.Tour.ShortcutEntry? right) -> bool
 static xkxk.frameworks.ui.shell.Tour.ShortcutEntry.operator ==(xkxk.frameworks.ui.shell.Tour.ShortcutEntry? left, xkxk.frameworks.ui.shell.Tour.ShortcutEntry? right) -> bool
 static xkxk.frameworks.ui.shell.Tour.TourCatalog.All.get -> System.Collections.Generic.IEnumerable<xkxk.frameworks.ui.shell.Tour.TourStep!>!
-static xkxk.frameworks.ui.shell.Tour.TourCatalog.Current.get -> xkxk.frameworks.ui.shell.Tour.TourCatalogData!
 static xkxk.frameworks.ui.shell.Tour.TourCatalog.For(xkxk.frameworks.ui.shell.Tour.TourScope scope, xkxk.frameworks.ui.shell.Tour.TourModes mode, xkxk.frameworks.ui.shell.Tour.TourPlatforms platform) -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.Tour.TourStep!>!
 static xkxk.frameworks.ui.shell.Tour.TourCatalog.Plan(xkxk.frameworks.ui.shell.Tour.TourScope scope, xkxk.frameworks.ui.shell.Tour.TourModes mode, xkxk.frameworks.ui.shell.Tour.TourPlatforms platform) -> xkxk.frameworks.ui.shell.Tour.TourPlan!
 static xkxk.frameworks.ui.shell.Tour.TourCatalog.Tr(string! key) -> string!
@@ -1329,9 +1315,6 @@ static xkxk.frameworks.ui.shell.Tour.TourTargets.IsVisibleTarget(Avalonia.Contro
 static xkxk.frameworks.ui.shell.Tour.TourTargets.MissingReason(Avalonia.Visual! root, string! targetId) -> string!
 static xkxk.frameworks.ui.shell.ViewModels.DesignChoice.For(xkxk.frameworks.ui.shell.Theming.DesignEffectSpec! spec) -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.ViewModels.DesignChoice!>!
 static xkxk.frameworks.ui.shell.ViewModels.LocalizedOption.List(params string![]! keys) -> System.Collections.Generic.IReadOnlyList<xkxk.frameworks.ui.shell.ViewModels.LocalizedOption!>!
-static xkxk.frameworks.ui.shell.ViewModels.MonitorMenuViewModel.Instance.get -> xkxk.frameworks.ui.shell.ViewModels.MonitorMenuViewModel!
-static xkxk.frameworks.ui.shell.ViewModels.MonitorMenuViewModel.Provider.get -> xkxk.frameworks.ui.shell.Docking.IMonitorProvider?
-static xkxk.frameworks.ui.shell.ViewModels.MonitorMenuViewModel.Provider.set -> void
 static xkxk.frameworks.ui.shell.ViewModels.MonitorMenuViewModel.SelectedId.get -> string?
 static xkxk.frameworks.ui.shell.ViewModels.NotificationItem.operator !=(xkxk.frameworks.ui.shell.ViewModels.NotificationItem? left, xkxk.frameworks.ui.shell.ViewModels.NotificationItem? right) -> bool
 static xkxk.frameworks.ui.shell.ViewModels.NotificationItem.operator ==(xkxk.frameworks.ui.shell.ViewModels.NotificationItem? left, xkxk.frameworks.ui.shell.ViewModels.NotificationItem? right) -> bool
@@ -1372,8 +1355,6 @@ static xkxk.frameworks.ui.shell.ViewModels.SystemMenu.SystemInfo.RendererProvide
 static xkxk.frameworks.ui.shell.ViewModels.SystemMenu.SystemInfo.Runtime.get -> string!
 static xkxk.frameworks.ui.shell.ViewModels.SystemMenu.SystemInfo.Version.get -> string!
 static xkxk.frameworks.ui.shell.ViewModels.SystemMenuViewModel.RendererText() -> string!
-static xkxk.frameworks.ui.shell.ViewRegistry.Current.get -> xkxk.frameworks.ui.shell.IViewRegistry!
-static xkxk.frameworks.ui.shell.ViewRegistry.Current.set -> void
 virtual xkxk.frameworks.ui.shell.Framework.UiWindowViewModel.AcceptParameter(object? parameter) -> bool
 virtual xkxk.frameworks.ui.shell.Framework.UiWindowViewModel.OnClosed() -> void
 virtual xkxk.frameworks.ui.shell.Framework.UiWindowViewModel.OnOpenedAsync(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
