@@ -3,7 +3,7 @@
 사용
   python3 -B perf_budget_web.py --out logs/b20/raw/perf_budget_web.json [--part both|rel|effect] [--n 20] [--warmup 2] [--rounds 2]
          [--target-bundle <현재판 wwwroot>] [--base-bundle <기준판 wwwroot>] [--base-commit 25c31b6] [--repo /mnt/c/DATA/Project/xkxk]
-         [--port 5262] [--effect fadeZoom] [--motion subtle]   |  --part perf05 [--perf05-runs 5] — 제품판 first-frame·tPaint(D-84, perf_budget_web_perf05.py)
+         [--port 5262] [--effect fadeZoom] [--motion subtle] [--gate-limit-s 7200]   |  --part perf05 [--perf05-runs 5] — 제품판 first-frame·tPaint(D-84, perf_budget_web_perf05.py)
   python3 -B perf_budget_web.py --self-test      (브라우저·서버 없이 계산만, perf_budget_web_selftest.py)
 조건: 자체 headless Chromium(Playwright launch, 임시 프로필)·정적 서버 127.0.0.1 만, 사용자 Chrome 무접촉, 종료는 자기 브라우저·서버만.
   포트 5180·5220·5242·5791 은 REJECTED. PC 비움 비요구(pc_away_required=false, D-58). 회차별 load1·cpu_pct 는 기록만(D-74).
@@ -12,9 +12,13 @@
   rel 은 판(B·T)을 블록으로 번갈아(rounds) 띄우고 블록마다 warmup 회를 버린다. effect 는 현재판에서 motion 을 덮어쓰고
   motion.open=effect·none 을 번갈아 잰 뒤(첫 1+warmup 회 버림) 되돌린다(perf_motion_open.py 와 같은 절차, 화면 밖).
 판정: target p95 <= base p95 × 1.05, on p95 <= off p95 × 1.15, 각 n >= --n(최소 20). p95 는 nearest-rank(ceil(0.95n) 번째, D-87).
+부하 관문(D-165): effect 는 시행 쌍(on·off), rel 은 시행마다 그 직전에 load1/코어 ≤ 1.0 을 확인하고, 넘으면 30초 간격으로 내려갈 때까지
+  기다린 뒤 잰다. 전체 대기 합이 --gate-limit-s(기본 7200초=Q6 상한)를 넘으면 timed_out 으로 표시하고 기다리지 않고 잰다.
+  표본마다 gate_load1·gate_wait_s·gate_timed_out 을 남기고 conditions.load_gate 에 요약한다. 판정·표본 선택에는 쓰지 않는다(D-58).
+참고(D-165): web.effect·web.open_rel 의 reference 에 라벨 순열 p95 비 분포(5/50/95%)·중앙값 비를 남긴다. 판정 필드와 분리된 참고값이다.
 종료 코드: 0=PASS 1=FAIL 2=REJECTED·INVALID·ERROR 3=MISSING(표본 부족·캐시 없음)
 """
-import argparse, datetime, json, math, os, sys, time  # noqa: E401
+import argparse, datetime, json, math, os, random, statistics, sys, time  # noqa: E401
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -27,6 +31,8 @@ REL_RATIO, EFFECT_RATIO, MIN_N = 1.05, 1.15, 20
 RC = {"PASS": 0, "FAIL": 1, "REJECTED": 2, "INVALID": 2, "ERROR": 2, "MISSING": 3}
 ORDER = ["ERROR", "REJECTED", "INVALID", "MISSING", "FAIL", "PASS"]  # 앞쪽이 더 나쁘다
 VIEWPORT = {"width": 1600, "height": 900}  # PC형(자동=PC형) 폭
+GATE_PER_CORE, GATE_INTERVAL_S, GATE_LIMIT_S = 1.0, 30, 7200  # 부하 관문(D-165) — Q6 와 같은 코어당 1.0·30초 간격·2h 상한
+PERM_ITER, PERM_SEED = 2000, 165  # 라벨 순열 참고값(D-165) — 고정 씨앗이라 같은 표본이면 같은 값
 
 
 def now(): return datetime.datetime.now().astimezone().isoformat(timespec="seconds")  # noqa: E704
@@ -57,12 +63,32 @@ def judge_ratio(target, base, ratio, n_min=MIN_N):
     return ("PASS" if body["target_p95_ms"] <= body["limit_ms"] + 1e-9 else "FAIL"), body
 
 
+def ratio_reference(target, base, ratio, n_min=MIN_N, iterations=PERM_ITER, seed=PERM_SEED):
+    """참고값(D-165) — 판정에 쓰지 않는다. 중앙값 비와, 두 묶음의 라벨(target·base)을 고정 씨앗으로 무작위로 섞었을 때의 p95 비 분포.
+    분포가 넓으면 관측 p95 비가 잡음 범위인지 가늠할 수 있다. 표본 부족·기준 p95 0 이면 None."""
+    t, b = clean(target), clean(base)
+    if len(t) < n_min or len(b) < n_min or not percentile(b, 95):
+        return None
+    obs, pool, rng, rs = percentile(t, 95) / percentile(b, 95), t + b, random.Random(seed), []
+    for _ in range(iterations):
+        rng.shuffle(pool)
+        rs.append(percentile(pool[:len(t)], 95) / percentile(pool[len(t):], 95))
+    rs.sort()
+    q = lambda p: round(rs[min(len(rs) - 1, int(p * len(rs)))], 4)  # noqa: E731
+    return {"median_ratio": round(statistics.median(t) / statistics.median(b), 4),
+            "label_permutation": {"iterations": iterations, "seed": seed, "p95_ratio_p5": q(0.05), "p95_ratio_p50": q(0.50), "p95_ratio_p95": q(0.95),
+                                  "share_ge_observed": round(sum(r >= obs - 1e-12 for r in rs) / float(len(rs)), 4),
+                                  "share_gt_limit": round(sum(r > ratio + 1e-9 for r in rs) / float(len(rs)), 4)},
+            "note": "참고만 — 판정·표본 선택에 쓰지 않음(D-165)"}
+
+
 def rel_section(samples, base_commit, n_min=MIN_N):
     """PERF-12-rel-web — b20_gate a10 이 읽는 web.open_rel 키(base_commit·n_base·n_target·base_p95_ms·target_p95_ms)."""
     tv = [s["value"] for s in samples if s.get("part") == "rel" and s.get("version") == "target"]
     bv = [s["value"] for s in samples if s.get("part") == "rel" and s.get("version") == "base"]
     r, body = judge_ratio(tv, bv, REL_RATIO, n_min)
-    return dict(body, id="PERF-12-rel-web", metric=METRIC, base_commit=base_commit, result=r, samples_target=tv, samples_base=bv)
+    return dict(body, id="PERF-12-rel-web", metric=METRIC, base_commit=base_commit, result=r, samples_target=tv, samples_base=bv,
+                reference=ratio_reference(tv, bv, REL_RATIO, n_min))
 
 
 def effect_section(samples, n_min=MIN_N):
@@ -72,7 +98,8 @@ def effect_section(samples, n_min=MIN_N):
     r, b = judge_ratio(on, off, EFFECT_RATIO, n_min)
     body = {"n_on": b["n_target"], "n_off": b["n_base"], "n_min": n_min, "limit_ratio": EFFECT_RATIO,
             "on_p95_ms": b["target_p95_ms"], "off_p95_ms": b["base_p95_ms"], "limit_ms": b.get("limit_ms"), "ratio": b.get("ratio")}
-    return dict(body, id="PERF-12-effect-web", metric=METRIC, result=r, samples_on=on, samples_off=off)
+    return dict(body, id="PERF-12-effect-web", metric=METRIC, result=r, samples_on=on, samples_off=off,
+                reference=ratio_reference(on, off, EFFECT_RATIO, n_min))
 
 
 def worst(results):
@@ -93,7 +120,47 @@ def conditions(a, samples, base_bundle):
             "measure_mode": S.MEASURE_MODE["web"], "pc_away_required": S.PC_AWAY_REQUIRED, "load1": pick("load1"), "cpu_pct": pick("cpu_pct"),
             "load": S.load_summary(samples), "browser": "Playwright Chromium headless(임시 프로필, 사용자 Chrome 무접촉)",
             "bind": "127.0.0.1", "port": a.port, "viewport": VIEWPORT, "target_bundle": a.target_bundle, "base_bundle": base_bundle,
-            "effect": a.effect, "motion": a.motion}
+            "effect": a.effect, "motion": a.motion, "load_gate": gate_summary(samples, a)}
+
+
+def gate_summary(samples, a):
+    """부하 관문 요약(D-165) — 표본의 gate_* 기록에서 계산한다. 기록만 하며 판정·표본 선택에 쓰지 않는다."""
+    g = [s for s in samples if "gate_wait_s" in s]
+    units = {(s.get("part"), s.get("gate_unit")): s for s in g}.values()  # 쌍(effect)·시행(rel) 단위로 한 번씩
+    thr = g[0]["gate_threshold"] if g else GATE_PER_CORE * (os.cpu_count() or 1)
+    return {"applies_to": "effect=시행 쌍 직전, rel=시행 직전 (perf05 는 미적용)", "per_core": GATE_PER_CORE, "threshold_load1": round(thr, 3),
+            "interval_s": GATE_INTERVAL_S, "limit_s": getattr(a, "gate_limit_s", GATE_LIMIT_S),
+            "units": len(units), "waited_units": sum(1 for s in units if s["gate_wait_s"] > 0),
+            "wait_total_s": round(sum(s["gate_wait_s"] for s in units), 1), "timed_out": any(s.get("gate_timed_out") for s in units),
+            "samples_over_threshold": sum(1 for s in g if isinstance(s.get("gate_load1_go"), (int, float)) and s["gate_load1_go"] > s["gate_threshold"]),
+            "note": "기록만 — 판정·시행 무효·결과 선택에 쓰지 않음(D-58·D-165)"}
+
+
+class LoadGate:
+    """시행(쌍) 직전 부하 관문(D-165). load1 이 per_core×ncpu 이하가 될 때까지 interval_s 간격으로 기다린다.
+    이 측정 전체의 대기 합이 limit_s 에 닿으면 timed_out 이 되고, 그 뒤로는 기다리지 않고 바로 잰다(기준 불변, 표본은 버리지 않는다).
+    load1 을 읽지 못하면(None) 기다리지 않는다. l1·sleep·clock·ncpu 는 자체 시험이 모의값으로 바꾼다."""
+
+    def __init__(self, limit_s=GATE_LIMIT_S, per_core=GATE_PER_CORE, interval_s=GATE_INTERVAL_S, l1=None, ncpu=None, sleep=time.sleep, clock=time.monotonic):
+        self.limit_s, self.interval_s, self.sleep, self.clock = limit_s, interval_s, sleep, clock
+        self.l1 = l1 or S.load1
+        self.threshold = per_core * (ncpu or os.cpu_count() or 1)
+        self.waited, self.timed_out, self.unit = 0.0, False, 0
+
+    def before(self):
+        """관문을 통과시키고 이 단위의 기록(gate_*)을 돌려준다. 호출자는 그 단위의 표본 모두에 같은 기록을 붙인다."""
+        self.unit += 1
+        t0 = self.clock()
+        first = cur = self.l1()
+        while not self.timed_out and cur is not None and cur > self.threshold:
+            if self.waited + (self.clock() - t0) >= self.limit_s:
+                self.timed_out = True
+                break
+            self.sleep(self.interval_s)
+            cur = self.l1()
+        w = self.clock() - t0
+        self.waited += w
+        return {"gate_unit": self.unit, "gate_threshold": self.threshold, "gate_load1": first, "gate_load1_go": cur, "gate_wait_s": round(w, 1), "gate_timed_out": self.timed_out}
 
 
 def assemble(a, samples, base_bundle, extra=None, status=None):
@@ -158,12 +225,12 @@ def start_page(br, port):
     return ctx, page
 
 
-def record(samples, part, version, seq, fn):
+def record(samples, part, version, seq, fn, gate=None):
     v, ld = S.with_load(fn)
-    samples.append(dict({"part": part, "version": version, "seq": seq, "value": v}, **ld))
+    samples.append(dict({"part": part, "version": version, "seq": seq, "value": v}, **dict(ld, **(gate or {}))))
 
 
-def measure_rel(br, root, a, base_bundle, samples):
+def measure_rel(br, root, a, base_bundle, samples, gate):
     per = int(math.ceil(a.n / float(a.rounds)))
     seq = 0
     for r in range(a.rounds):
@@ -175,7 +242,8 @@ def measure_rel(br, root, a, base_bundle, samples):
                     open_trial(page)  # 예열 — 버린다
                 for _ in range(per):
                     seq += 1
-                    record(samples, "rel", ver, seq, lambda: open_trial(page))
+                    g = gate.before()  # 시행 직전 부하 관문(D-165) — rel 은 쌍이 아니라 판 블록이라 시행마다
+                    record(samples, "rel", ver, seq, lambda: open_trial(page), g)
             finally:
                 ctx.close()
 
@@ -187,7 +255,7 @@ def set_open_effect(page, value):
             raise RuntimeError("%s=%s 가 적용되지 않았다: %s" % (key, v, r))
 
 
-def measure_effect(br, root, a, samples, motion):
+def measure_effect(br, root, a, samples, motion, gate):
     root.path = a.target_bundle
     ctx, page = start_page(br, a.port)
     try:
@@ -201,13 +269,14 @@ def measure_effect(br, root, a, samples, motion):
                 raise ValueError("motion=%s 의 적용 재생 시간이 0ms 다(PdStyleMotionMs=%r)" % (a.motion, raw))
             seq = 0
             for i in range(1 + a.warmup + a.n):
+                g = gate.before() if i > a.warmup else None  # 잴 시행 쌍 직전 부하 관문(D-165) — 버리는 예열 쌍은 기다리지 않는다
                 for arm in (("on", "off") if i % 2 else ("off", "on")):
                     set_open_effect(page, a.effect if arm == "on" else "none")
                     if i <= a.warmup:
                         open_trial(page)  # 첫 1+warmup 회는 버린다
                         continue
                     seq += 1
-                    record(samples, "effect", arm, seq, lambda: open_trial(page))
+                    record(samples, "effect", arm, seq, lambda: open_trial(page), g)
         finally:
             for key in ("motion.open", "motion.close", "motion.switch"):
                 call(page, "style.effect.set", key=key, value="")
@@ -243,6 +312,7 @@ def run(a):
         base = resolve_base(a, "false")  # 기준판 제품판 — 없으면 참고 기록 없이 현재판만 잰다
     from playwright.sync_api import sync_playwright  # noqa: PLC0415
     root = type("Root", (), {"path": None})()
+    gate = LoadGate(limit_s=getattr(a, "gate_limit_s", GATE_LIMIT_S))  # rel·effect 가 함께 쓰는 관문 — 대기 상한은 측정 전체 합
     srv = (P.serve if a.part == "perf05" else L._serve)(a.port, root)  # 127.0.0.1 자기 서버 — PERF-05 는 압축 전송(D-93), 그 밖은 공용 무압축
     status = None
     try:
@@ -252,9 +322,9 @@ def run(a):
                 if a.part == "perf05":
                     P.measure(br, root, a, a.target_bundle, base, samples, S.with_load, VIEWPORT)
                 elif base:
-                    measure_rel(br, root, a, base, samples)
+                    measure_rel(br, root, a, base, samples, gate)
                 if a.part in ("both", "effect"):
-                    measure_effect(br, root, a, samples, motion)
+                    measure_effect(br, root, a, samples, motion, gate)
             finally:
                 br.close()
     except Exception as e:  # noqa: BLE001 — 기록하고 판정은 ERROR
@@ -274,15 +344,16 @@ def main():
     for name, kw in (("--out", {}), ("--perf05-runs", {"type": int, "default": P.MIN_RUNS}), ("--n", {"type": int, "default": MIN_N}), ("--warmup", {"type": int, "default": 2}),
                      ("--rounds", {"type": int, "default": 2}), ("--target-bundle", {}), ("--base-bundle", {}),
                      ("--base-commit", {"default": "25c31b6"}), ("--repo", {"default": "/mnt/c/DATA/Project/xkxk"}),
-                     ("--port", {"type": int, "default": 5262}), ("--effect", {"default": "fadeZoom"}), ("--motion", {"default": "subtle"})):
+                     ("--port", {"type": int, "default": 5262}), ("--effect", {"default": "fadeZoom"}), ("--motion", {"default": "subtle"}),
+                     ("--gate-limit-s", {"type": int, "default": GATE_LIMIT_S})):  # 부하 관문 전체 대기 상한(D-165, 0 이면 기다리지 않고 기록만)
         ap.add_argument(name, **kw)
     a = ap.parse_args()
     if a.self_test:
         import perf_budget_web_selftest as T  # noqa: PLC0415
         return T.main()
-    if not a.out or a.n < MIN_N or a.rounds < 1 or a.warmup < 0 or a.perf05_runs < P.MIN_RUNS:
+    if not a.out or a.n < MIN_N or a.rounds < 1 or a.warmup < 0 or a.perf05_runs < P.MIN_RUNS or a.gate_limit_s < 0:
         ap.print_usage()
-        print("--out 필수, --n ≥ %d, --rounds ≥ 1, --perf05-runs ≥ %d" % (MIN_N, P.MIN_RUNS))
+        print("--out 필수, --n ≥ %d, --rounds ≥ 1, --perf05-runs ≥ %d, --gate-limit-s ≥ 0" % (MIN_N, P.MIN_RUNS))
         return 2
     a.out = os.path.abspath(a.out)
     dflt = (P.product_bundle(L.UI, L.host_identity.get("browser.project_dir")) if a.part == "perf05"  # 제품판(PdDiagnostics=false)

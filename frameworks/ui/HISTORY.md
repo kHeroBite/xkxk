@@ -4,6 +4,11 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-03 — 별별UI B21 검증 루프 1회차(O5, B21, conv_179594258694)
+- PERF-12-effect-web. 1b 판정의 FAIL 원인은 측정 중 부하였고 코드 회귀가 아니다(odev-14 분석). `test/framework/measure/perf_budget_web.py` 에 시행 쌍별 부하 관문(D-165)을 넣고 표본마다 load1 을 기록하며 순열 참고치를 더했다. 판정식·n·기준은 바꾸지 않았고 자기 시험(`perf_budget_web_selftest.py`) 70/70 PASS 다. 이 도구로 잰 새 회차 b21c 에서 0.8247 로 PASS 다.
+- MODULES-web. 첫 호출 경로가 인터프리터로 도는 것은 5/273 뿐이었다(D-166). 결합 실험판(Dedup 끔·-O3)은 효과가 없어 기각했다(D-167). 빌드 구성 변경이나 동작 불변 코드 수정으로는 20ms 를 맞출 수 없어 구조 변경 설계가 필요하다.
+- 결과. 성능 16개 중 15 PASS(MODULES-web FAIL 남음).
+
 ## 2026-12-03 — 별별UI B21-1b 1.0 전환 전 판정·one_zero_check 도구 결함 수정(O5, B21 batch 1b, conv_179594258694)
 - 판정. 0.x 판 전환 전 판정에서 성능은 16개 중 14 PASS 다. PERF-12-effect-web 1.3673(한도 1.15)과 MODULES-web 30.6ms(한도 20ms)가 FAIL 이라 PD-17 에 따라 1.0 전환(PublicAPI Shipped 이동·PackageVersion)을 보류했다(D-161). A1·A5·A15·A16·소비자 3종·Fold5 는 PASS 다.
 - 도구. `tools/one_zero_check.py` 의 라이브러리 목록을 src 구조에서 도출하도록 바꿔 host_paths 회귀를 고쳤다(D-162). 판정 키 ⑦⑨⑫ 를 실제 출력 형식에 맞췄고 자기 시험 23건이 PASS 다(D-163). pre 재판정은 ⑥ 성능 외 PASS 다.

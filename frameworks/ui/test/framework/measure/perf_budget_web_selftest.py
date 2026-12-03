@@ -13,7 +13,7 @@ import perf_budget_web as W  # noqa: E402
 
 def args(**kw):
     d = dict(part="both", n=20, warmup=2, rounds=2, port=5262, base_commit="25c31b6", target_bundle="/t/wwwroot",
-             base_bundle=None, effect="fadeZoom", motion="subtle", out="/o/perf_budget_web.json", repo="/r", perf05_runs=5)
+             base_bundle=None, effect="fadeZoom", motion="subtle", out="/o/perf_budget_web.json", repo="/r", perf05_runs=5, gate_limit_s=7200)
     d.update(kw)
     return argparse.Namespace(**d)
 
@@ -158,6 +158,53 @@ def main():
          and s9["samples_first_frame"][0] is None and len(s9["samples_first_frame"]) == 5)
     case("p05_무압축_참고만", s9["reference_uncompressed"]["first_frame_median_ms"] == 3000.0 and s9["transfer"] == "compressed"
          and s6["reference_uncompressed"] is None and s6["excluded"] == [])
+
+    # 부하 관문(D-165) — 모의 load1·시계로 대기·상한·기록을 확인(실제로 자지 않는다)
+    def gate_with(loads, limit_s=7200, ncpu=8):
+        clk, it = [0.0], iter(loads)
+
+        def sleep(s):
+            clk[0] += s
+        return W.LoadGate(limit_s=limit_s, l1=lambda: next(it), ncpu=ncpu, sleep=sleep, clock=lambda: clk[0])
+    g1 = gate_with([5.0])
+    r1 = g1.before()
+    case("관문_기준이하_대기없음", r1["gate_wait_s"] == 0 and r1["gate_load1"] == 5.0 and r1["gate_timed_out"] is False and r1["gate_threshold"] == 8.0)
+    g2 = gate_with([12.0, 10.0, 8.0])  # 8.0 은 경계(≤) 라 통과
+    r2 = g2.before()
+    case("관문_30초간격_대기", r2["gate_wait_s"] == 60.0 and r2["gate_load1"] == 12.0 and r2["gate_load1_go"] == 8.0 and not r2["gate_timed_out"])
+    g3 = gate_with([20.0] * 300 + [3.0, 20.0, 20.0], limit_s=90)
+    r3a = g3.before()
+    case("관문_상한_timed_out", r3a["gate_timed_out"] is True and r3a["gate_wait_s"] == 90.0 and r3a["gate_load1_go"] == 20.0)
+    r3b = g3.before()
+    case("관문_상한후_대기안함", r3b["gate_wait_s"] == 0 and r3b["gate_timed_out"] is True and r3b["gate_unit"] == 2)
+    g4 = gate_with([None])
+    case("관문_load없음_대기안함", g4.before()["gate_wait_s"] == 0)
+    g5 = gate_with([20.0, 20.0, 5.0, 20.0, 20.0, 20.0], limit_s=90)  # 상한은 측정 전체 합
+    case("관문_상한_누적", g5.before()["gate_wait_s"] == 60.0 and g5.before()["gate_timed_out"] is True and g5.waited == 90.0)
+    case("관문_0초_기록만", gate_with([20.0], limit_s=0).before()["gate_timed_out"] is True)
+    gs = eff_samples([110.0] * 20, [100.0] * 20)
+    for k, s in enumerate(gs):  # 쌍마다 같은 기록 — 앞 10쌍은 30초 대기, 1쌍은 상한 넘어 기준 위에서 잼
+        u = k % 20 + 1
+        s.update(gate_unit=u, gate_threshold=8.0, gate_load1=12.0 if u <= 10 else 4.0, gate_load1_go=9.0 if u == 20 else 4.0,
+                 gate_wait_s=30.0 if u <= 10 else 0.0, gate_timed_out=u == 20)
+    rg = W.assemble(args(part="effect"), gs, None)
+    lg = rg["conditions"]["load_gate"]
+    case("관문_요약", lg["units"] == 20 and lg["waited_units"] == 10 and lg["wait_total_s"] == 300.0 and lg["timed_out"] is True
+         and lg["samples_over_threshold"] == 2 and lg["limit_s"] == 7200 and lg["interval_s"] == 30)
+    case("관문_판정불변", rg["web"]["effect"]["result"] == "PASS" and rg["web"]["effect"]["ratio"] == 1.1 and len(rg["samples"]) == 40
+         and all("gate_wait_s" in s for s in rg["samples"]))
+    case("관문_기록없음_요약0", res["conditions"]["load_gate"]["units"] == 0 and res["conditions"]["load_gate"]["timed_out"] is False)
+    # 참고값(D-165) — 라벨 순열 p95 비·중앙값 비, 판정 필드와 분리
+    ref = f["reference"]
+    case("참고_키", ref["median_ratio"] == 1.1 and set(ref["label_permutation"]) >= {"p95_ratio_p5", "p95_ratio_p50", "p95_ratio_p95", "share_gt_limit"}
+         and "reference" not in {m["id"] for m in res["metrics"]})
+    same = [float(v) for v in range(100, 140)]
+    rp = W.ratio_reference(same[::2], same[1::2], W.EFFECT_RATIO)
+    lp = rp["label_permutation"]
+    case("참고_순열_분포", lp["p95_ratio_p5"] <= lp["p95_ratio_p50"] <= lp["p95_ratio_p95"] and 0.9 < lp["p95_ratio_p50"] < 1.1
+         and rp == W.ratio_reference(same[::2], same[1::2], W.EFFECT_RATIO))  # 고정 씨앗 — 같은 표본이면 같은 값
+    case("참고_표본부족_None", W.ratio_reference([1.0] * 19, [1.0] * 20, W.EFFECT_RATIO) is None and r3["web"]["effect"]["reference"] is None)
+    case("참고_rel_분리", "reference" in o and o["result"] == "PASS" and o["target_p95_ms"] == 100.0)
 
     # 포트 — 금지 4개는 거부(run 이 REJECTED 를 낸다, 서버·브라우저를 띄우기 전)
     case("금지포트_REJECTED", all(W.run(args(port=p))["status"] == "REJECTED" for p in (5180, 5220, 5242, 5791)))
