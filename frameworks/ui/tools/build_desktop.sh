@@ -7,6 +7,8 @@
 #   R2R : Release 를 win-x64 ReadyToRun 으로 게시(bin/R2R/net11.0). 기동 JIT 비용 절감. 실행은 run_desktop_bg.sh --conf R2R
 #   PD_PKG=1: 패키지 모드(B17 D10) — 시험대가 src 대신 로컬 피드(artifacts/feed·진단은 feed-diag) 패키지를 참조(-p:XkxkUiUsePackages=true),
 #             복원은 bin_pkg/nuget-<product|diag> 격리, 출력은 bin 대신 bin_pkg/bin. 로그 머리에 '# pkg=1 feed=…'. 미설정이면 기존 동작 그대로
+#   PD_FEED=local|server(PD_PKG=1 일 때만, 기본 local, UTODO-0084): server 는 사내 피드(tools/feed_config.py 읽기 설정)에서 복원,
+#             복원 bin_pkg/nuget-server 격리. 설정이 없으면 rc 3, 값 오류는 rc 2(빌드하지 않는다)
 #   --bg : 분리 실행(setsid nohup). 로그 경로와 rc 파일 경로를 출력하고 즉시 반환한다.
 # 직렬화: 같은 Configuration 빌드는 build_lock.sh 의 flock 으로 순서를 기다린다(Work·Product·R2R 은 Release 잠금).
 # 끝에서 check_assembly_closure.py 로 출력 폴더 프로젝트 어셈블리 참조 폐포를 검사한다(누락이면 rc=4).
@@ -45,20 +47,42 @@ DIAG=true
 # 패키지 모드(PD_PKG=1, 계약 I3): 피드·복원 격리 속성과 출력 폴더 이름. 미설정이면 PKG_PROPS 비어 있고 BIN=bin(기존 그대로)
 BIN=bin
 PKG_PROPS=()
+PKG_ERR=""
 if [ "${PD_PKG:-}" = "1" ]; then
   FEED=feed; NUGET=product
   [ "$DIAG" = "true" ] && { FEED=feed-diag; NUGET=diag; }
   ROOT_WIN="$(wslpath -w "$ROOT")"
-  PKG_PROPS=(-p:XkxkUiUsePackages=true "-p:RestorePackagesPath=$ROOT_WIN\\bin_pkg\\nuget-$NUGET" "-p:RestoreSources=https://api.nuget.org/v3/index.json%3B$ROOT_WIN\\artifacts\\$FEED")
-  # 순서 주의: 로컬 피드를 앞에 두면 dotnet.exe 가 뒤의 URL 을 상대 로컬 경로로 해석해 NU1301 로 실패한다(B17 W3 obuild-1 실측) — URL 을 앞에 둔다
+  case "${PD_FEED:-local}" in
+    local)
+      PKG_PROPS=(-p:XkxkUiUsePackages=true "-p:RestorePackagesPath=$ROOT_WIN\\bin_pkg\\nuget-$NUGET" "-p:RestoreSources=https://api.nuget.org/v3/index.json%3B$ROOT_WIN\\artifacts\\$FEED")
+      # 순서 주의: 로컬 피드를 앞에 두면 dotnet.exe 가 뒤의 URL 을 상대 로컬 경로로 해석해 NU1301 로 실패한다(B17 W3 obuild-1 실측) — URL 을 앞에 둔다
+      FEED_DESC="$ROOT_WIN\\artifacts\\$FEED" ;;
+    server)
+      # PD_FEED=server(UTODO-0084): 사내 피드(XKXK_FEED_*, 제품판만 게시)에서 복원. 자격증명이 든 임시 read 설정(http 면 그 소스만 allowInsecureConnections)을
+      # RestoreConfigFile 로 넘기고 끝나면 지운다. 복원은 bin_pkg/nuget-server 격리(같은 판의 로컬 피드 사본과 섞이지 않게)
+      FEED_CFG="$ROOT/bin_pkg/tmp_feedcfg/build_desktop_$$.config"
+      trap 'rm -f "${FEED_CFG:-}"' EXIT
+      python3 -B "$TOOLS/feed_config.py" nugetconfig --mode read --out "$FEED_CFG" >/dev/null || PKG_ERR=3
+      PKG_PROPS=(-p:XkxkUiUsePackages=true "-p:RestorePackagesPath=$ROOT_WIN\\bin_pkg\\nuget-server" "-p:RestoreConfigFile=$(wslpath -w "$FEED_CFG")")
+      FEED_DESC="server(사내 피드 ***)"
+      # 사내 피드에는 제품판(PdDiagnostics=false)만 게시한다 — 진단판 빌드는 진단 전용 형식이 없어 CS0246 으로 깨지므로 미리 막는다(B24 실측)
+      [ "$DIAG" = "true" ] && { PKG_ERR=2; FEED_DESC="server 피드는 제품판만 — 구성 Product 로 빌드한다(진단판 불가)"; } ;;
+    *) PKG_ERR=2; FEED_DESC="알 수 없는 PD_FEED=${PD_FEED}(local|server)" ;;
+  esac
   BIN=bin_pkg/bin
 fi
 
 {
   echo "# build_desktop start $(date '+%Y-%m-%d %H:%M:%S') conf=$CONF"
-  [ "${PD_PKG:-}" = "1" ] && echo "# pkg=1 feed=$ROOT_WIN\\artifacts\\$FEED"
+  [ "${PD_PKG:-}" = "1" ] && echo "# pkg=1 feed=$FEED_DESC"
   echo "# project=$PROJ_WIN"
 } >"$LOG"
+if [ -n "$PKG_ERR" ]; then # 서버 피드 설정 없음(3, WAIT_USER_ACTION) 또는 PD_FEED 값 오류(2) — 빌드하지 않는다
+  echo "# PD_FEED 설정 오류 rc=$PKG_ERR (feed_config.py status 로 확인)" >>"$LOG"
+  echo "$PKG_ERR" >"$LOG.rc"
+  echo "LOG=$LOG rc=$PKG_ERR"
+  exit "$PKG_ERR"
+fi
 
 LOCK_CONF="$CONF"
 case "$CONF" in Work|Product|R2R) LOCK_CONF=Release ;; esac

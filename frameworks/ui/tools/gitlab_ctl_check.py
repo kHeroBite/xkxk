@@ -5,6 +5,7 @@
   AC-1404  프로젝트 러너 online·태그 xkxk-win-shell + config.toml concurrent=1·shell=pwsh(LOCALAPPDATA)
   AC-1405  HEAD 커밋 파이프라인의 xkxk_ui_verify success + 작업 종료 시각이 커밋 시각 뒤(증거 신선도)
   AC-1406  feed_config.py status rc 0 + 출력에 토큰 패턴 0
+  AC-1407·1408  사내 피드 게시 11개·서버 소비(gitlab_ctl_check_feed.py)
   AC-1417  작업 트리 diff(027b721 기준, 더한 줄만)·저장소 미추적 파일·logs/b24·logs/runner·logs/ci·git log 027b721..HEAD 메시지에 토큰 형식(접두어+16자 이상)·INFRA 실제 값 0
   CANARY-1401  git ls-remote --exit-code gitlab <없는 브랜치> 의 rc 가 정확히 2 일 때만 '기대대로 FAIL'(rc 0 반환)
 모든 판정은 'evidence head=<sha12> at=<시각>' 줄을 찍고 logs/b24/check_<AC>.json 에 같은 내용을 남긴다.
@@ -17,6 +18,7 @@ import re
 import subprocess
 
 import gitlab_ctl_api as G
+import gitlab_ctl_check_feed as F  # AC-1407·1408(사내 피드) 판정 — 300줄 분할(B24-2)
 
 BASE = "027b7214501f0384161f58f0772ef60262bc4d0f"
 TAG, JOB = "xkxk-win-shell", "xkxk_ui_verify"
@@ -173,8 +175,8 @@ def canary1401(c):
 
 
 CHECKS = {"AC-1401": ac1401, "AC-1403": ac1403, "AC-1404": ac1404, "AC-1405": ac1405, "AC-1406": ac1406,
-          "AC-1417": ac1417, "CANARY-1401": canary1401}
-NEED_API = {"AC-1403", "AC-1404", "AC-1405"}
+          "AC-1417": ac1417, "CANARY-1401": canary1401, **F.CHECKS}
+NEED_API = {"AC-1403", "AC-1404", "AC-1405", "AC-1407", "AC-1408"}
 
 
 def check(ac, cfg, infra, ctx=None, write=True):
@@ -284,5 +286,6 @@ def self_test():
             f.write("leak " + FAKE)
         c.git = fgit
         t("AC-1417 누출 탐지(진양성)", check("AC-1417", cfg, inf, ctx=c, write=False) == 1)
+        F.self_test(t, lambda r, root: Ctx(cfg, inf, api=_FakeApi(r), git=fgit, run=frun, root=root), os.path.join(td, "feed"))
     print(f"self-test: {'PASS' if not fails else 'FAIL ' + ','.join(fails)}")
     return 0 if not fails else 1

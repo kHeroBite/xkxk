@@ -85,9 +85,11 @@ def cmd_status(env, infra, out):
 
 
 def build_config(url, user, token, name):
+    # 사내 피드가 http 면 그 소스 한 곳에만 allowInsecureConnections="true"(D-B24-4). .NET 11 NuGet 은 http 원본 push·restore 를 오류로 막는다(B24 실측)
     q = quoteattr
+    insecure = ' allowInsecureConnections="true"' if url.lower().startswith("http://") else ""
     return ("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<configuration>\n  <packageSources>\n    <clear />\n"
-            f"    <add key=\"nuget.org\" value={q(NUGET_ORG)} />\n    <add key={q(name)} value={q(url)} />\n"
+            f"    <add key=\"nuget.org\" value={q(NUGET_ORG)} />\n    <add key={q(name)} value={q(url)}{insecure} />\n"
             f"  </packageSources>\n  <packageSourceCredentials>\n    <{name}>\n"
             f"      <add key=\"Username\" value={q(user)} />\n      <add key=\"ClearTextPassword\" value={q(token)} />\n"
             f"    </{name}>\n  </packageSourceCredentials>\n</configuration>\n")
@@ -111,10 +113,11 @@ def cmd_nugetconfig(env, infra, mode, dst, name, out):
 
 
 def targets(version):
-    # 게시 대상 9개 = 라이브러리 8개(제품판) + 피드용 Avalonia.Browser. 이름은 pack_check 상수에서 읽는다(D-47)
+    # 게시 대상 11개 = 라이브러리 8개(제품판) + 템플릿·생성기(B23 PKGS, UTODO-0109) + 피드용 Avalonia.Browser. 이름은 pack_check 상수에서 읽는다(D-47)
     sys.path.insert(0, os.path.join(ROOT, "test", "framework", "judge"))
     import pack_check  # noqa: E402
-    return [f"{p}.{version}.nupkg" for p in pack_check.LIBS] + [pack_check.BROWSER_PKG]
+    ids = list(pack_check.LIBS) + list(pack_check.B23.PKGS)
+    return [f"{p}.{version}.nupkg" for p in ids] + [pack_check.BROWSER_PKG]
 
 
 def cmd_targets(feed_dir, version, out):
@@ -189,6 +192,14 @@ def self_test():
         ok &= (tok in body and fake[KEY_URL] in body and "packageSourceCredentials" in body) if want == 0 else not body
         fails += 0 if ok else 1
         print(f"  {'PASS' if ok else 'FAIL'} {j:02d} nugetconfig {name}: rc={got} 기대={want}")
+    # http 사내 피드만 allowInsecureConnections — https·nuget.org 에는 붙이지 않는다(D-B24-4)
+    j += 1
+    hb = build_config("http://feed.invalid/i.json", "u", "t", "xkxk-feed")
+    sb = build_config(fake[KEY_URL], "u", "t", "xkxk-feed")
+    ok = hb.count('allowInsecureConnections="true"') == 1 and 'value="http://feed.invalid/i.json" allowInsecureConnections' in hb \
+        and "allowInsecureConnections" not in sb
+    fails += 0 if ok else 1
+    print(f"  {'PASS' if ok else 'FAIL'} {j:02d} http 사내 소스만 allowInsecureConnections")
     # mask — 값과 URL 이 *** 로 바뀐다
     j += 1
     buf = io.StringIO()
@@ -196,7 +207,7 @@ def self_test():
     ok = not any(v in buf.getvalue() for v in fake.values()) and "http://" not in buf.getvalue() and MASK in buf.getvalue()
     fails += 0 if ok else 1
     print(f"  {'PASS' if ok else 'FAIL'} {j:02d} mask 값·URL 가림")
-    # targets — 9개, 하나 빠지면 rc1
+    # targets — 11개(템플릿·생성기 포함), 하나 빠지면 rc1
     j += 1
     names = targets("0.0.0-st")
     feed = os.path.join(base, "feed")
@@ -206,9 +217,9 @@ def self_test():
     r1 = cmd_targets(feed, "0.0.0-st", io.StringIO())
     open(os.path.join(feed, names[-1]), "w").close()
     r0 = cmd_targets(feed, "0.0.0-st", io.StringIO())
-    ok = len(names) == 9 and r1 == 1 and r0 == 0
+    ok = len(names) == 11 and r1 == 1 and r0 == 0 and any(".templates." in n for n in names) and any(".generators." in n for n in names)
     fails += 0 if ok else 1
-    print(f"  {'PASS' if ok else 'FAIL'} {j:02d} targets 9개·누락 rc1: count={len(names)} 누락rc={r1} 전부rc={r0}")
+    print(f"  {'PASS' if ok else 'FAIL'} {j:02d} targets 11개(템플릿·생성기 포함)·누락 rc1: count={len(names)} 누락rc={r1} 전부rc={r0}")
     shutil.rmtree(base, ignore_errors=True)
     print(f"placeholder_rc={placeholder_rc}")
     print(f"feed_config self-test cases={j} failed={fails} result={'PASS' if fails == 0 else 'FAIL'}")

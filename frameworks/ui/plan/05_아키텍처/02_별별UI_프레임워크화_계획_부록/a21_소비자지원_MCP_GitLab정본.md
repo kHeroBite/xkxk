@@ -93,10 +93,31 @@
 
 - 피드 = GitLab 프로젝트 `xkxk/xkxk` 의 NuGet 레지스트리, `XKXK_FEED_URL` = `http://172.10.74.2:8931/api/v4/projects/<project_id>/packages/nuget/index.json`(형식은 a17 §3.2, 실제 id 는 INFRA.md §10.1).
 - 서버가 **HTTP** 라 내부망 전용이다. 전송 구간이 암호화되지 않으므로 내부망 밖에서 쓰지 않는다.
-- .NET NuGet 이 HTTP 소스를 막는지는 미확인이다. B24-2 에서 restore·push 를 실측하고, 막으면 도구가 만드는 임시 nuget.config 의 사내 소스(`xkxk-feed`) 한 곳에만 `allowInsecureConnections="true"` 를 둔다. nuget.org 등 다른 소스에는 두지 않는다.
+- .NET NuGet(SDK 11.0.100)은 HTTP 소스를 막는다(§5.1 실측). 그래서 사내 소스(`xkxk-feed`) 한 곳에만 `allowInsecureConnections="true"` 를 둔다. nuget.org 등 다른 소스에는 두지 않는다. `tools/feed_config.py` 가 만드는 임시 nuget.config 는 URL 이 `http://` 인 소스에만 이 속성을 넣는다(D-B24-4).
 - 게시 대상은 라이브러리 8개·templates·generators·`Avalonia.Browser` 12.1.4-pd.1 = 11개(B24-2, UTODO-0109)이고, B24-3 에서 MCP 도구 패키지를 더해 12개다.
-- 같은 판 재게시는 a17 §4 규칙 그대로 실패로 다룬다(판을 올리지 않고 "이미 있음" 으로 덮지 않는다).
-- 소비자 nuget.config 예와 소스 이름은 소비자 문서(`docs/07`·`docs/10`, B24-4)가 안내한다. 값(토큰)은 배포 담당이 소비 제품에 따로 준다.
+- 같은 판 재게시: B24-2 에서 그룹 `xkxk` 의 NuGet 중복 게시 허용을 껐다(true → false). 그래서 같은 판을 다시 올리면 409 Conflict(rc 1)가 나고, `--skip-duplicate` 를 쓰면 "이미 있음" 으로 rc 0 이며 서버 내용은 바뀌지 않는다. `tools/publish_feed.sh` 는 a17 §4 대로 `--skip-duplicate` 를 쓰므로 재실행해도 이미 게시된 판을 덮어쓰지 않는다. 내용이 바뀐 패키지는 판을 올려 게시한다.
+- 사내 피드에는 제품판만 게시한다(a17 §4 진단판 게시 안 함). 그래서 `PD_FEED=server` 로는 진단판(PdDiagnostics) 빌드를 할 수 없다. 진단 전용 형식이 없어 CS0246 이 나므로 빌드 도구는 rc 2 로 안내하고 멈춘다. 서버 피드 빌드는 제품판(데스크톱 Product·웹 진단 끔·Android 진단 끔)으로 한다.
+- 피드 index.json 은 인증 없이도 200 을 돌려준다. 패키지 복원에는 자격증명이 필요하다.
+
+### 5.1 HTTP 피드 실측(B24-2, 2026-12-04, .NET SDK 11.0.100, GitLab CE 19.5.3)
+
+근거는 `logs/b24/http_feed_paths.md`(재현 스크립트 `logs/b24/http_feed_probe.sh`)이다. 피드는 `xkxk/xkxk` 프로젝트 엔드포인트, 자격증명은 배포 토큰(사용자 이름 `xkxk-feed`)이다.
+
+| 경로 | 명령 | 속성 없음 | `allowInsecureConnections="true"` 있음 | 소비자가 넣을 설정 |
+|---|---|---|---|---|
+| ① 게시 | `dotnet nuget push <pkg> --source xkxk-feed --configfile <cfg>`(`tools/publish_feed.sh`) | rc 1(HTTP 원본 push 거부) | 성공(11개 게시) | 게시 쪽 nuget.config 사내 소스에 속성 |
+| ② 복원 | `dotnet restore`(서버 소비 `pack_consume.sh --feed server`, 시험대 빌드 `PD_PKG=1 PD_FEED=server` 포함) | rc 1, NU1302 | rc 0 | 소비자 nuget.config 사내 소스에 속성 |
+| ③ 템플릿 설치 | `dotnet new install xkxk.frameworks.ui.templates::1.0.0` | rc 103(안전하지 않은 소스라 검색 안 함) | rc 103(속성만으로는 안 됨) | **`--force` 를 붙인다.** `--force` 면 속성과 무관하게 rc 0 |
+| ④ 도구 실행 | `dotnet dnx <pkg>@<판> --yes --configfile <cfg>`(`dotnet tool install` 도 같음) | rc 1(HTTP 원본 거부) | 소스 접근 성공 | 사내 소스에 속성 + `--configfile`. 실제 도구 설치·실행 확인은 B24-3 MCP 게시 뒤 |
+| (별도) CI 러너 | CI publish·consume 수동 작업 | 이번 실측에 없음 | 이번 실측에 없음 | CI 쪽 설정은 위 ①② 와 같은 임시 nuget.config 를 쓴다(실측은 미확인) |
+
+- 게시 결과(2026-12-04): 11개 — 1.0.0 10개(`xkxk.frameworks.ui`·`.data`·`.fonts`·`.shell`·`.views`·`.hosting.desktop`·`.hosting.browser`·`.hosting.android`·`.templates`·`.generators`)와 `Avalonia.Browser` 12.1.4-pd.1. 판정 도구 `tools/gitlab_ctl_check_feed.py`(`gitlab_ctl.py check AC-1407`·`AC-1408` 이 부름)가 packages API 를 `feed_config.py targets` 와 대조해 1.0.0 판 11개 중 11개·누락 0 으로 AC-1407 PASS(증거 `logs/b24/check_AC-1407.json`).
+- 서버 소비: `logs/b24/pack_consume_server/pack_consume.json` rc 0·residual 0(최소 소비자·스모크·시험대 데스크톱·웹 제품판 서버 피드 빌드). 같은 판정 도구로 AC-1408 PASS(증거 `logs/b24/check_AC-1408.json`).
+- ohoops 판정: `tools/ohoops_notice.py check` READY(AC-1409 PASS, 알림문 `logs/b24/ohoops_notice.md`).
+- 같은 판 재게시: `--skip-duplicate` 가 없으면 409 Conflict·rc 1, 있으면 "이미 있음"·rc 0(서버 내용 불변)이다(그룹 중복 게시 허용 끔, §5).
+- 빌드 도구: `tools/build_desktop.sh`·`build_browser.sh`·`build_android.sh` 에 `PD_FEED=local|server`(기본 local, `PD_PKG=1` 일 때만 의미)를 넣었다(UTODO-0084).
+- CI: 기준판 생성이 clone 깊이에 묶이지 않도록 pack 작업에만 `GIT_DEPTH: 0` 을 넣었다(§10 의 깊이 20 한계 해소).
+- 소비자 설정 요약: ① nuget.config 사내 소스에만 `allowInsecureConnections="true"`, ② `dotnet new install` 에 `--force`, ③ 도구 실행·설치에 `--configfile`. 자격증명은 nuget.config `packageSourceCredentials` 의 사용자 이름 `xkxk-feed`·읽기 토큰이고 값은 배포 담당이 따로 준다. 소비자 문서 반영은 B24-4(`docs/07`·`docs/10`)다.
 
 ## 6. MCP 도구(D-B24-5~7)
 
@@ -182,7 +203,9 @@
 - 토큰은 1년 만료다(UTODO-0113).
 - WSL 에서 띄운 러너 프로세스가 WSL 종료 때 함께 꺼지는지는 확인하지 않았다.
 - CI 빌드와 에이전트 로컬 빌드는 서로 기다리지 않아 동시에 돌면 CPU 부하가 겹친다.
-- CI clone 깊이가 20 이라 기준 커밋 a461bf0 이 그 깊이 밖으로 밀리면 pack 의 기준판 생성이 rc 2 로 멈춘다.
-- HTTP 소스 차단 여부(B24-2 에서 확인)·MCP SDK 판은 실측 전이라 미확인이다. 피드 토큰 권한은 B24-1 에서 패키지 레지스트리 권한 배포 토큰으로 확정했다(§3.1). 실측 결과가 이 설계와 어긋나면 이 문서를 먼저 고친다.
+- CI clone 깊이 20 때문에 기준 커밋 a461bf0 이 밀리면 pack 기준판 생성이 rc 2 로 멈추던 한계는 B24-2 에서 pack 작업 `GIT_DEPTH: 0` 으로 풀었다(§5.1).
+- 사내 피드에 진단판이 없어 서버 피드로는 진단판 빌드를 할 수 없다(§5, UTODO-0114).
+- `dotnet new install` 은 HTTP 소스에 `--force` 가 필요하다(§5.1). 소비자가 빠뜨리기 쉬워 소비자 문서에 반드시 적는다(B24-4).
+- HTTP 소스 차단은 B24-2 에서 실측으로 확인했다(§5.1). MCP SDK 판·도구 패키지 설치는 실측 전이라 미확인이다. 피드 토큰 권한은 B24-1 에서 패키지 레지스트리 권한 배포 토큰으로 확정했다(§3.1). 실측 결과가 이 설계와 어긋나면 이 문서를 먼저 고친다.
 - 사용자 원문의 "oops" 는 ohoops 다(2026-12-04 사용자 결정으로 확인, §3).
 - 모노레포라 GitLab 권한·공개 범위를 영역별로 나눌 수 없다(§3 저장소 경계).

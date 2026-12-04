@@ -1,13 +1,14 @@
 # ohoops UI 개발 가능 알림 판정기 — 게시·서버 소비 증거로 READY|NOT_READY 를 정해 알림문을 쓴다(B18 D7, UTODO-0025)
 """사용:
-  python3 -B tools/ohoops_notice.py check [--evidence-dir logs/b18] [--out <md>] [--version V] [--todo <TODO.md>]
+  python3 -B tools/ohoops_notice.py check [--evidence-dir logs/b24] [--out <md>] [--version V] [--todo <TODO.md>]
   python3 -B tools/ohoops_notice.py --self-test
 
 판정:
-  READY     = 사내 피드 게시(AC-812)와 서버 피드 소비(AC-813) 증거가 둘 다 PASS 일 때(rc 0).
+  READY     = 사내 피드 게시(AC-1407)와 서버 피드 소비(AC-1408) 증거가 둘 다 PASS 일 때(rc 0). B24 에서 A23(AC-812·813)을 이 둘로 바꿨다.
   NOT_READY = 하나라도 없거나 PASS 가 아닐 때(rc 3). WAIT·SKIP·판독 불가는 PASS 가 아니다.
   입력 오류 = 증거 폴더 없음·인자 오류·금지 문자열 검출(rc 2). 금지 문자열이면 파일을 쓰지 않는다.
-증거 파일은 <evidence-dir>/<AC>.json {"id","result","evidence"} 이다(design_contract I7).
+증거 파일은 <evidence-dir>/<AC>.json {"id","result","evidence"}(design_contract I7)이다. 없으면 gitlab_ctl.py check 가 쓰는
+<evidence-dir>/check_<AC>.json {"ac","verdict","lines"} 를 같은 뜻으로 읽는다.
 --out 기본값은 <evidence-dir>/ohoops_notice.md, --version 기본값은 src/Directory.Build.props 의 PackageVersion 이다.
 실제 통지(사용자 알림·ohoops 세션 통지)는 이 도구가 하지 않는다. odone 에서 리드가 이 알림문을 보고 한다.
 """
@@ -24,7 +25,7 @@ AREA_REL = os.path.relpath(ROOT, REPO).replace(os.sep, "/")
 # 하위 프로젝트 이름 규칙(저장소.하위폴더) — 이름 리터럴을 박지 않고 경로에서 만든다
 PROJECT = ".".join([os.path.basename(REPO)] + AREA_REL.split("/"))
 ENTRY = AREA_REL + "/docs/README.md"
-CONDS = [("AC-812", "사내 피드 게시(publish_feed.sh)"), ("AC-813", "서버 피드 소비(pack_consume.sh --feed server)")]
+CONDS = [("AC-1407", "사내 피드 게시(publish_feed.sh, 11개)"), ("AC-1408", "서버 피드 소비(pack_consume.sh --feed server·시험대 server 빌드)")]
 ACTIONS = ["UTODO-0026", "UTODO-0027", "UTODO-0028"]
 DEFAULT_TODO = os.path.join(ROOT, "plan", "90_결정관리", "03_향후과제_TODO.md")
 DEFAULT_PROPS = os.path.join(ROOT, "src", "Directory.Build.props")
@@ -44,10 +45,13 @@ def rd(p):
 def cond_status(ev_dir, ac):
     """(충족 여부, 사유) — PASS 이고 id 가 맞고 evidence 가 비어 있지 않을 때만 충족."""
     p = os.path.join(ev_dir, ac + ".json")
-    if not os.path.isfile(p):
+    alt = os.path.join(ev_dir, "check_" + ac + ".json")  # gitlab_ctl.py check 형식(B24)
+    if not os.path.isfile(p) and not os.path.isfile(alt):
         return False, "증거 파일 없음"
     try:
-        d = json.loads(rd(p))
+        d = json.loads(rd(p if os.path.isfile(p) else alt))
+        if not os.path.isfile(p) and isinstance(d, dict):
+            d = {"id": d.get("ac"), "result": d.get("verdict"), "evidence": "; ".join(d.get("lines") or [])}
     except (OSError, ValueError):
         return False, "증거 판독 불가"
     if not isinstance(d, dict) or d.get("id") != ac:
@@ -186,29 +190,35 @@ def self_test():
             results.append(ok)
             print("SELFTEST %s %s expect_rc=%d got_rc=%d" % ("PASS" if ok else "FAIL", name, expect_rc, rc))
 
-        p812 = {"id": "AC-812", "result": "PASS", "evidence": "publish_feed rc=0 pushed=9"}
-        p813 = {"id": "AC-813", "result": "PASS", "evidence": "pack_consume --feed server restore rc=0"}
+        p812 = {"id": "AC-1407", "result": "PASS", "evidence": "publish_feed rc=0 pushed=11"}
+        p813 = {"id": "AC-1408", "result": "PASS", "evidence": "pack_consume --feed server restore rc=0"}
+        c812 = {"ac": "AC-1407", "verdict": "PASS", "lines": ["packages 11/11"]}
+        c813 = {"ac": "AC-1408", "verdict": "PASS", "lines": ["pack_consume server PASS"]}
         todo_open = ("| UTODO-0026 | 사용자 조치(Q1) — GitLab 이전 | x | y | 열림 |\n"
                      "| UTODO-0027 | 사용자 조치(Q2) — 러너 등록 | x | y | 열림 |\n"
                      "| UTODO-0028 | 사용자 조치 — 머신 정보 | x | y | 열림 |\n")
         todo_closed = todo_open.replace("| 열림 |", "| 닫힘(2026-12) |")
-        case("ready", {"AC-812.json": p812, "AC-813.json": p813}, 0,
+        case("ready", {"AC-1407.json": p812, "AC-1408.json": p813}, 0,
              ["status: READY", ENTRY, "UI 개발 가능", "- 없음", "판: 0.1.0-alpha.1"], ["NOT_READY"],
              todo_text=todo_closed)
+        case("ready_check_format", {"check_AC-1407.json": c812, "check_AC-1408.json": c813}, 0,
+             ["status: READY"], ["NOT_READY"], todo_text=todo_closed)
+        case("not_ready_check_fail", {"check_AC-1407.json": c812, "check_AC-1408.json": dict(c813, verdict="FAIL")}, 3,
+             ["result=FAIL"])
         case("not_ready_none", {}, 3, ["status: NOT_READY", ENTRY, "UTODO-0026", "UTODO-0027", "UTODO-0028",
                                      "보내지 않는다"], ["status: READY"], todo_text=todo_open)
-        case("not_ready_publish_only", {"AC-812.json": p812}, 3, ["status: NOT_READY", "증거 파일 없음"])
-        case("not_ready_wait", {"AC-812.json": dict(p812, result="WAIT"), "AC-813.json": p813}, 3,
+        case("not_ready_publish_only", {"AC-1407.json": p812}, 3, ["status: NOT_READY", "증거 파일 없음"])
+        case("not_ready_wait", {"AC-1407.json": dict(p812, result="WAIT"), "AC-1408.json": p813}, 3,
              ["status: NOT_READY", "result=WAIT"])
-        case("not_ready_skip", {"AC-812.json": p812, "AC-813.json": dict(p813, result="SKIP")}, 3,
+        case("not_ready_skip", {"AC-1407.json": p812, "AC-1408.json": dict(p813, result="SKIP")}, 3,
              ["result=SKIP"])
-        case("not_ready_broken_json", {"AC-812.json": "{not json", "AC-813.json": p813}, 3, ["증거 판독 불가"])
-        case("not_ready_id_mismatch", {"AC-812.json": dict(p812, id="AC-999"), "AC-813.json": p813}, 3,
+        case("not_ready_broken_json", {"AC-1407.json": "{not json", "AC-1408.json": p813}, 3, ["증거 판독 불가"])
+        case("not_ready_id_mismatch", {"AC-1407.json": dict(p812, id="AC-999"), "AC-1408.json": p813}, 3,
              ["증거 id 불일치"])
-        case("not_ready_empty_evidence", {"AC-812.json": dict(p812, evidence=""), "AC-813.json": p813}, 3,
+        case("not_ready_empty_evidence", {"AC-1407.json": dict(p812, evidence=""), "AC-1408.json": p813}, 3,
              ["evidence 비어 있음"])
         case("not_ready_no_todo", {}, 3, ["상태 미확인"])
-        case("reject_uuid", {"AC-812.json": p812, "AC-813.json": p813}, 2,
+        case("reject_uuid", {"AC-1407.json": p812, "AC-1408.json": p813}, 2,
              version="0.1.0-" + "0" * 8 + "-1111-2222-3333-" + "4" * 12)
         case("reject_team_name", {}, 2, version="0.1.0 team_name")
         case("reject_state", {}, 2, version="0.1.0 state=DEV")
@@ -232,7 +242,7 @@ def main(argv):
     if argv[0] != "check":
         print("ohoops_notice 입력 오류: 부명령은 check 또는 --self-test rc=2")
         return 2
-    opts = {"--evidence-dir": os.path.join(ROOT, "logs", "b18"), "--out": None, "--version": None,
+    opts = {"--evidence-dir": os.path.join(ROOT, "logs", "b24"), "--out": None, "--version": None,
             "--todo": DEFAULT_TODO}
     it = iter(argv[1:])
     for a in it:

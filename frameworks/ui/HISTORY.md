@@ -4,6 +4,16 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-04 — 별별UI B24-2 사내 피드 실게시·서버 소비·ohoops 통지 준비(O4, batch 2/4, conv_179634161261)
+- 게시. 사내 피드에 11개 패키지를 게시했다. xkxk 그룹 NuGet 중복 게시는 껐다(`logs/b24/nuget_duplicates_setting.md`).
+- 빌드 도구. `build_desktop.sh`·`build_browser.sh`·`build_android.sh` 에 `PD_FEED=local|server` 를 넣었다(`PD_PKG=1` 일 때만). `server` 와 진단판을 함께 주면 빌드하지 않고 rc 2 로 멈춘다. 설정이 없으면 rc 3 이다.
+- 실측. 사내 피드 HTTP 4경로를 실측했다(`logs/b24/http_feed_paths.md`). `pack_consume.sh --feed server` 결과는 rc 0 이다.
+- 통지 준비. `ohoops_notice.py` 는 READY 이고 조건은 AC-1407·1408 이다(A23 의 AC-812·813 을 대체). 증거는 `check_<AC>.json` 형식도 읽는다.
+- 분리. AC-1407·1408 판정은 `gitlab_ctl_check_feed.py` 로 나눠 `gitlab_ctl_check.py` 를 300줄 안에 두었다.
+- CI. `xkxk_ui_pack` 작업에 `GIT_DEPTH: "0"` 을 넣었다(기준판 a461bf0 접근).
+- 운영 토큰. 운영 PAT 를 교체했다(값은 적지 않는다).
+- 판정. AC-1407·1408·1409·1417 PASS(otest-2, `logs/b24/otest2_result.md`).
+
 ## 2026-12-04 — 별별UI B24-1 GitLab 정본·러너·CI 전환(UADR-0029, O4, batch 1/4, conv_179634161261)
 - 사용자 원문. ① "아직 별별UI를 사용하는곳은 없다… api명세나 매뉴얼 혹은 mcp등의 지원이 필요하다. gitlab도 너가 직접 컨트롤하라" ② "모노레포 유지하고 진행하라. 다만 ohoops 는 별개 프로젝트", "pd는 사라지고 xkxk로 전환 예정". 결정은 UADR-0029(`plan/90_결정관리/02_결정기록_부록/u29_UADR-0029.md`)와 a21(`plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a21_소비자지원_MCP_GitLab정본.md`)에 적었다.
 - GitLab 정본 전환. 사내 GitLab 에 그룹 `xkxk` 와 프로젝트 `xkxk/xkxk` 를 만들고 저장소 정본 원격을 `gitlab` 으로 바꿨다. GitHub(`origin`)는 GitLab 의 push 미러로 따라온다(미러 호스트 키는 GitHub 공개 메타 값으로 넣었다). 러너는 사용자 프로세스로 띄웠다(`tools/runner_ctl.sh`). 사내 피드용 배포 토큰 2개와 CI 변수를 넣었다. 프로젝트 액세스 토큰은 봇 사용자명이 토큰마다 달라 401 이 나서 배포 토큰으로 바꿨다. 이 작업은 `tools/gitlab_ctl.py`(·`_api`·`_check`, 멱등, `--self-test` 16사례)가 한다. Pd 프로젝트는 건드리지 않았다.

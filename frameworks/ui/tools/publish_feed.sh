@@ -1,9 +1,9 @@
 #!/bin/bash
-# 제품 로컬 피드(artifacts/feed)의 nupkg 9개를 사내 NuGet 피드에 게시하는 스크립트(B18 D3, pack_check 선행·--dry-run·임시 nuget.config trap 삭제)
+# 제품 로컬 피드(artifacts/feed)의 nupkg 11개를 사내 NuGet 피드에 게시하는 스크립트(B18 D3·B24 UTODO-0109, pack_check 선행·--dry-run·임시 nuget.config trap 삭제)
 # 사용: publish_feed.sh [--feed-dir <폴더, 기본 artifacts/feed>] [--infra <INFRA.md>] [--dry-run] [--self-test] [--help]
 #   ① pack_check.py <피드> --expect-version <src/Directory.Build.props 판> 통과(실패 rc1)
-#   ② 게시 대상 9개(라이브러리 8 + 피드용 Avalonia.Browser — 이름은 feed_config.py targets 가 pack_check 상수에서 읽는다) 확인
-#   ③ --dry-run 이면 'DRY-RUN <nupkg 이름>' 9줄을 내고 rc0 (설정·자격증명을 읽지 않는다)
+#   ② 게시 대상 11개(라이브러리 8 + 템플릿·생성기 + 피드용 Avalonia.Browser — 이름은 feed_config.py targets 가 pack_check 상수에서 읽는다) 확인
+#   ③ --dry-run 이면 'DRY-RUN <nupkg 이름>' 11줄을 내고 rc0 (설정·자격증명을 읽지 않는다)
 #   ④ feed_config.py nugetconfig --mode push 로 임시 설정을 bin_pkg/tmp_feedcfg/<임시> 에 만들고(trap EXIT 로 삭제)
 #      dotnet.exe nuget push <pkg> --source xkxk-feed --configfile <임시> --skip-duplicate (출력은 feed_config.py mask 로 *** 가림)
 # 설정(XKXK_FEED_URL·XKXK_FEED_USER·XKXK_FEED_PUSH_TOKEN)이 없거나 자리표시 문구면 rc3 'WAIT_USER_ACTION <키>'.
@@ -60,15 +60,15 @@ self_test() {
     printf '  %s %02d %s: rc=%s 기대=%s 임시설정잔여=%s\n' "$([ $ok = 1 ] && echo PASS || echo FAIL)" "$n" "$name" "$rc" "$want" "$leftover"
   }
   local SECRET="XKXK_FEED_URL=https://feed.invalid/api/v4/projects/1/packages/nuget/index.json XKXK_FEED_USER=st-user XKXK_FEED_PUSH_TOKEN=st-push-secret-1"
-  run "dry-run 9개" 0 "DRY-RUN" PF_PACK_CHECK=true bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md" --dry-run
+  run "dry-run 11개" 0 "DRY-RUN" PF_PACK_CHECK=true bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md" --dry-run
   local cnt; cnt="$(printf '%s' "$out" | grep -c '^DRY-RUN ')"
-  n=$((n + 1)); if [ "$cnt" = 9 ]; then echo "  PASS $(printf %02d $n) DRY-RUN 줄 수=$cnt"; else fails=$((fails + 1)); echo "  FAIL $(printf %02d $n) DRY-RUN 줄 수=$cnt 기대=9"; fi
+  n=$((n + 1)); if [ "$cnt" = 11 ]; then echo "  PASS $(printf %02d $n) DRY-RUN 줄 수=$cnt"; else fails=$((fails + 1)); echo "  FAIL $(printf %02d $n) DRY-RUN 줄 수=$cnt 기대=11"; fi
   run "pack_check 실패" 1 "pack_check" PF_PACK_CHECK=false bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md" --dry-run
   run "설정 자리표시 → WAIT" 3 "WAIT_USER_ACTION" PF_PACK_CHECK=true bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md"
   rm -f "$base/dotnet_args"
-  run "게시(가짜 dotnet)" 0 "pushed=9" PF_PACK_CHECK=true $SECRET bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md"
+  run "게시(가짜 dotnet)" 0 "pushed=11" PF_PACK_CHECK=true $SECRET bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md"
   n=$((n + 1)); cnt="$(grep -c -- '--skip-duplicate' "$base/dotnet_args" 2>/dev/null)"
-  if [ "$cnt" = 9 ] && ! grep -q 'st-push-secret' "$base/dotnet_args"; then echo "  PASS $(printf %02d $n) push 인자 9회·토큰 명령줄 미노출"; else fails=$((fails + 1)); echo "  FAIL $(printf %02d $n) push 인자 횟수=$cnt"; fi
+  if [ "$cnt" = 11 ] && ! grep -q 'st-push-secret' "$base/dotnet_args"; then echo "  PASS $(printf %02d $n) push 인자 11회·토큰 명령줄 미노출"; else fails=$((fails + 1)); echo "  FAIL $(printf %02d $n) push 인자 횟수=$cnt"; fi
   run "push 실패 → 임시설정 삭제" 1 "push 실패" PF_PACK_CHECK=true ST_DOTNET_RC=1 $SECRET bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md"
   rm -f "$base/feed/$(printf '%s\n' $names | tail -1)"
   run "대상 누락" 1 "MISSING" PF_PACK_CHECK=true bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md" --dry-run
@@ -108,7 +108,7 @@ if [ -n "${PF_PACK_CHECK:-}" ]; then (cd "$ROOT" && $PF_PACK_CHECK); else (cd "$
 PC=$?
 [ $PC = 0 ] || { echo "pack_check 실패 rc=$PC — 게시하지 않는다"; finish 1; }
 
-# ② 대상 9개
+# ② 대상 11개
 TLIST="$(python3 -B "$FC" targets --feed-dir "$FEED_ABS" --version "$VERSION")"
 TRC=$?
 printf '%s\n' "$TLIST" | grep '^MISSING ' && { echo "게시 대상 누락 — 게시하지 않는다"; finish 1; }

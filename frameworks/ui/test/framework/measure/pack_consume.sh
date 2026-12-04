@@ -10,6 +10,7 @@
 #     smoke    : 소비자 --consumer-check(무창) rc 0, 이어서 화면 밖(--bg-pos auto)·임시 --data-dir(bin_pkg/consumer_data_<시각>, 끝나면 삭제)로 기동해
 #                15초 생존·주 창 핸들을 확인하고 자기 PID 만 종료한다
 #     testbed  : PD_PKG=1 로 시험대 빌드 4개(데스크톱 Release 진단·웹 Release 진단·웹 Release 제품·Android Release 진단). 로그 머리에 '# pkg=1' 이 없으면 rc 3
+#                --feed server 는 PD_FEED=server 로 제품판 3개(데스크톱 Product·웹 Release 제품·Android Release 제품) — 사내 피드에는 제품판만 있다(B24)
 #   --log-dir : 결과 폴더(기본 logs/pack_consume)
 #   --keep    : 끝에 격리 복원 폴더(bin_pkg/nuget-*)와 소비자 출력(bin_pkg/consumer)을 지우지 않는다(smoke 만 다시 돌릴 때 필요)
 #   --bg      : 분리 실행(setsid nohup). 진행 로그·결과 경로를 출력하고 즉시 반환한다
@@ -245,10 +246,11 @@ tb_build() { # 이름 로그 [환경=값…] 명령…
 }
 
 step_testbed() {
-  if [ "$FEED" = server ]; then # build_*.sh 의 PD_PKG 모드는 로컬 피드(artifacts/feed*)를 RestoreSources 로 고정한다 — 서버 피드로 돌릴 길이 없어 실패로 남긴다(통과로 돌리지 않음)
-    local log="$OUT/testbed_server_$TS.log"
-    echo "# testbed --feed server 미지원: tools/build_*.sh PD_PKG=1 이 RestoreSources 를 로컬 피드로 고정한다(빌드 스크립트에 서버 피드 입력이 생기면 연결)" >"$log"
-    record testbed.server 2 "$log"; return
+  if [ "$FEED" = server ]; then # build_*.sh PD_FEED=server(UTODO-0084) — 사내 피드에는 제품판만 있어 축마다 제품판 구성으로 빌드한다(진단판은 build_*.sh 가 rc 2 로 막는다)
+    tb_build testbed.server.desktop "$LOGS/build_desktop_${TS}_pkg_server.log" PD_FEED=server bash "$TOOLS/build_desktop.sh" Product
+    tb_build testbed.server.web.product "$LOGS/build_browser_${TS}_pkg_server.log" PD_FEED=server PD_DIAG=false bash "$TOOLS/build_browser.sh" Release
+    tb_build testbed.server.android "$LOGS/build_android_${TS}_pkg_server.log" PD_FEED=server bash "$TOOLS/build_android.sh" Release false
+    return
   fi
   tb_build testbed.desktop "$LOGS/build_desktop_${TS}_pkg.log" bash "$TOOLS/build_desktop.sh" Release
   tb_build testbed.web.diag "$LOGS/build_browser_${TS}_pkg_diag.log" bash "$TOOLS/build_browser.sh" Release

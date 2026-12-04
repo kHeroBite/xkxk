@@ -75,6 +75,18 @@
 | push 명령 | 문서 형식은 `dotnet nuget push <package_file> --source <source_url> --api-key <personal_access_token>` 과, 소스를 사용자 이름·암호로 등록한 뒤 `--api-key` 없이 `--source <소스 이름>` 으로 올리는 CI 예시 두 가지다. publish_feed.sh 는 토큰이 명령줄에 나오지 않게 뒤 형식을 쓴다 — `--source xkxk-feed --configfile <임시> --skip-duplicate`, 자격증명은 임시 nuget.config 의 `packageSourceCredentials` 로만 넘긴다 | 형식 확인 · PAT 로 이 방식이 실제 게시되는지는 확인 필요(실게시 AC-812 때) |
 | 같은 이름·판 재게시 | 기본은 허용(최신 파일이 설치됨). 그룹 Settings > Packages and registries > Duplicate packages 에서 끌 수 있다. 차단 때 오류 문구는 문서에 없어 `--skip-duplicate` 를 쓴다 | 확인(오류 문구는 미확인) |
 
+### 3.3 B24-2 실측(2026-12-04)
+
+실측 정본은 부록 `a21_소비자지원_MCP_GitLab정본.md` §5·§5.1 이고, 이 문서의 "확인 필요" 항목 결과만 적는다.
+
+| 항목 | 결과 |
+|---|---|
+| 피드 주소·자격증명 | 프로젝트 `xkxk/xkxk` 엔드포인트, 배포 토큰 2개(사용자 이름 `xkxk-feed`, 게시 read·write_package_registry, 읽기 read_package_registry). PAT·`--api-key` 없이 nuget.config `packageSourceCredentials` 로 게시가 된다 |
+| HTTP 소스 | .NET SDK 11.0.100 은 HTTP 소스의 push·restore·도구 실행을 막는다(rc 1, 복원은 NU1302). 사내 소스에 `allowInsecureConnections="true"` 를 두면 된다. `feed_config.py nugetconfig` 는 http URL 소스에만 이 속성을 넣는다. `dotnet new install` 은 속성과 무관하게 rc 103 이고 `--force` 가 필요하다 |
+| 같은 판 재게시 | 그룹 `xkxk` NuGet 중복 게시 허용을 껐다(true → false). `--skip-duplicate` 없으면 409 Conflict, 있으면 rc 0(서버 내용 불변) |
+| 게시 대상 | 11개(라이브러리 8·templates·generators 1.0.0, `Avalonia.Browser` 12.1.4-pd.1), UTODO-0109 |
+| 서버 소비 | `pack_consume.sh --feed server` rc 0·residual 0. 시험대는 `PD_PKG=1 PD_FEED=server` 로 제품판 빌드. 사내 피드에 진단판이 없어 진단판 빌드는 rc 2 로 안내하고 멈춘다(UTODO-0114) |
+
 ## 4. 게시(D3) — `tools/publish_feed.sh`
 
 ```text
@@ -108,6 +120,7 @@ bash test/framework/measure/pack_consume.sh --feed server [--steps consumer,smok
 |---|---|---|---|
 | 2026-12-01 12:43 `--feed local`(HEAD dcb0df4, 빌드 7축 rc=0) | §5 ①~⑤ 순서(build-server shutdown → 재삭제, 남의 프로세스는 끄지 않음) | 0 | rc=0, 8단계 모두 rc=0, 정리 뒤 남은 잠긴 dll 0개. 회차 사본 `logs/pack_consume/pack_consume_runs/20261201_124356_local_pack+check+consumer+smoke+testbed.json` |
 | 같은 날 `--feed server` | — | — | 설정 없음 rc=3 `WAIT_USER_ACTION` — PASS 아님, 사용자 조치(UTODO-0026~0028) 대기 |
+| 2026-12-04 10:07 `--feed server`(B24-2) | §5 ①~⑤ 순서, 사내 소스 `allowInsecureConnections` | 0 | rc=0, 최소 소비자·스모크·시험대 데스크톱·웹 제품판 rc 0. 결과 `logs/b24/pack_consume_server/pack_consume.json` |
 
 ## 6. CI 정의(D5)
 
@@ -214,6 +227,8 @@ python3 -B tools/ohoops_notice.py check --evidence-dir logs/b18 [--out logs/b18/
 5. 토큰을 nuget.config 로 저장소에 두기 — 자격증명 커밋 금지라 기각했다.
 
 ## 12. 한계
+
+- 2026-12-04 B24-2 에서 실게시·서버 소비를 실측했다(§3.3). 아래 첫 항목의 "사용자 조치 뒤에만" 은 그 전 상태다. §3.2 의 "확인 필요" 중 패키지 전용 scope·deploy token 사용자 이름·`--api-key` 없는 게시는 §3.3 으로 확인됐고, 중복 차단 오류는 409 Conflict 다.
 
 - 실게시·서버 소비·러너 실행은 사용자 조치 뒤에만 실측된다. 이번 사이클 판정은 dry-run·설정 부재 rc=3·로컬 리허설까지다.
 - §3.2·§6.3 의 "확인 필요" 항목(`--api-key` 없는 nuget.config 자격증명 push 의 PAT 동작·패키지 전용 scope·deploy token 사용자 이름·기본 계정의 WSL 배포판 가시성·중복 차단 오류 문구)은 실러너·실피드에서 확인한다. 확인 결과가 설계와 어긋나면 이 문서를 먼저 고친다.
