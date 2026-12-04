@@ -4,6 +4,16 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-04 — 별별UI B25 1.0.1 prod 채널 판 사내 피드 게시(O3, conv_179635555076)
+- 판. 1.0.1 로 단일화했다(src·testbed props, 템플릿 견본 csproj). 공개 API 추가는 0 이다.
+- 채널. 제품 피드는 `PdChannel=prod`, 진단 피드는 `dev` 로 pack 한다. `publish_feed.sh` 가 게시 전에 `pack_channel_check.py` 로 채널을 확인한다.
+- 기준판. 서버 게시본 1.0.0 라이브러리 8개를 `tools/baseline_fetch.py` 로 받아 쓴다. 로컬 1.0.0 은 같은 판 재pack 으로 바이트가 달라 8/8 sha 불일치였다(`logs/b25/baseline_local_mismatch.md`). shell 의 억제 파일을 지우고 허용 속성도 남기지 않았다.
+- 게시. 별별UI 11개를 1.0.1 로 사내 피드에 게시했다(14:15). 매니페스트(`tools/release_manifest.py`)로 11개 sha 를 대조했고 1.0.0 은 그대로다. 게시 뒤 재pack 은 하지 않았다.
+- 소비. 서버 피드 소비 앱 로그가 `channel=prod debug=False` 다. MCP 1.0.1 을 저장소 밖에서 `dnx` 로 실행했고(`test/framework/measure/mcp_external.py`) 블라인드 소비 재시험도 PASS 다. ohoops 알림 판정은 READY 다.
+- 판정기. `tools/gitlab_ctl_check_rel.py` 에 AC-1502·1504·1505·1506·1512·1513·1515 를 넣었다.
+- 커밋 9269f38, GitLab CI 파이프라인 8 의 verify·pack 이 success 다.
+- 판정. must AC-1501~1513·1515 PASS, AC-1514 는 이 항목 반영 뒤 재판정, CANARY-1501 은 기대대로 FAIL 이다.
+
 ## 2026-12-04 — 별별UI B24-4 블라인드 소비 시험·소비자 문서 보강·MCP 결손 수정(O4, batch 4/4, conv_179634161261)
 - B24 사이클 요약. B24-1 GitLab 정본·CI, B24-2 사내 피드 실게시, B24-3 MCP 서버·층 규칙, B24-4 블라인드 소비 시험으로 끝났다. 마지막 판정에서 AC-1415 만 FAIL 이다(다음 판 게시 대기).
 - 블라인드 소비 시험. 1차 막힘 2·헷갈림 6·사소 3·MCP 5건을 찾았다. 문서를 보강한 뒤 2차는 막힘 0이었고 extend(메뉴·명령·창 추가)까지 rc 0 이다.
