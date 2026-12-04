@@ -1,63 +1,72 @@
 {
   "_note": "클라이언트 계층 규칙(check_layers.py 가 읽는다). 층별 금지 프로젝트 참조·패키지·코드 패턴과 신규 층 파일의 줄 수·헤더 규칙. required=true 층은 프로젝트가 없으면 위반이다.",
   "src_root": "src",
-  "scan_paths": ["src", "tools", "testbed"],
+  "scan_paths": ["src", "tools", "testbed", "mcp"],
   "skip_dirs": ["bin", "obj", ".vs", "node_modules", "__pycache__"],
   "layers": {
     "xkxk.frameworks.ui": {
       "required": true,
-      "forbid_projects": ["xkxk.frameworks.ui.shell", "xkxk.frameworks.ui.data", "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_projects": ["xkxk.frameworks.ui.shell", "xkxk.frameworks.ui.data", "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.mcp"],
       "allow_packages": { "Avalonia": "12.1.4" },
       "forbid_code": ["\\bxkxk\\.frameworks\\.ui\\.(shell|hosting|desktop|browser|android|data|views|testbed)\\b", "\\busing\\s+Dock\\."]
     },
     "xkxk.frameworks.ui.views": {
       "required": true,
-      "forbid_projects": ["xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_projects": ["xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.mcp"],
       "_note_avares": "벤치 글꼴 후보가 호스트 자원을 avares URI 문자열로 찾는 것은 형식 참조가 아니라 허용한다",
       "forbid_code": ["(?<!avares://)\\bxkxk\\.frameworks\\.ui\\.(hosting|desktop|browser|android|testbed)\\b"]
     },
     "xkxk.frameworks.ui.shell": {
       "required": true,
-      "forbid_projects": ["xkxk.frameworks.ui.views", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_projects": ["xkxk.frameworks.ui.views", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.mcp"],
       "forbid_exts": [".axaml"],
       "_note_parts": "템플릿 부품 이름은 xkxk.frameworks.ui 의 TemplateParts 상수로만 쓴다(문자열 리터럴·조합 금지). 주석 언급은 허용",
       "forbid_code": ["\\bxkxk\\.frameworks\\.ui\\.(views|hosting|testbed)\\b", "\\bPART_"]
     },
     "xkxk.frameworks.ui.data": {
       "required": true,
-      "forbid_projects": ["xkxk.frameworks.ui.shell", "xkxk.frameworks.ui", "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_projects": ["xkxk.frameworks.ui.shell", "xkxk.frameworks.ui", "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.mcp"],
       "forbid_packages": ["Avalonia"],
       "forbid_code": ["\\bAvalonia\\b", "\\bxkxk\\.frameworks\\.ui\\b(?!\\.data\\b)"]
     },
     "xkxk.frameworks.ui.hosting.desktop": {
       "required": false,
       "_note": "호스팅 라이브러리(B11, UADR-0018). 시험대 참조 금지. required=false 는 check_layers.py --self-test 의 최소 고정물에 이 프로젝트가 없어서이다. 공개 형식 수·InternalsVisibleTo 는 시험과 consumer_rules 가 맡는다.",
-      "forbid_projects": ["xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_projects": ["xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.mcp"],
       "forbid_code": ["\\bxkxk\\.frameworks\\.ui\\.testbed\\b"]
     },
     "xkxk.frameworks.ui.hosting.browser": {
       "required": false,
-      "forbid_projects": ["xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_projects": ["xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.mcp"],
       "forbid_code": ["\\bxkxk\\.frameworks\\.ui\\.testbed\\b"]
     },
     "xkxk.frameworks.ui.hosting.android": {
       "required": false,
-      "forbid_projects": ["xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_projects": ["xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.mcp"],
       "forbid_code": ["\\bxkxk\\.frameworks\\.ui\\.testbed\\b"]
     },
     "xkxk.frameworks.ui.generators": {
       "_note": "소스 생성기(B22, UADR-0028, 층 정본 §11.1). 다른 모든 층과 Avalonia 를 참조할 수 없다. 생성 코드 문자열 안의 프레임워크 형식 이름은 허용하므로 코드 금지는 줄 첫머리 using 지시문과 정규화 참조(global::)만 본다. required=false 는 호스팅 라이브러리와 같이 check_layers.py --self-test 최소 고정물에 없어서이다.",
       "required": false,
-      "forbid_projects": ["xkxk.frameworks.ui", "xkxk.frameworks.ui.data", "xkxk.frameworks.ui.shell", "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.fonts", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android"],
+      "forbid_projects": ["xkxk.frameworks.ui", "xkxk.frameworks.ui.data", "xkxk.frameworks.ui.shell", "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.fonts", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.mcp"],
       "forbid_packages": ["^Avalonia", "^Dock\\.", "^xkxk\\."],
       "allow_packages": { "Microsoft.CodeAnalysis.CSharp": "5.0.0", "System.Text.Json": "8.0.5" },
       "forbid_code": ["(?m)^[ \\t]*(global[ \\t]+)?using[ \\t]+(static[ \\t]+)?(\\w+[ \\t]*=[ \\t]*)?(global::)?(xkxk\\.frameworks\\.ui(?!\\.generators\\b)|Avalonia|Dock)\\b"]
+    },
+    "xkxk.frameworks.ui.mcp": {
+      "_note": "MCP 도구(B24-3, UADR-0029, 부록 a21 §6.2). 생성기만 프로젝트 참조하고 MCP SDK·Hosting·Roslyn 패키지만 쓴다. Avalonia·프레임워크 나머지 층·호스팅·시험대·템플릿 참조 금지, 거꾸로 모든 층의 forbid_projects 에 이 프로젝트가 있다. 실행 도구라 PublicAPI 대상이 아니다. required=false 는 --self-test 최소 고정물에 없어서이다.",
+      "path": "mcp/xkxk.frameworks.ui.mcp",
+      "required": false,
+      "forbid_projects": ["xkxk.frameworks.ui", "xkxk.frameworks.ui.data", "xkxk.frameworks.ui.shell", "xkxk.frameworks.ui.views", "xkxk.frameworks.ui.fonts", "xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android", "xkxk.frameworks.ui.testbed", "xkxk.frameworks.ui.testbed.desktop", "xkxk.frameworks.ui.testbed.browser", "xkxk.frameworks.ui.testbed.android", "xkxk.frameworks.ui.templates"],
+      "forbid_packages": ["^Avalonia", "^Dock\\.", "^xkxk\\."],
+      "allow_packages": { "ModelContextProtocol": "2.4.0", "Microsoft.Extensions.Hosting": "11.0.0", "Microsoft.CodeAnalysis.CSharp": "5.0.0" },
+      "forbid_code": ["(?m)^[ \\t]*(global[ \\t]+)?using[ \\t]+(static[ \\t]+)?(\\w+[ \\t]*=[ \\t]*)?(global::)?(xkxk\\.frameworks\\.ui(?!\\.(generators|mcp)\\b)|Avalonia|Dock)\\b"]
     },
     "xkxk.frameworks.ui.testbed": {
       "_note": "시험대는 프레임워크 모든 층을 공개 형식으로 소비하는 최상위 앱이라 참조·패키지·코드 금지가 없다. Internal·NonPublic 금지는 consumer_rules 가 건다.",
       "path": "testbed/xkxk.frameworks.ui.testbed",
       "required": false,
-      "forbid_projects": []
+      "forbid_projects": ["xkxk.frameworks.ui.mcp"]
     }
   },
   "template_parts": {
@@ -80,7 +89,7 @@
     "exts": [".cs", ".csproj"]
   },
   "new_files": {
-    "prefixes": ["src/xkxk.frameworks.ui/", "src/xkxk.frameworks.ui.views/", "src/xkxk.frameworks.ui.data/", "tools/check_layers.py", "tools/check_layers_parts.py", "tools/check_layers_consumer.py", "tools/classify_layers.py", "src/xkxk.frameworks.ui.shell/Framework/", "src/xkxk.frameworks.ui.hosting.desktop/", "src/xkxk.frameworks.ui.hosting.browser/", "src/xkxk.frameworks.ui.hosting.android/", "src/xkxk.frameworks.ui.generators/", "testbed/"],
+    "prefixes": ["src/xkxk.frameworks.ui/", "src/xkxk.frameworks.ui.views/", "src/xkxk.frameworks.ui.data/", "tools/check_layers.py", "tools/check_layers_parts.py", "tools/check_layers_consumer.py", "tools/check_layers_selftest.py", "tools/classify_layers.py", "tools/classify_layers_consts.py", "src/xkxk.frameworks.ui.shell/Framework/", "src/xkxk.frameworks.ui.hosting.desktop/", "src/xkxk.frameworks.ui.hosting.browser/", "src/xkxk.frameworks.ui.hosting.android/", "src/xkxk.frameworks.ui.generators/", "testbed/", "mcp/"],
     "max_lines": 300,
     "exts": [".cs", ".axaml", ".csproj", ".py"],
     "exempt": []

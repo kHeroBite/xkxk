@@ -5,6 +5,7 @@
 #                 vendor/feed/Avalonia.Browser.12.1.4-pd.1.nupkg 를 두 피드에 복사한다(피드 하나 + nuget.org 만으로 웹 복원).
 #                 dotnet new 템플릿 패키지 xkxk.frameworks.ui.templates 도 pack 해 만든 피드마다 둔다(B21 A11, 기준판에는 없다).
 #                 소스 생성기 패키지 xkxk.frameworks.ui.generators(B22, analyzers/dotnet/cs + build·buildTransitive props)도 만든 피드마다 둔다(기준판에는 없다).
+#                 MCP 도구 패키지 xkxk.frameworks.ui.mcp(B24-3, dotnet tool xkxkui-mcp)도 만든 피드마다 둔다(기준판에는 없다).
 #   --product / --diag: 한 피드만.
 #   --baseline <커밋>: git archive <커밋> 영역 트리를 bin_pkg/baseline_tree_<시각>(git 제외, 끝나면 trap 으로 삭제)에 풀어 제품판 8개를 <out>/baseline 에 pack.
 #                 변형 인자를 함께 주지 않으면 기준판만 만든다. 함께 주면 기준판 다음에 피드를 만든다.
@@ -28,8 +29,11 @@ TEMPLATE_DIR="templates/$TEMPLATE_ID"
 
 # 소스 생성기 패키지(B22, a20 §5) — 이름 = 폴더 = csproj = PackageId. netstandard2.0 분석기라 8개 라이브러리 목록(LIBS)·기준판에는 넣지 않는다
 GEN_ID="xkxk.frameworks.ui.generators"
+# MCP 도구 패키지(B24-3, a21 §6) — dotnet tool(PackAsTool), 이름 = 폴더 = csproj = PackageId. 기준판에는 넣지 않는다
+MCP_ID="xkxk.frameworks.ui.mcp"
+MCP_DIR="mcp/$MCP_ID"
 
-usage() { sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; }
 
 if [ "${1:-}" = "--bg" ]; then
   shift
@@ -162,6 +166,23 @@ pack_generator() {
   return 0
 }
 
+# pack_mcp <출력 폴더> → MCP 도구 패키지(dotnet tool, B24-3 a21 §6) pack, 실패 시 rc 1
+#   판은 MCP csproj 가 src/Directory.Build.props 의 PackageVersion 을 직접 읽는다. 생성기를 프로젝트 참조로 함께 담는다.
+#   pack_tree 의 rm 이 xkxk.frameworks.ui*.nupkg 를 지우므로 pack_tree 뒤에 부른다.
+pack_mcp() {
+  local dest="$1" mdir="$ROOT/$MCP_DIR" rc
+  [ -f "$mdir/$MCP_ID.csproj" ] || { echo "# MCP csproj 없음: $mdir/$MCP_ID.csproj" >>"$LOG"; return 1; }
+  rm -rf "${mdir:?}/bin/Release" "${mdir:?}/obj/Release"
+  echo "# pack $MCP_ID → $dest" >>"$LOG"
+  # shellcheck disable=SC2086
+  "$DOTNET" pack "$(wslpath -w "$mdir/$MCP_ID.csproj")" -c Release ${PD_EXTRA_PROPS:-} -o "$(wslpath -w "$dest")" \
+    -nologo -v:"${PD_PACK_VERBOSITY:-minimal}" -clp:Summary >>"$LOG" 2>&1 9>&-
+  rc=$?
+  if [ "$rc" -ne 0 ]; then echo "# pack 실패 $MCP_ID rc=$rc" >>"$LOG"; return 1; fi
+  [ -f "$dest/$MCP_ID.$VERSION.nupkg" ] || { echo "# MCP 판 불일치: $MCP_ID.$VERSION.nupkg 없음" >>"$LOG"; return 1; }
+  return 0
+}
+
 cd "$ROOT" || finish 2
 
 if [ -n "$BASELINE" ]; then
@@ -213,6 +234,12 @@ if [ -n "$VARIANT" ]; then
     [ "$tf" = "$TFIRST" ] || cp -f "$OUT_ABS/$TFIRST/$GEN_ID.$VERSION.nupkg" "$OUT_ABS/$tf/"
   done
   ls -1 "$OUT_ABS/$TFIRST" | grep -F "$GEN_ID" >>"$LOG"
+  # MCP 도구 패키지(dotnet tool): 같은 방식(첫 피드에 pack, 나머지는 복사)
+  pack_mcp "$OUT_ABS/$TFIRST" || finish 1
+  for tf in $TFEEDS; do
+    [ "$tf" = "$TFIRST" ] || cp -f "$OUT_ABS/$TFIRST/$MCP_ID.$VERSION.nupkg" "$OUT_ABS/$tf/"
+  done
+  ls -1 "$OUT_ABS/$TFIRST" | grep -F "$MCP_ID" >>"$LOG"
   # 마지막 pack 의 PdDiagnostics 산출물이 src obj/Release 에 남는다 — 시험대 빌드 스크립트는 --no-incremental 이라 영향이 없다
 fi
 finish 0

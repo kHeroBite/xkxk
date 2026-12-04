@@ -1,6 +1,6 @@
 #!/bin/bash
-# 별별UI 프레임워크 검증 일괄 실행기 — contract(계약 시험+카나리아)·layers(레이어 검사)·api(공개 API 표면 검사)·inject·context·services·registry·menus·docs(소비자 문서·API 명세 불일치)·windows(창 레지스트리)·testbed(시험대 이동)·scenario(시나리오 판정기 자체 시험·형식 검사)·aot(AOT·트리밍 경고 판정)·pack(로컬 피드 nupkg 검사)·ci(CI 정의 정합)·judges(판정기 묶음)·smoke(3호스트 스모크)·live(시나리오 3호스트) 단계를 돌려 요약 JSON 을 남긴다
-# 사용: verify_framework.sh [--stage contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack,ci,judges,smoke,live | --profile full|default] [--ci] [--help]
+# 별별UI 프레임워크 검증 일괄 실행기 — contract(계약 시험+카나리아)·layers(레이어 검사)·api(공개 API 표면 검사)·inject·context·services·registry·menus·docs(소비자 문서·API 명세 불일치)·windows(창 레지스트리)·testbed(시험대 이동)·scenario(시나리오 판정기 자체 시험·형식 검사)·aot(AOT·트리밍 경고 판정)·pack(로컬 피드 nupkg 검사)·ci(CI 정의 정합)·mcp(MCP 도구 스모크)·judges(판정기 묶음)·smoke(3호스트 스모크)·live(시나리오 3호스트) 단계를 돌려 요약 JSON 을 남긴다
+# 사용: verify_framework.sh [--stage contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack,ci,mcp,judges,smoke,live | --profile full|default] [--ci] [--help]
 #   contract : 빌드 잠금(Release) 안에서 dotnet.exe run 으로 ContractCheck 를 돌린다 → logs/contract_check.json(rc 0 이어야 함)
 #              이어서 --canary 로 한 번 더 돌린다 → logs/contract_check_canary.json(rc 1·failed>=1 이어야 함, 시험 장치 거짓 PASS 방지)
 #   layers   : tools/check_layers.py, 같은 파일 --self-test, tools/classify_layers.py --check
@@ -20,9 +20,11 @@
 #              피드가 하나도 없으면 SKIP 표기·rc=2(부재는 통과가 아님, tools/pack_local.sh 먼저). 피드는 git 밖 산출물이라 기본 단계 목록에는 넣지 않는다(--stage 로 지정)
 #   ci       : ci_config_check.py --self-test, 이어서 --root <저장소 루트>(B18 D6 — 루트 .gitlab-ci.yml include local·영역 ci/gitlab-ci.yml 의
 #              tags·resource_group·wsl.exe·ci_job.sh·rules changes·publish·consume manual+main·비밀 리터럴 0, 끝 줄 ci_config_check … result=PASS)
+#   mcp      : mcp_smoke.py --self-test(판정 음성 사례) 뒤 --all(B24-3 — 소스보다 오래된 실행 파일은 Release 잠금 안에서 빌드, initialize·tools/list·도구 6종·매니페스트 3사례·mcp 층 규칙·--self-test)
+#              → logs/b24/mcp_smoke.json (고정 경로 덮어쓰기). 빌드 실패·실행 불가는 rc=2
 #   judges·smoke·live : B19 D5 — 판정기 묶음(judges_bundle.py)·3호스트 스모크·시나리오 3호스트. 본문·rc 는 verify_stages_live.sh 머리말.
 #              앱·기기가 필요해 기본 단계 목록에는 넣지 않는다(--stage 또는 --profile full). Fold5 미연결은 rc=3(WAIT, PASS 아님)
-#   --profile full : contract…ci + pack + judges + smoke + live(성능 제외). --profile default 는 인자 없음과 같다. 뒤에 온 --stage 가 이긴다(profile=custom)
+#   --profile full : contract…ci + mcp + pack + judges + smoke + live(성능 제외). --profile default 는 인자 없음과 같다. 뒤에 온 --stage 가 이긴다(profile=custom)
 #   --ci     : CI 모드(B18 D6, test/framework/ci/ci_job.sh 가 붙인다). rc 2(SKIP·판정불가) 단계를 'CI 실패' 로 따로 출력하고,
 #              요약 사본을 logs/ci/verify_framework_<YYYYmmdd_HHMMSS>.json 에 남긴다(최근 10개). 단계 판정·종료코드는 같다
 # 결과: logs/verify_framework_summary.json {profile,started,finished,stages:{<단계>:{rc,log,summary}},contract:{passed,failed},rc}
@@ -35,20 +37,20 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 DOTNET="${DOTNET_EXE:-/mnt/c/Program Files/dotnet/dotnet.exe}"
 LOGS="$ROOT/logs"
 SUMMARY="${VF_SUMMARY:-$LOGS/verify_framework_summary.json}"
-STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,ci"
-FULL="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack,ci,judges,smoke,live"
+STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,ci,mcp"
+FULL="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,pack,ci,mcp,judges,smoke,live"
 PROFILE="default"
 CI_MODE=0
 MENU_BASE="${MENU_BASE:-e8950ea}"  # B07 메뉴 이관 기준 커밋(옛 4메뉴 axaml·NavMenuCatalog 자체 행이 있는 마지막 커밋)
 
 usage() {
-  sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 set_profile() {
   case "$1" in
     full) PROFILE=full; STAGES="$FULL" ;;
-    default) PROFILE=default; STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,ci" ;;
+    default) PROFILE=default; STAGES="contract,layers,api,inject,context,services,registry,menus,docs,windows,testbed,scenario,aot,ci,mcp" ;;
     *) echo "알 수 없는 프로필: $1 (full|default)" >&2; exit 2 ;;
   esac
 }
@@ -68,7 +70,7 @@ done
 IFS=',' read -r -a LIST <<<"$STAGES"
 [ "${#LIST[@]}" -gt 0 ] || { echo "단계가 비었습니다" >&2; exit 2; }
 for s in "${LIST[@]}"; do
-  case "$s" in contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci|judges|smoke|live) ;; *) echo "알 수 없는 단계: $s (contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci|judges|smoke|live)" >&2; exit 2 ;; esac
+  case "$s" in contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci|mcp|judges|smoke|live) ;; *) echo "알 수 없는 단계: $s (contract|layers|api|inject|context|services|registry|menus|docs|windows|testbed|scenario|aot|pack|ci|mcp|judges|smoke|live)" >&2; exit 2 ;; esac
 done
 
 mkdir -p "$LOGS" "$LOGS/verify_framework"
@@ -215,6 +217,11 @@ stage_ci() {
     return 2
   fi
   python3 -B "$tool" --root "$repo"
+}
+
+stage_mcp() {
+  python3 -B "$ROOT/test/framework/judge/mcp_smoke.py" --self-test || return 1
+  python3 -B "$ROOT/test/framework/judge/mcp_smoke.py" --all --json "$LOGS/b24/mcp_smoke.json"
 }
 
 TOTAL=0

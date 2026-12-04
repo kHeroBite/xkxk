@@ -15,7 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I 는 스크립트 폴더를 path 에 넣지 않는다
 from check_layers_parts import check_template_parts, load_dock_blob  # noqa: E402
-from check_layers_consumer import check_consumers, run_self_test as consumer_self_test  # noqa: E402
+from check_layers_consumer import check_consumers  # noqa: E402
+from check_layers_selftest import self_test  # noqa: E402 — 자체 시험 사례(B24-3 분할)
 
 HANGUL = re.compile(r"[가-힣]")
 XML_COMMENT = re.compile(r"<!--.*?-->", re.S)
@@ -180,87 +181,6 @@ def read_text(root, rel):
         return rel, None  # 작업 트리에서 지웠고 아직 커밋 전인 파일
 
 
-def self_test(rules):
-    """규칙이 실제로 위반을 잡는지(진양성)와 주석·허용 경로를 건너뛰는지(진음성)를 내장 사례로 확인한다."""
-    ok = "// 정상 헤더\nusing System;\n"
-    src, tb = "src/", "testbed/xkxk.frameworks.ui.testbed/"
-    parts, tpl = rules["template_parts"]["contract"], src + "xkxk.frameworks.ui.views/T.axaml"
-    part = lambda **kv: "// 헤더\n" + "".join(f'public const string {k} = "{v}";\n' for k, v in kv.items())
-    base = {
-        src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /></Project>\n',
-        src + "xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj": '<!-- 헤더 -->\n<Project><ProjectReference Include="..\\xkxk.frameworks.ui\\xkxk.frameworks.ui.csproj" /></Project>\n',
-        src + "xkxk.frameworks.ui.views/xkxk.frameworks.ui.views.csproj": '<!-- 헤더 -->\n<Project><ProjectReference Include="..\\xkxk.frameworks.ui.shell\\xkxk.frameworks.ui.shell.csproj" /></Project>\n',
-        src + "xkxk.frameworks.ui.data/xkxk.frameworks.ui.data.csproj": '<!-- 헤더 -->\n<Project></Project>\n',
-        parts: part(Prefix="PART_", Header="PART_Header", Pin="PART_PinButton"),
-        tpl: '<!-- 헤더 -->\n<Border x:Name="PART_Header" />\n',
-    }
-    dock = "PART_PinButton".encode("utf-16-le") + b"\0\0"
-    cases = [
-        ("정상 기준", {}, 0),
-        ("Ui→Shell using", {src + "xkxk.frameworks.ui/A.cs": "// 헤더\nusing xkxk.frameworks.ui.shell.Views;\n"}, 1),
-        ("Ui→Shell 문자열 avares", {src + "xkxk.frameworks.ui/A.cs": '// 헤더\nvar u = "avares://xkxk.frameworks.ui.shell/x";\n'}, 1),
-        ("Ui→Shell axaml", {src + "xkxk.frameworks.ui/A.axaml": '<!-- 헤더 -->\n<A xmlns:v="using:xkxk.frameworks.ui.shell.Views" />\n'}, 1),
-        ("Ui→Data 코드", {src + "xkxk.frameworks.ui/A.cs": "// 헤더\nusing xkxk.frameworks.ui.data;\n"}, 1),
-        ("Ui→Views 코드", {src + "xkxk.frameworks.ui/A.cs": "// 헤더\nusing xkxk.frameworks.ui.views;\n"}, 1),
-        ("주석 안 언급은 통과", {src + "xkxk.frameworks.ui/A.cs": "// 헤더 xkxk.frameworks.ui.shell\nint a; // xkxk.frameworks.ui.views\n/* xkxk.frameworks.ui.data */\n"}, 0),
-        ("Ui→Shell 프로젝트", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /><ProjectReference Include="..\\xkxk.frameworks.ui.shell\\xkxk.frameworks.ui.shell.csproj" /></Project>\n'}, 1),
-        ("Ui 허용 밖 패키지", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /><PackageReference Include="Dock.Avalonia" Version="1" /></Project>\n'}, 1),
-        ("Ui 빌드 전용 분석기 허용", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /><PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" IncludeAssets="runtime; build; analyzers" /></Project>\n'}, 0),
-        ("Ui PrivateAssets 없는 분석기 거부", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /><PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" /></Project>\n'}, 1),
-        ("Ui 패키지 버전 불일치", {src + "xkxk.frameworks.ui/xkxk.frameworks.ui.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.0.0" /></Project>\n'}, 1),
-        ("Shell→Views 프로젝트", {src + "xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj": '<!-- 헤더 -->\n<Project><ProjectReference Include="../xkxk.frameworks.ui.views/xkxk.frameworks.ui.views.csproj" /></Project>\n'}, 1),
-        ("Shell→Views 코드", {src + "xkxk.frameworks.ui.shell/A.cs": "using xkxk.frameworks.ui.views;\n"}, 1),
-        ("Shell 에 axaml", {src + "xkxk.frameworks.ui.shell/A.axaml": "<A />\n"}, 1),
-        ("Data→Shell 코드", {src + "xkxk.frameworks.ui.data/A.cs": "// 헤더\nusing xkxk.frameworks.ui.shell.Docking;\n"}, 1),
-        ("Views→Shell 허용", {src + "xkxk.frameworks.ui.views/xkxk.frameworks.ui.views.csproj": '<!-- 헤더 -->\n<Project><ProjectReference Include="..\\xkxk.frameworks.ui.shell\\xkxk.frameworks.ui.shell.csproj" /></Project>\n', src + "xkxk.frameworks.ui.views/A.cs": "// 헤더\nusing xkxk.frameworks.ui.shell.Views;\n"}, 0),
-        ("Data→Avalonia 패키지", {src + "xkxk.frameworks.ui.data/xkxk.frameworks.ui.data.csproj": '<!-- 헤더 -->\n<Project><PackageReference Include="Avalonia" Version="12.1.4" /></Project>\n'}, 1),
-        ("Data→Avalonia 코드", {src + "xkxk.frameworks.ui.data/A.cs": "// 헤더\nusing Avalonia.Controls;\n"}, 1),
-        ("Data→Shell 프로젝트", {src + "xkxk.frameworks.ui.data/xkxk.frameworks.ui.data.csproj": '<!-- 헤더 -->\n<Project><ProjectReference Include="..\\xkxk.frameworks.ui.shell\\xkxk.frameworks.ui.shell.csproj" /></Project>\n'}, 1),
-        ("신규 파일 301줄", {src + "xkxk.frameworks.ui/A.cs": ok + "\n" * 299}, 1),
-        ("신규 파일 300줄 통과", {src + "xkxk.frameworks.ui/A.cs": ok + "\n" * 298}, 0),
-        ("헤더 없음", {src + "xkxk.frameworks.ui/A.cs": "using System;\n"}, 1),
-        ("영문 헤더", {src + "xkxk.frameworks.ui/A.cs": "// english only\n"}, 1),
-        ("BOM 뒤 헤더 통과", {src + "xkxk.frameworks.ui/A.cs": "﻿// 정상 헤더\n"}, 0),
-        ("Shell 기존 파일은 헤더 면제", {src + "xkxk.frameworks.ui.shell/A.cs": "using System;\n"}, 0),
-        ("Shell 301줄", {src + "xkxk.frameworks.ui.shell/A.cs": "using System;\n" * 301}, 1),
-        ("Shell 300줄 통과", {src + "xkxk.frameworks.ui.shell/A.cs": "using System;\n" * 300}, 0),
-        ("Shell axaml 301줄", {src + "xkxk.frameworks.ui.shell/A.axaml": "\n" * 301}, 2),
-        ("Shell PART_ 리터럴", {src + "xkxk.frameworks.ui.shell/A.cs": 'var n = "PART_Header";\n'}, 1),
-        ("Shell 선택자 안 PART_", {src + "xkxk.frameworks.ui.shell/A.cs": 'var n = "#PART_Header";\n'}, 1),
-        ("Shell 주석 PART_ 통과", {src + "xkxk.frameworks.ui.shell/A.cs": "// 템플릿 PART_Header\nint a;\n"}, 0),
-        ("Shell 계약 상수 통과", {src + "xkxk.frameworks.ui.shell/A.cs": "var n = TemplateParts.Header;\n"}, 0),
-        ("계약 파일 없음", {parts: None}, 1),
-        ("계약 상수 없음", {parts: part(Prefix="PART_")}, 1),
-        ("계약 값이 PART_ 아님", {parts: part(Header="Header")}, 1),
-        ("계약 이름이 어디에도 없음", {parts: part(Ghost="PART_Ghost")}, 1),
-        ("axaml 주석 안 정의는 불인정", {tpl: '<!-- 헤더 x:Name="PART_Header" -->\n<Border />\n'}, 1),
-        ("axaml 선택자만 있으면 불인정", {tpl: '<!-- 헤더 -->\n<Style Selector="Border#PART_Header" />\n'}, 1),
-        ("Name= 정의 통과", {tpl: '<!-- 헤더 -->\n<Border Name="PART_Header" />\n'}, 0),
-        ("Testbed→프레임워크 허용·헤더 통과", {tb + "x.csproj": '<!-- 헤더 -->\n<Project><ProjectReference Include="..\\..\\src\\xkxk.frameworks.ui.shell\\xkxk.frameworks.ui.shell.csproj" /></Project>\n', tb + "A.cs": "// 헤더\\nusing xkxk.frameworks.ui.shell;\\n"}, 0),
-        ("Testbed 헤더 없음", {tb + "A.cs": "using System;\\n"}, 1),
-        ("Shell→Testbed 코드", {src + "xkxk.frameworks.ui.shell/A.cs": "using xkxk.frameworks.ui.testbed;\\n"}, 1),
-        ("Views→Testbed 프로젝트", {src + "xkxk.frameworks.ui.views/xkxk.frameworks.ui.views.csproj": '<!-- 헤더 -->\n<Project><ProjectReference Include="..\\..\\testbed\\xkxk.frameworks.ui.testbed\\xkxk.frameworks.ui.testbed.csproj" /></Project>\n'}, 1),
-        ("Dock 이름의 앞부분만 일치", {parts: part(Pin="PART_Pin")}, 1),
-    ]
-    failed = 0
-    for name, extra, expected in cases:
-        got = len(check_all({k: v for k, v in {**base, **extra}.items() if v is not None}, rules, dock))
-        passed = (got > 0) == (expected > 0)
-        failed += 0 if passed else 1
-        print(f"{'ok  ' if passed else 'FAIL'} {name} 위반={got}")
-    missing = check_all({}, rules)
-    if len(missing) != 5:
-        failed += 1
-        print(f"FAIL 필수 프로젝트·계약 누락 위반={len(missing)}")
-    no_dock = check_all(base, rules)
-    if len(no_dock) != 1 or "Dock 패키지" not in no_dock[0]:
-        failed += 1
-        print(f"FAIL Dock 패키지 부재는 위반이어야 한다 위반={len(no_dock)}")
-    failed += consumer_self_test(rules)
-    print(f"self_test cases={len(cases) + 2} failed={failed}")
-    return 0 if failed == 0 else 1
-
-
 def main():
     started = time.perf_counter()
     if hasattr(sys.stdout, "reconfigure"):
@@ -275,7 +195,7 @@ def main():
         rules = json.load(f)
 
     if args.self_test:
-        rc = self_test(rules)
+        rc = self_test(rules, check_all)
     else:
         try:
             # NTFS 입출력은 대기가 대부분이라 스레드로 나눠 처리한다

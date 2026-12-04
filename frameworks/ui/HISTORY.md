@@ -4,6 +4,14 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-04 — 별별UI B24-3 소비자 지원 MCP 서버·층 규칙·사내 피드 MCP 게시(O4, batch 3/4, conv_179634161261)
+- MCP 서버. `xkxk.frameworks.ui.mcp` 1.0.0 을 만들었다. dotnet tool(명령 `xkxkui-mcp`), net11.0, ModelContextProtocol 2.4.0 이다. 도구 6종은 search_docs·get_api·explain_diagnostic·validate_manifest·new_project_guide·get_version_info 이다.
+- 게시. 사내 피드 targets 는 12개이고 서버에 게시했다. 저장소 밖 경로에서 dnx 실행 rc 0 을 실측했다.
+- 층 규칙. `check_layers` 에 mcp 규칙을 넣고 파일을 분할해 selftest 가 51건이 됐다. `classify_layers` 는 Tool 층을 추가했고 LAYERS 는 914건이다.
+- 검사. `pack_check` 에 MCP 검사를 넣었다(36). `mcp_smoke` 17건, self-test 4건이다.
+- 판정기. AC-1408 신선도 비교를 소비 대상 패키지로 한정했다(기준 완화가 아니며 사례를 포함한다). AC-1413 판정기를 신설해 저장소 밖 근거를 검사한다(self-test 29사례).
+- CI. `ci_job` 에 clone 깊이 기록을 넣었다.
+
 ## 2026-12-04 — 별별UI B24-2 사내 피드 실게시·서버 소비·ohoops 통지 준비(O4, batch 2/4, conv_179634161261)
 - 게시. 사내 피드에 11개 패키지를 게시했다. xkxk 그룹 NuGet 중복 게시는 껐다(`logs/b24/nuget_duplicates_setting.md`).
 - 빌드 도구. `build_desktop.sh`·`build_browser.sh`·`build_android.sh` 에 `PD_FEED=local|server` 를 넣었다(`PD_PKG=1` 일 때만). `server` 와 진단판을 함께 주면 빌드하지 않고 rc 2 로 멈춘다. 설정이 없으면 rc 3 이다.

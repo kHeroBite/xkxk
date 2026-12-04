@@ -1,9 +1,9 @@
-# 별별UI 로컬 피드(nupkg) 검사기 — 10개 패키지(라이브러리 8·템플릿·생성기) id·판·nuspec 메타·내부 의존 판·lib dll·docs 동봉·셸 buildTransitive·템플릿·생성기 구성·Avalonia.Browser·시험대 패키지 부재·판 번호 드리프트를 판정한다(B17 D12·B23)
+# 별별UI 로컬 피드(nupkg) 검사기 — 11개 패키지(라이브러리 8·템플릿·생성기·MCP 도구) id·판·nuspec 메타·내부 의존 판·lib dll·docs 동봉·셸 buildTransitive·템플릿·생성기 구성·Avalonia.Browser·시험대 패키지 부재·판 번호 드리프트를 판정한다(B17 D12·B23)
 """사용: pack_check.py <피드 폴더…> [--expect-version V] [--docs-root docs] [--root <영역 루트>] [--json <출력>] | --self-test
 피드마다 ① 8개 `<id>.<V>.nupkg`·nuspec id/version/authors·description 한글 ② xkxk.* 내부 의존 같은 판 ③ `lib/<tfm>/<id>.dll`
 ④ xkxk.frameworks.ui 의 docs/ 집합(_repo 제외) = 저장소 docs, md 상대 링크 전부 패키지 안에서 해석, readme=docs/README.md
 ⑤ 셸 buildTransitive targets(_ILLinkSuppressions)·억제 XML ⑥ Avalonia.Browser 12.1.4-pd.1 존재·시험대/소비자 패키지 없음.
-⑦ (B23) 템플릿·생성기 2개 — ①② 공통 nuspec 판정 + pack_check_b23.py(Template 형식·content/, 분석기 DLL 9·ko 위성·props·lib 없음).
+⑦ (B23) 템플릿·생성기 2개 — ①② 공통 nuspec 판정 + pack_check_b23.py(Template 형식·content/, 분석기 DLL 9·ko 위성·props·lib 없음). (B24) MCP 도구 1개 — pack_check_mcp.py(DotnetTool·명령 xkxkui-mcp·생성기 DLL·ko 위성).
 전역: testbed props XkxkUiPackageVersion = src props PackageVersion = V. 종료코드 0 PASS·1 FAIL·2 입력 오류.
 끝 줄: pack_check feeds=N packages=N docs=N links=N errors=N result=PASS|FAIL rc=N
 """
@@ -11,7 +11,7 @@ import argparse, json, os, posixpath, re, shutil, sys, tempfile, urllib.parse, z
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import pack_check_b23 as B23  # noqa: E402 — 템플릿·생성기 판정(B23)
+import pack_check_b23 as B23, pack_check_mcp as MC  # noqa: E401,E402 — 템플릿·생성기 판정(B23)·MCP 도구 판정(B24)
 
 LIBS = ["xkxk.frameworks.ui" + s for s in ("", ".data", ".fonts", ".shell", ".views", ".hosting.desktop", ".hosting.browser", ".hosting.android")]
 DOCS_PKG = "xkxk.frameworks.ui"
@@ -122,7 +122,7 @@ def check_feed(feed, ver, docs_root, stat):
     errs += [f"시험대·소비자 패키지가 피드에 있다: {f}" for f in files if f.lower().startswith(TESTBED_PREFIX)]
     if BROWSER_PKG not in files:
         errs.append(f"{BROWSER_PKG} 없음")
-    for pid in LIBS + list(B23.PKGS):
+    for pid in LIBS + list(B23.PKGS) + list(MC.PKGS):
         fn = f"{pid}.{ver}.nupkg"
         if fn not in files:
             errs.append(f"{fn} 없음")
@@ -143,8 +143,8 @@ def check_feed(feed, ver, docs_root, stat):
                 for did, dv in nus["deps"]:
                     if did.lower().startswith("xkxk.") and dep_ver(dv) != ver:
                         errs.append(f"{fn}: 내부 의존 {did} 판 {dv} ≠ {ver}")
-                if pid in B23.PKGS:
-                    B23.check(z, pid, fn, nus, errs)
+                if pid in B23.PKGS or pid in MC.PKGS:
+                    (B23 if pid in B23.PKGS else MC).check(z, pid, fn, nus, errs)
                 elif not any(re.fullmatch(r"lib/[^/]+/%s\.dll" % re.escape(pid), n) for n in z.namelist()):
                     errs.append(f"{fn}: lib/<tfm>/{pid}.dll 없음")
                 if pid == DOCS_PKG:
@@ -220,6 +220,7 @@ def _make_root(base, tb_ver=V):
 def _make_feed(feed, docs, mut=""):
     os.makedirs(feed)
     B23.make(feed, V, _nuspec, mut)
+    MC.make(feed, V, _nuspec, mut)
     for extra in [BROWSER_PKG] * (mut != "no_browser") + [f"{TESTBED_PREFIX}.consumer.{V}.nupkg"] * (mut == "testbed_pkg"):
         _w(os.path.join(feed, extra), "")
     for pid in LIBS:
@@ -259,7 +260,7 @@ def self_test():
              ("bad_xml", V, 1, "XML 오류", "셸 억제 XML 깨짐"), ("no_browser", V, 1, BROWSER_PKG, "Avalonia.Browser 없음"),
              ("testbed_pkg", V, 1, "시험대·소비자 패키지", "시험대·소비자 패키지 존재"),
              ("", "0.1.0-alpha.0", 1, "판 드리프트", "시험대 props 판 드리프트"), ("no_feed", V, 2, "피드 폴더 없음", "피드 폴더 없음(입력 오류)")]
-    cases += [(m, V, want, word, name) for m, want, word, name in B23.CASES]
+    cases += [(m, V, want, word, name) for m, want, word, name in B23.CASES + MC.CASES]
     fails = 0
     for i, (mut, tb_ver, want, word, name) in enumerate(cases, 1):
         base = tempfile.mkdtemp(prefix="pack_check_st_")

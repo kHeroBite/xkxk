@@ -9,6 +9,9 @@
     <Project Path="src/xkxk.frameworks.ui.hosting.android/xkxk.frameworks.ui.hosting.android.csproj" />
     <Project Path="src/xkxk.frameworks.ui.fonts/xkxk.frameworks.ui.fonts.csproj" />
   </Folder>
+  <Folder Name="/mcp/">
+    <Project Path="mcp/xkxk.frameworks.ui.mcp/xkxk.frameworks.ui.mcp.csproj" />
+  </Folder>
   <Folder Name="/testbed/">
     <Project Path="testbed/xkxk.frameworks.ui.testbed/xkxk.frameworks.ui.testbed.csproj" />
     <Project Path="testbed/xkxk.frameworks.ui.testbed.desktop/xkxk.frameworks.ui.testbed.desktop.csproj" />

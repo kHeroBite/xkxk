@@ -1,0 +1,57 @@
+<!-- 별별UI MCP 도구(xkxkui-mcp) — 문서·공개 API·진단·매니페스트 검증을 stdio MCP 로 내주는 dotnet tool(부록 a21 §6, UADR-0029) -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 층 규칙(a21 §6.2): 생성기·Roslyn·MCP SDK·Hosting 만 참조한다. Avalonia·프레임워크 나머지 층·호스팅·시험대·템플릿은 참조하지 않는다.
+       실행 도구라 PublicAPI 파일을 두지 않는다(a21 §6.3). 소비자와의 계약은 도구 6종의 이름·인자·결과 JSON 이다 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>xkxk.frameworks.ui.mcp</RootNamespace>
+    <AssemblyName>xkxk.frameworks.ui.mcp</AssemblyName>
+    <RollForward>LatestMajor</RollForward>
+    <InvariantGlobalization>false</InvariantGlobalization>
+
+    <!-- dotnet tool 패키지(a21 §6.1). 소비자는 dnx 또는 tool manifest 로 실행한다 -->
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>xkxkui-mcp</ToolCommandName>
+    <PackageId>xkxk.frameworks.ui.mcp</PackageId>
+    <Title>xkxk.frameworks.ui MCP server</Title>
+    <Description>별별UI(xkxk.frameworks.ui) MCP 서버(stdio) — 문서 검색·공개 API 명세·진단 설명·매니페스트 검증·새 프로젝트 안내·판 정보를 AI 도구에 내줍니다.</Description>
+    <Authors>xkxk</Authors>
+    <Company>xkxk</Company>
+    <Product>별별UI</Product>
+    <PackageTags>xkxk;별별UI;mcp;avalonia;ui</PackageTags>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <!-- 판은 src/Directory.Build.props 의 PackageVersion 을 그대로 읽는다(템플릿 패키지와 같은 방식, 판 한 곳 관리) -->
+    <XkxkUiSrcProps>$(MSBuildThisFileDirectory)../../src/Directory.Build.props</XkxkUiSrcProps>
+    <PackageVersion>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('$(XkxkUiSrcProps)')), '(?s)^.*?&lt;PackageVersion&gt;([^&lt;]+)&lt;/PackageVersion&gt;.*$', '$1'))</PackageVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 판 근거: nuget.org 조회 2026-12-04 — ModelContextProtocol 2.4.0(2026-11-07 게시, 최신 안정판), Microsoft.Extensions.Hosting 11.0.0(최신 안정판) -->
+    <PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
+    <!-- 생성기가 컴파일된 Roslyn 판(5.0.0)과 같게 둔다. 매니페스트 검증 때 CSharpGeneratorDriver 로 실제 생성기를 돌린다 -->
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 분석기 어셈블리를 일반 참조로 가져와 생성기 형식(XkxkUiGenerator)을 직접 실행한다. 생성기 규칙을 다시 구현하지 않는다(a21 §6.4) -->
+    <ProjectReference Include="../../src/xkxk.frameworks.ui.generators/xkxk.frameworks.ui.generators.csproj" />
+  </ItemGroup>
+
+  <!-- 임베디드 데이터(a21 §6.5): 문서·공개 API 목록·생성기 출시 진단 목록. 패키지 판과 문서 판이 항상 같다 -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../docs/**/*.md" LogicalName="docs/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/**/PublicAPI.Shipped.txt" Exclude="../../src/**/bin/**;../../src/**/obj/**" LogicalName="publicapi/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../src/xkxk.frameworks.ui.generators/AnalyzerReleases.Shipped.md;../../src/xkxk.frameworks.ui.generators/AnalyzerReleases.Unshipped.md" LogicalName="generator/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="XkxkUiPackageVersion" Value="$(PackageVersion)" />
+  </ItemGroup>
+
+</Project>

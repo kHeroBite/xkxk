@@ -22,7 +22,7 @@
 | 러너 등록 | 가능 | GitLab 16+ 방식 `POST /api/v4/user/runners`(runner_type=project_type, tag_list=xkxk-win-shell) → 러너 인증 토큰 → `gitlab-runner register --non-interactive` |
 | pwsh | 가능(관리자 불필요) | PowerShell 7 공식 zip 을 사용자 폴더에 풀어 러너 프로세스 PATH 앞에 둔다 |
 | CI verify | 가능 | push 로 파이프라인 생성 → `xkxk_ui_verify` success 를 API 로 확인 |
-| 사내 피드 | 가능 | GitLab 프로젝트 NuGet 레지스트리(a17 §3.2). HTTP 허용 여부는 실측(§5) |
+| 사내 피드 | 가능 | GitLab 프로젝트 NuGet 레지스트리(a17 §3.2). HTTP 소스라 사내 소스에 `allowInsecureConnections` 가 필요함을 B24-2 실측으로 확인(§5.1) |
 | CI 변수 | 가능 | API `POST /projects/:id/variables`(masked) 로 `XKXK_FEED_*` 4키 |
 
 - 실측 사실: GitLab CE 19.5.3(서버 172.10.74.2, rootless Docker 컨테이너), 웹 `http://172.10.74.2:8931`, SSH 2424. pd-front 키로 SSH 인증 성공. `gh` 로그인 계정이 xkxk 저장소 admin. Windows 사용자는 관리자가 아니고 `pwsh` 가 없다(powershell.exe 5.1 만).
@@ -108,10 +108,11 @@
 | ① 게시 | `dotnet nuget push <pkg> --source xkxk-feed --configfile <cfg>`(`tools/publish_feed.sh`) | rc 1(HTTP 원본 push 거부) | 성공(11개 게시) | 게시 쪽 nuget.config 사내 소스에 속성 |
 | ② 복원 | `dotnet restore`(서버 소비 `pack_consume.sh --feed server`, 시험대 빌드 `PD_PKG=1 PD_FEED=server` 포함) | rc 1, NU1302 | rc 0 | 소비자 nuget.config 사내 소스에 속성 |
 | ③ 템플릿 설치 | `dotnet new install xkxk.frameworks.ui.templates::1.0.0` | rc 103(안전하지 않은 소스라 검색 안 함) | rc 103(속성만으로는 안 됨) | **`--force` 를 붙인다.** `--force` 면 속성과 무관하게 rc 0 |
-| ④ 도구 실행 | `dotnet dnx <pkg>@<판> --yes --configfile <cfg>`(`dotnet tool install` 도 같음) | rc 1(HTTP 원본 거부) | 소스 접근 성공 | 사내 소스에 속성 + `--configfile`. 실제 도구 설치·실행 확인은 B24-3 MCP 게시 뒤 |
+| ④ 도구 실행 | `dotnet dnx <pkg>@<판> --yes --configfile <cfg>`(`dotnet tool install` 도 같음) | rc 1(HTTP 원본 거부) | 성공 — B24-3 실측 `dotnet dnx xkxk.frameworks.ui.mcp@1.0.0 --yes --configfile nuget.config` rc 0(18.8초) | 사내 소스에 속성 + `--configfile`. 실측은 저장소 밖 빈 폴더·격리 `NUGET_PACKAGES` 에서 `new_project_guide` 견본 nuget.config(주소·사용자 이름만 실제 값, 토큰은 `%XKXK_FEED_READ_TOKEN%` 환경변수)로 했다. initialize `xkxkui-mcp` 1.0.0, tools/list 6종, `get_version_info` 1.0.0, `validate_manifest`(깨진 JSON) → XKUIGEN001, stdout 오염 0(증거 `logs/b24/mcp_external.json`) |
 | (별도) CI 러너 | CI publish·consume 수동 작업 | 이번 실측에 없음 | 이번 실측에 없음 | CI 쪽 설정은 위 ①② 와 같은 임시 nuget.config 를 쓴다(실측은 미확인) |
 
-- 게시 결과(2026-12-04): 11개 — 1.0.0 10개(`xkxk.frameworks.ui`·`.data`·`.fonts`·`.shell`·`.views`·`.hosting.desktop`·`.hosting.browser`·`.hosting.android`·`.templates`·`.generators`)와 `Avalonia.Browser` 12.1.4-pd.1. 판정 도구 `tools/gitlab_ctl_check_feed.py`(`gitlab_ctl.py check AC-1407`·`AC-1408` 이 부름)가 packages API 를 `feed_config.py targets` 와 대조해 1.0.0 판 11개 중 11개·누락 0 으로 AC-1407 PASS(증거 `logs/b24/check_AC-1407.json`).
+- 게시 결과(2026-12-04): 11개 — 1.0.0 10개(`xkxk.frameworks.ui`·`.data`·`.fonts`·`.shell`·`.views`·`.hosting.desktop`·`.hosting.browser`·`.hosting.android`·`.templates`·`.generators`)와 `Avalonia.Browser` 12.1.4-pd.1. 판정 도구 `tools/gitlab_ctl_check_feed.py`(`gitlab_ctl.py check AC-1407`·`AC-1408`·`AC-1413` 이 부름)가 packages API 를 `feed_config.py targets` 와 대조해 1.0.0 판 11개 중 11개·누락 0 으로 AC-1407 PASS. B24-3 에서 targets 가 MCP 도구를 더해 12개가 됐고, `publish_feed.sh` rc 0 으로 새로 생긴 것은 `xkxk.frameworks.ui.mcp` 1.0.0 하나다. 재판정 AC-1407 12/12·누락 0 PASS(증거 `logs/b24/check_AC-1407.json`).
+- MCP 외부 실행: 같은 판정 도구의 AC-1413 이 피드의 `xkxk.frameworks.ui.mcp` 1.0.0 존재와 `logs/b24/mcp_external.json`(rc 0·initialize·도구 6종·오염 0, 실측 시각 ≥ 게시 시각)을 확인해 PASS(증거 `logs/b24/check_AC-1413.json`).
 - 서버 소비: `logs/b24/pack_consume_server/pack_consume.json` rc 0·residual 0(최소 소비자·스모크·시험대 데스크톱·웹 제품판 서버 피드 빌드). 같은 판정 도구로 AC-1408 PASS(증거 `logs/b24/check_AC-1408.json`).
 - ohoops 판정: `tools/ohoops_notice.py check` READY(AC-1409 PASS, 알림문 `logs/b24/ohoops_notice.md`).
 - 같은 판 재게시: `--skip-duplicate` 가 없으면 409 Conflict·rc 1, 있으면 "이미 있음"·rc 0(서버 내용 불변)이다(그룹 중복 게시 허용 끔, §5).
@@ -126,9 +127,9 @@
 | 항목 | 값 |
 |---|---|
 | 폴더 | `mcp/xkxk.frameworks.ui.mcp/`(영역 안, `templates/` 와 같은 급의 배포 도구 폴더) |
-| 형태 | 공식 C# SDK `ModelContextProtocol` + `Microsoft.Extensions.Hosting` 로 만든 stdio 서버, dotnet tool(`PackAsTool`) |
-| 패키지 | PackageId `xkxk.frameworks.ui.mcp`, ToolCommandName `xkxkui-mcp`, 판은 라이브러리와 같은 1.0.0 |
-| 대상 프레임워크 | net11.0(영역 SDK 11.0.100) |
+| 형태 | 공식 C# SDK `ModelContextProtocol` 2.4.0 + `Microsoft.Extensions.Hosting` 11.0.0 으로 만든 stdio 서버, dotnet tool(`PackAsTool`). 매니페스트 검증용 `Microsoft.CodeAnalysis.CSharp` 5.0.0(생성기가 컴파일된 Roslyn 판과 같음) |
+| 패키지 | PackageId `xkxk.frameworks.ui.mcp`, ToolCommandName `xkxkui-mcp`, 판은 `src/Directory.Build.props` 의 PackageVersion 을 그대로 읽어 라이브러리와 같다(1.0.0) |
+| 대상 프레임워크 | net11.0(영역 SDK 11.0.100), `RollForward=LatestMajor` |
 | 배포 | 같은 사내 피드. 소비자는 `dnx`(또는 tool manifest `dotnet tool run`)로 실행 |
 | 등록 | 소비 제품 `.mcp.json` `{"mcpServers":{"xkxkui":{"type":"stdio","command":…,"args":[…]}}}` |
 | 출력 규칙 | stdout 에는 MCP 메시지만, 로그는 stderr 로 |
@@ -140,7 +141,7 @@
 - 참조 금지: Avalonia 패키지, 프레임워크 나머지 층(`xkxk.frameworks.ui`·`.data`·`.shell`·`.views`·`.fonts`), 호스팅 라이브러리, 시험대·시험대 실행 프로젝트, 템플릿.
 - 거꾸로 어떤 층도 MCP 프로젝트를 참조하지 못한다.
 - 파일마다 300줄 이하·첫 줄 한국어 헤더 주석이다.
-- 층 정본은 `../../04_기술스택/02_소스구조_분할규칙.md` §11.1, 검사는 `tools/check_layers.py`(규칙 `tools/check_layers_rules.json`, B24-3 에 mcp 층 규칙과 자기 시험 사례 추가)다.
+- 층 정본은 `../../04_기술스택/02_소스구조_분할규칙.md` §11.1, 검사는 `tools/check_layers.py`(규칙 `tools/check_layers_rules.json`)다. B24-3 규칙(2026-12-04 실물 대조): `xkxk.frameworks.ui.mcp` 항목이 path `mcp/xkxk.frameworks.ui.mcp`, 금지 프로젝트 13개(프레임워크 5층·호스팅 3·시험대 4·템플릿), 금지 패키지 `^Avalonia`·`^Dock\.`·`^xkxk\.`, 허용 패키지 판 고정(`ModelContextProtocol` 2.4.0·`Microsoft.Extensions.Hosting` 11.0.0·`Microsoft.CodeAnalysis.CSharp` 5.0.0), 코드에서 generators·mcp 밖 `xkxk.frameworks.ui`·Avalonia·Dock `using` 금지를 둔다. 반대 방향은 프레임워크 층·호스팅·생성기·시험대 항목의 금지 프로젝트에 MCP 가 들어 있다. 검사 범위(scan_paths)에 `mcp` 를 넣었다. 영역 `AGENTS.md` 5절 층 표에도 같은 행이 있다.
 
 ### 6.3 공개 API 대상 아님
 
@@ -158,6 +159,8 @@
 | `new_project_guide` | `host`(desktop·browser·android), `name` | 명령(`dotnet new xkxkui` 등)·nuget.config·PackageReference 판 |
 | `get_version_info` | 없음 | `{version, packages[], compat_rules}` |
 
+- 구현(2026-12-04 실물 대조): `Tools/DocsTools.cs`(`search_docs`)·`ApiTools.cs`(`get_api`)·`DiagnosticTools.cs`(`explain_diagnostic`)·`ManifestTools.cs`(`validate_manifest`)·`ProjectTools.cs`(`new_project_guide`·`get_version_info`). 6종 모두 `[McpServerTool(ReadOnly = true, Idempotent = true, OpenWorld = false)]` 다. 데이터는 `Data/EmbeddedDocs.cs`, 매니페스트 검증은 `Data/ManifestValidator.cs` 가 생성기 프로젝트 참조로 실제 생성기를 돌린다.
+- `new_project_guide` 의 사내 피드 안내 견본 규칙(§5.1 실측 반영): nuget.config 의 사내 소스(`xkxk-feed`) 한 줄에만 `allowInsecureConnections="true"` 를 두고 nuget.org 등 다른 소스에는 두지 않는다. 템플릿 설치 명령은 `dotnet new install xkxk.frameworks.ui.templates::<판> --force` 다.
 - 자체 확인 `xkxkui-mcp --self-test` 는 6종을 내부 호출해 rc 0(통과)·1(실패)을 낸다.
 - 스모크 시험 `test/framework/judge/mcp_smoke.py`(B24-3)는 stdio JSON-RPC 로 initialize·tools/list·6도구 호출·매니페스트 3사례(시험대 정상, 오류 2종 — XKUIGEN 진단)를 판정한다.
 
@@ -165,10 +168,12 @@
 
 - 빌드 때 EmbeddedResource 로 넣는다: 영역 `docs/**/*.md`(README·01~10·api/), 라이브러리 `src/**/PublicAPI.Shipped.txt`, 생성기 `AnalyzerReleases.Shipped.md`. 패키지 판과 문서 판이 항상 같다.
 - SDK 사용 형태 출처: https://github.com/modelcontextprotocol/csharp-sdk/blob/main/docs/concepts/getting-started.md (`AddMcpServer().WithStdioServerTransport().WithToolsFromAssembly()`, `[McpServerToolType]`·`[McpServerTool]`).
-- stdio 규칙 출처: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio (규격 판 번호 2026-07-28 은 추정, B24-3 에서 확인).
+- stdio 규칙 출처: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio (규격 판 번호 2026-07-28 은 추정이며 확인하지 않았다). B24-3 시험의 initialize 는 시험 클라이언트가 보낸 프로토콜 판 2025-06-18 로 협상됐다(odev-3 보고, 클라이언트 요청 판은 `test/framework/judge/mcp_smoke.py` 의 initialize 인자. `logs/b24/mcp_external.json` 에는 판 필드가 없다).
 - Claude Code 프로젝트 등록 형식 출처: https://code.claude.com/docs/en/mcp
 - `dnx`(.NET 10.0.100+ 에서 도구를 설치 없이 실행) 출처: https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters
-- **미확인**: SDK 최신 안정판 번호·net11 호환·`PackageType McpServer`·`.mcp/server.json` 공식 절차. B24-3 첫 작업에서 nuget.org 실측으로 확정하고 판·출처를 이 절에 적는다.
+- SDK 판(B24-3 확정): nuget.org 조회 2026-12-04 기준 `ModelContextProtocol` 2.4.0(2026-11-07 게시, 최신 안정판)·`Microsoft.Extensions.Hosting` 11.0.0(최신 안정판)·`Microsoft.CodeAnalysis.CSharp` 5.0.0(생성기와 같은 판). 근거는 csproj 주석에 남겼다. net11.0 으로 빌드되고 PackageId `xkxk.frameworks.ui.mcp` 1.0.0 으로 사내 피드에 게시됐다.
+- 저장소 밖 실행: `dotnet dnx xkxk.frameworks.ui.mcp@1.0.0 --yes --configfile nuget.config` 가 rc 0 이다(§5.1 ④, AC-1413 PASS).
+- **미확인**: `PackageType McpServer`·`.mcp/server.json` 공식 절차는 쓰지 않았고 확인하지 않았다.
 
 ## 7. 블라인드 소비 시험(D-B24-8)
 
@@ -206,6 +211,6 @@
 - CI clone 깊이 20 때문에 기준 커밋 a461bf0 이 밀리면 pack 기준판 생성이 rc 2 로 멈추던 한계는 B24-2 에서 pack 작업 `GIT_DEPTH: 0` 으로 풀었다(§5.1).
 - 사내 피드에 진단판이 없어 서버 피드로는 진단판 빌드를 할 수 없다(§5, UTODO-0114).
 - `dotnet new install` 은 HTTP 소스에 `--force` 가 필요하다(§5.1). 소비자가 빠뜨리기 쉬워 소비자 문서에 반드시 적는다(B24-4).
-- HTTP 소스 차단은 B24-2 에서 실측으로 확인했다(§5.1). MCP SDK 판·도구 패키지 설치는 실측 전이라 미확인이다. 피드 토큰 권한은 B24-1 에서 패키지 레지스트리 권한 배포 토큰으로 확정했다(§3.1). 실측 결과가 이 설계와 어긋나면 이 문서를 먼저 고친다.
+- HTTP 소스 차단은 B24-2 에서 실측으로 확인했다(§5.1). MCP SDK 판은 B24-3 에서 확정했고(§6.5), 저장소 밖 `dotnet dnx` 실행도 rc 0 으로 확인했다(§5.1 ④, AC-1413). 남은 한계는 `PackageType McpServer`·`.mcp/server.json` 공식 절차를 쓰지 않은 점과 MCP 규격 판 번호(2026-07-28)가 추정인 점이다(§6.5). 피드 토큰 권한은 B24-1 에서 패키지 레지스트리 권한 배포 토큰으로 확정했다(§3.1). 실측 결과가 이 설계와 어긋나면 이 문서를 먼저 고친다.
 - 사용자 원문의 "oops" 는 ohoops 다(2026-12-04 사용자 결정으로 확인, §3).
 - 모노레포라 GitLab 권한·공개 범위를 영역별로 나눌 수 없다(§3 저장소 경계).

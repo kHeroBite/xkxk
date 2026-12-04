@@ -3,7 +3,7 @@
 """
 사용: python3 tools/classify_layers.py [--check] [--json 경로] [--root 저장소]
   기본: LAYERS.md 재생성. --check: 기록된 분류와 다르면 rc=1. --json: 파일별 근거·참조 간선을 JSON 으로도 쓴다.
-분류(먼저 걸린 것): Host 호스트 프로젝트 / Testbed 시험대 프로젝트(testbed/) / Ui xkxk.frameworks.ui / Views axaml·코드비하인드·Views·Themes·Input·Documents 의 Avalonia 코드·벤치·갤러리 /
+분류(먼저 걸린 것): Tool MCP 도구(mcp/) / Host 호스트 프로젝트 / Testbed 시험대 프로젝트(testbed/) / Ui xkxk.frameworks.ui / Views axaml·코드비하인드·Views·Themes·Input·Documents 의 Avalonia 코드·벤치·갤러리 /
   Diag 그 밖의 Diagnostics / Data Avalonia·Dock.Avalonia 무참조이고 참조 형식도 전부 Data(닫힘 계산) / Control 나머지.
 예외는 같은 폴더 classify_layers_overrides.json 에 사유와 함께 둔다. 소스는 읽기만 한다. 형식 참조는 정규식 근사이고 빌드가 최종 판정이다.
 """
@@ -15,23 +15,10 @@ import sys
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 
-SRC, ROOTS, TESTBED = "src", ("src", "testbed"), "xkxk.frameworks.ui.testbed"  # 시험대는 src 밖 testbed/ 에 있다
-HOSTS = ("xkxk.frameworks.ui.hosting.desktop", "xkxk.frameworks.ui.hosting.browser", "xkxk.frameworks.ui.hosting.android")
-SHELL = "xkxk.frameworks.ui.shell"
-FIXED = {"xkxk.frameworks.ui": "Ui", "xkxk.frameworks.ui.views": "Views", "xkxk.frameworks.ui.data": "Data"}
-SKIP = {"bin", "obj", ".vs", "node_modules", "__pycache__"}
-TOKEN = re.compile(r"(?s)@\"(?:[^\"]|\"\")*\"|\"\"\".*?\"\"\"|\$@?\"|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])+'|//[^\n]*|/\*.*?\*/")
-DECL = re.compile(r"\b(class|struct|interface|enum|record(?:\s+(?:struct|class))?|delegate\s+[\w<>\[\],\s?.]+?)\s+([A-Z_]\w*)")
-ACCESS = re.compile(r"\b(public|internal|private|protected)\b")
-USING = re.compile(r"^\s*(?:global\s+)?using\s+(static\s+)?(?:(\w+)\s*=\s*)?([\w.]+)\s*;", re.M)
-NS = re.compile(r"^\s*namespace\s+([\w.]+)", re.M)
-IDENT = re.compile(r"[A-Za-z_]\w*")
-XMLNS = re.compile(r"xmlns:(\w+)=\"using:([\w.]+)")
-XCLASS = re.compile(r"x:Class=\"([\w.]+)\"")
-XAML_COMMENT = re.compile(r"(?s)<!--.*?-->")
-AVARES = re.compile(r"avares://([\w.]+)/([\w./#-]*)")
-LINE_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
-DEP_PATTERNS = {"avalonia": re.compile(r"\bAvalonia\b"), "dock_model": re.compile(r"\bDock\.Model\b"), "dock_avalonia": re.compile(r"\bDock\.(Avalonia|Settings)\b")}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python -I 는 스크립트 폴더를 path 에 넣지 않는다
+from classify_layers_consts import (  # noqa: E402 — 상수·정규식 표(B24-3 분리)
+    ROOTS, TESTBED, MCP, HOSTS, SHELL, FIXED, SKIP, TOKEN, DECL, ACCESS, USING, NS, IDENT, XMLNS, XCLASS, XAML_COMMENT, AVARES,
+    LINE_COMMENT, DEP_PATTERNS)
 
 
 def clean_cs(text):
@@ -133,6 +120,8 @@ def initial_layer(rel, info, overrides):
         return overrides[key]["layer"], overrides[key]["reason"]
     project = project_of(rel)
     inner = key[len(project) + 1:]
+    if project == MCP:
+        return "Tool", "MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님)"
     if project in HOSTS or project.startswith(TESTBED):
         return ("Testbed", "시험대 프로젝트") if project.startswith(TESTBED) else ("Host", "호스트 프로젝트")
     if project in FIXED:

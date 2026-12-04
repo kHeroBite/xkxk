@@ -12,10 +12,11 @@
 | Diag | 94 |
 | Host | 81 |
 | Testbed | 82 |
+| Tool | 9 |
 | Ui | 26 |
 | Views | 195 |
 
-합계 905개(.cs·.axaml).
+합계 914개(.cs·.axaml).
 
 ## 끊어야 하는 참조(현재 기준 금지 방향)
 
@@ -37,6 +38,15 @@
 
 | 파일 | 층 | 이동 뒤 경로 | 근거 | Avalonia | Dock.Model | 내부 형식 |
 |---|---|---|---|:-:|:-:|---|
+| `xkxk.frameworks.ui.mcp/Data/EmbeddedDocs.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | EmbeddedText, EmbeddedDocs |
+| `xkxk.frameworks.ui.mcp/Data/ManifestValidator.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | ManifestInput, ManifestCheckDiagnostic, ManifestCheckResult, ManifestValidator |
+| `xkxk.frameworks.ui.mcp/Program.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | Program |
+| `xkxk.frameworks.ui.mcp/SelfTest.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | SelfTest |
+| `xkxk.frameworks.ui.mcp/Tools/ApiTools.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | ApiLookup |
+| `xkxk.frameworks.ui.mcp/Tools/DiagnosticTools.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | DiagnosticInfo |
+| `xkxk.frameworks.ui.mcp/Tools/DocsTools.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | ToolJson, DocHit |
+| `xkxk.frameworks.ui.mcp/Tools/ManifestTools.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | ManifestToolResult |
+| `xkxk.frameworks.ui.mcp/Tools/ProjectTools.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) | O |  | PackageInfo, VersionInfo, ProjectGuide, FeedNote |
 | `xkxk.frameworks.ui.data/AppChannel.cs` | Data |  | xkxk.frameworks.ui.data 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.data/AppDataFolder.cs` | Data |  | xkxk.frameworks.ui.data 프로젝트 |  |  |  |
 | `xkxk.frameworks.ui.data/Layout/BackupBundle.cs` | Data |  | xkxk.frameworks.ui.data 프로젝트 |  |  |  |

@@ -112,12 +112,32 @@ def cmd_nugetconfig(env, infra, mode, dst, name, out):
     return 0
 
 
-def targets(version):
-    # 게시 대상 11개 = 라이브러리 8개(제품판) + 템플릿·생성기(B23 PKGS, UTODO-0109) + 피드용 Avalonia.Browser. 이름은 pack_check 상수에서 읽는다(D-47)
+def _pack_check():
     sys.path.insert(0, os.path.join(ROOT, "test", "framework", "judge"))
     import pack_check  # noqa: E402
-    ids = list(pack_check.LIBS) + list(pack_check.B23.PKGS)
+    return pack_check
+
+
+def expected_count():
+    """게시 대상 개수 = pack_check 의 패키지 상수 묶음 크기 합 + Avalonia.Browser 1. AC-1407 이 targets 와 대조한다(숫자 고정 금지)."""
+    pc = _pack_check()
+    return len(pc.LIBS) + len(pc.B23.PKGS) + len(pc.MC.PKGS) + 1
+
+
+def targets(version):
+    # 게시 대상 12개 = 라이브러리 8개(제품판) + 템플릿·생성기(B23 PKGS, UTODO-0109) + MCP 도구(B24-3 MC.PKGS) + 피드용 Avalonia.Browser.
+    # 이름은 pack_check 상수에서 읽는다(D-47). 개수는 expected_count() 가 같은 상수로 따로 센다
+    pack_check = _pack_check()
+    ids = list(pack_check.LIBS) + list(pack_check.B23.PKGS) + list(pack_check.MC.PKGS)
     return [f"{p}.{version}.nupkg" for p in ids] + [pack_check.BROWSER_PKG]
+
+
+def consumed(version):
+    """pack_consume --feed server 가 PackageReference 로 restore 하는 대상 = targets 에서 템플릿(dotnet new 전용)·도구(dnx 전용) 패키지를 뺀 것.
+    AC-1408 신선도가 이 목록과만 비교한다(소비 시험과 무관한 패키지 게시로 판정이 깨지지 않게, B24-3)."""
+    pc = _pack_check()
+    skip = {f"{p}.{version}.nupkg" for p in (pc.B23.TEMPLATES, *pc.MC.PKGS)}
+    return [n for n in targets(version) if n not in skip]
 
 
 def cmd_targets(feed_dir, version, out):
@@ -207,7 +227,7 @@ def self_test():
     ok = not any(v in buf.getvalue() for v in fake.values()) and "http://" not in buf.getvalue() and MASK in buf.getvalue()
     fails += 0 if ok else 1
     print(f"  {'PASS' if ok else 'FAIL'} {j:02d} mask 값·URL 가림")
-    # targets — 11개(템플릿·생성기 포함), 하나 빠지면 rc1
+    # targets — 12개(템플릿·생성기·MCP 포함), 하나 빠지면 rc1
     j += 1
     names = targets("0.0.0-st")
     feed = os.path.join(base, "feed")
@@ -217,9 +237,9 @@ def self_test():
     r1 = cmd_targets(feed, "0.0.0-st", io.StringIO())
     open(os.path.join(feed, names[-1]), "w").close()
     r0 = cmd_targets(feed, "0.0.0-st", io.StringIO())
-    ok = len(names) == 11 and r1 == 1 and r0 == 0 and any(".templates." in n for n in names) and any(".generators." in n for n in names)
+    ok = len(names) == expected_count() == 12 and r1 == 1 and r0 == 0 and any(".templates." in n for n in names) and any(".generators." in n for n in names) and any(".mcp." in n for n in names)
     fails += 0 if ok else 1
-    print(f"  {'PASS' if ok else 'FAIL'} {j:02d} targets 11개(템플릿·생성기 포함)·누락 rc1: count={len(names)} 누락rc={r1} 전부rc={r0}")
+    print(f"  {'PASS' if ok else 'FAIL'} {j:02d} targets 12개(템플릿·생성기·MCP 포함)·누락 rc1: count={len(names)} 누락rc={r1} 전부rc={r0}")
     shutil.rmtree(base, ignore_errors=True)
     print(f"placeholder_rc={placeholder_rc}")
     print(f"feed_config self-test cases={j} failed={fails} result={'PASS' if fails == 0 else 'FAIL'}")

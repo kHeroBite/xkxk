@@ -42,11 +42,13 @@
 | `xkxk.frameworks.ui`(순수 UI) | Avalonia 패키지만 | 그 밖 전부, Dock |
 | `xkxk.frameworks.ui.data`(데이터) | 비 UI 패키지 | Avalonia, 나머지 층 |
 | `xkxk.frameworks.ui.generators`(소스 생성기, netstandard2.0 분석기, B22) | `Microsoft.CodeAnalysis`(Roslyn), `System.Text.Json` | 다른 모든 층(프레임워크 층·호스팅 라이브러리·시험대·화면 모듈), Avalonia |
+| `xkxk.frameworks.ui.mcp`(소비자 지원 MCP 도구, dotnet tool `xkxkui-mcp`, 영역 `mcp/`, B24) | `xkxk.frameworks.ui.generators`(생성기 실행 검증용), 허용 패키지 `ModelContextProtocol`·`Microsoft.Extensions.Hosting`·`Microsoft.CodeAnalysis.CSharp`(판은 규칙 파일이 고정) | Avalonia·Dock, 프레임워크 층(`xkxk.frameworks.ui`·`.data`·`.shell`·`.views`·`.fonts`), 호스팅 라이브러리, 시험대·시험대 실행 프로젝트, 템플릿, 화면 모듈. 거꾸로 프레임워크 층·생성기·호스팅·시험대도 MCP 를 참조하지 못한다. 실행 도구라 PublicAPI 대상이 아니다(UADR-0029) |
 
 - 빌드 전용 분석기(`PackageReference` 의 PrivateAssets=all, 예 `Microsoft.CodeAnalysis.PublicApiAnalyzers`)는 산출물·소비자에게 전달되지 않아 위 표의 참조 제한 대상이 아니다. PrivateAssets=all 이 아닌 참조는 그대로 제한한다(정본 §11.1, B16 D-42).
 - 층 정의의 정본은 `plan/04_기술스택/02_소스구조_분할규칙.md` §11 이다. 시험대(`testbed/xkxk.frameworks.ui.testbed`)는 프레임워크 공개 형식만 참조하고, 프레임워크 층과 호스팅 라이브러리는 시험대를 참조하지 못한다.
 - 검사는 `python3 -B tools/check_layers.py`(규칙 `tools/check_layers_rules.json`, 자체 확인 `--self-test`)와 `python3 -B tools/classify_layers.py --check`(LAYERS.md 대조)다.
 - 층 파일은 300줄 이하에 첫 줄 한국어 헤더 주석을 둔다.
+- MCP 도구(`mcp/xkxk.frameworks.ui.mcp`)의 층 규칙은 `tools/check_layers_rules.json` 의 `xkxk.frameworks.ui.mcp` 항목이고 정본은 `plan/04_기술스택/02_소스구조_분할규칙.md` §11.1·부록 `plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a21_소비자지원_MCP_GitLab정본.md` §6 이다. 자체 확인은 `xkxkui-mcp --self-test`, 스모크는 `test/framework/judge/mcp_smoke.py` 다.
 
 ## 6. 알려진 한계
 - 프로젝트·어셈블리 이름은 폴더 경로 기준 `xkxk.frameworks.ui.*` 로 전환했다(UTODO-0007, UADR-0002). Android 패키지·데이터 폴더·단일 인스턴스 이름도 같은 규칙으로 전환했다(UTODO-0013·0014, 시험대 값은 B11-3 에서 `testbed` 로 한 번 더 바뀌었다). 옛 폴더·설정은 이전하지 않는다.
