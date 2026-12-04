@@ -7,7 +7,8 @@
   python3 -B tools/gitlab_ctl.py runner-token                프로젝트 러너 인증 토큰을 만들어 --out 파일(600)에만 쓴다
   python3 -B tools/gitlab_ctl.py pipeline [<sha>]            그 커밋(기본 HEAD)의 파이프라인·작업 상태
   python3 -B tools/gitlab_ctl.py packages                    프로젝트 패키지 목록(이름·판)
-  python3 -B tools/gitlab_ctl.py check <AC-ID>               AC-1401·1403·1404·1405·1406·1417·CANARY-1401 판정(gitlab_ctl_check.py)
+  python3 -B tools/gitlab_ctl.py check <AC-ID>               AC-1401·1403·1404·1405·1406·1417·CANARY-1401 판정(gitlab_ctl_check.py), AC-1407·1408·1413(_feed)·
+                                                             AC-1414·1415·1419(_docs)·AC-1502·1504·1505·1506·1512·1513·1515(_rel, B25 판 게시)
   python3 -B tools/gitlab_ctl.py --self-test                 모의 응답으로 자체 확인
 설정은 환경변수 → INFRA.md §10(gitlab_ctl_api.py 머리말) 순으로 읽는다. 쓰기는 xkxk 네임스페이스와 pd-front 본인 토큰에만 한다.
 rc: 0 정상 · 1 실패 · 2 인자 오류 · 3 설정 없음(WAIT_USER_ACTION).

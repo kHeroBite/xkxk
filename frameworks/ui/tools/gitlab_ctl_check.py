@@ -20,6 +20,7 @@ import subprocess
 import gitlab_ctl_api as G
 import gitlab_ctl_check_feed as F  # AC-1407·1408·1413(사내 피드·MCP) 판정 — 300줄 분할(B24-2)
 import gitlab_ctl_check_docs as D  # AC-1414·1415·1419(소비자 문서·블라인드 시험·정본 반영) 판정 — 300줄 분할(B24-4)
+import gitlab_ctl_check_rel as R  # AC-1502·1504·1505·1506·1512·1513·1515(1.0.1 판 게시·기준판·원천·토큰) 판정 — 300줄 분할(B25)
 
 BASE = "027b7214501f0384161f58f0772ef60262bc4d0f"
 TAG, JOB = "xkxk-win-shell", "xkxk_ui_verify"
@@ -176,8 +177,8 @@ def canary1401(c):
 
 
 CHECKS = {"AC-1401": ac1401, "AC-1403": ac1403, "AC-1404": ac1404, "AC-1405": ac1405, "AC-1406": ac1406,
-          "AC-1417": ac1417, "CANARY-1401": canary1401, **F.CHECKS, **D.CHECKS}
-NEED_API = {"AC-1403", "AC-1404", "AC-1405", "AC-1407", "AC-1408", "AC-1413"}
+          "AC-1417": ac1417, "CANARY-1401": canary1401, **F.CHECKS, **D.CHECKS, **R.CHECKS}
+NEED_API = {"AC-1403", "AC-1404", "AC-1405", "AC-1407", "AC-1408", "AC-1413"} | R.NEED_API
 
 
 def check(ac, cfg, infra, ctx=None, write=True):
@@ -218,6 +219,7 @@ class _FakeApi:
 
 def self_test():
     import tempfile
+    import gitlab_ctl_check_rel_selftest as RS  # B25 판 게시 판정 자체 시험(300줄 분할)
     fails = []
 
     def t(name, cond):
@@ -289,5 +291,6 @@ def self_test():
         t("AC-1417 누출 탐지(진양성)", check("AC-1417", cfg, inf, ctx=c, write=False) == 1)
         F.self_test(t, lambda r, root: Ctx(cfg, inf, api=_FakeApi(r), git=fgit, run=frun, root=root), os.path.join(td, "feed"))
         D.self_test(t, lambda run, root: Ctx(cfg, inf, git=fgit, run=run, root=root), os.path.join(td, "docs"))
+        RS.self_test(t, lambda r, root, g: Ctx(cfg, inf, api=_FakeApi(r), git=g, run=frun, root=root), os.path.join(td, "rel"))
     print(f"self-test: {'PASS' if not fails else 'FAIL ' + ','.join(fails)}")
     return 0 if not fails else 1

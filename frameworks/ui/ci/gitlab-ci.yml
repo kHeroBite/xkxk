@@ -37,7 +37,7 @@ xkxk_ui_verify:
 xkxk_ui_pack:
   extends: .xkxk_ui_job
   stage: pack
-  # pack 은 기준판 커밋(ci_job.sh 의 a461bf0)을 git archive 하므로 얕은 clone(기본 깊이 20)이면 커밋이 밀려날 수 있다 — 이 작업만 전체 이력(B24)
+  # pack 은 서버 피드에서 기준판을 받는다(XKXK_FEED_READ_TOKEN, ci_job.sh → tools/baseline_fetch.py, B25). 전체 이력은 깊이 보고용으로 유지한다(B24)
   variables:
     GIT_DEPTH: "0"
   rules:

@@ -1,7 +1,7 @@
 <!-- 별별UI MCP 서버(xkxkui-mcp) 소비자 안내 — 설치·실행·nuget.config·도구 6종·AI 도구 연결·한계 -->
 # 09 MCP 서버 — AI 도구에 별별UI 문서·API·진단을 연결하기
 
-- 상태: 1.0 판(1.0.0). MCP 서버 패키지 `xkxk.frameworks.ui.mcp` 1.0.0 이 사내 피드에 있다.
+- 상태: 1.0 판(1.0.1). MCP 서버 패키지 `xkxk.frameworks.ui.mcp` 1.0.1 이 사내 피드에 있다(1.0.0 도 남아 있다). 1.0.1 은 B24-4 블라인드 소비 시험에서 찾은 결손 4건을 고쳤고, 이 문서(09)와 [10_판_호환_변경기록.md](10_판_호환_변경기록.md) 를 임베디드 문서에 넣었다.
 - 최종 갱신일: 2026-12-04
 - 대상: 별별UI 를 쓰는 솔루션에서 Claude Code 같은 AI 도구를 쓰는 개발자와 그 AI 에이전트.
 - 함께 읽을 문서: [문서 진입점](README.md) · [AI 활용 안내](03_AI_활용안내.md) · [템플릿으로 시작하기](07_템플릿으로_시작하기.md) · [판·호환·변경 기록](10_판_호환_변경기록.md)
@@ -55,18 +55,18 @@ MCP 서버는 사내 피드에서 받는다. 사내 피드는 사내망 HTTP 서
 
 ```bash
 export XKXK_FEED_READ_TOKEN=<읽기 토큰>
-dotnet dnx xkxk.frameworks.ui.mcp@1.0.0 --yes --configfile nuget.config
+dotnet dnx xkxk.frameworks.ui.mcp@1.0.1 --yes --configfile nuget.config
 ```
 
 - `dnx` 는 .NET 10 SDK 이상에 있다. 처음 실행 때 패키지를 받아 두고 다음부터는 캐시를 쓴다.
-- `--configfile` 로 위 nuget.config 를 준다. 실측(2026-12-04, .NET SDK 11.0.100)에서 저장소 밖 빈 폴더·격리 캐시로 이 명령이 rc 0 이었고 받는 데 18.8초가 걸렸다.
+- `--configfile` 로 위 nuget.config 를 준다. 실측(2026-12-04, .NET SDK 11.0.100, 1.0.0 판)에서 저장소 밖 빈 폴더·격리 캐시로 이 명령이 rc 0 이었고 받는 데 18.8초가 걸렸다.
 - 서버가 뜨면 표준 입력으로 MCP 메시지를 기다린다. 사람이 직접 칠 일은 없고 AI 도구가 띄운다(4절).
 
 ### 3.2 dotnet tool 로 설치
 
 ```bash
 dotnet new tool-manifest
-dotnet tool install xkxk.frameworks.ui.mcp --version 1.0.0 --configfile nuget.config
+dotnet tool install xkxk.frameworks.ui.mcp --version 1.0.1 --configfile nuget.config
 dotnet tool run xkxkui-mcp
 ```
 
@@ -89,7 +89,7 @@ dotnet tool run xkxkui-mcp
     "xkxkui": {
       "type": "stdio",
       "command": "dotnet",
-      "args": ["dnx", "xkxk.frameworks.ui.mcp@1.0.0", "--yes", "--configfile", "nuget.config"]
+      "args": ["dnx", "xkxk.frameworks.ui.mcp@1.0.1", "--yes", "--configfile", "nuget.config"]
     }
   }
 }
@@ -98,7 +98,7 @@ dotnet tool run xkxkui-mcp
 - 명령으로 등록하려면 아래를 쓴다. 등록 형식 출처는 https://code.claude.com/docs/en/mcp 다.
 
 ```bash
-claude mcp add --scope project xkxkui -- dotnet dnx xkxk.frameworks.ui.mcp@1.0.0 --yes --configfile nuget.config
+claude mcp add --scope project xkxkui -- dotnet dnx xkxk.frameworks.ui.mcp@1.0.1 --yes --configfile nuget.config
 ```
 
 - `.mcp.json` 에는 토큰 값을 적지 않는다. Claude Code 를 띄우기 전에 셸에서 `XKXK_FEED_READ_TOKEN` 을 설정해 두면, 서버를 띄우는 `dotnet` 이 그 환경을 받아 nuget.config 의 `%XKXK_FEED_READ_TOKEN%` 을 읽는다.
@@ -106,7 +106,7 @@ claude mcp add --scope project xkxkui -- dotnet dnx xkxk.frameworks.ui.mcp@1.0.0
 
 ### 4.2 다른 MCP 클라이언트
 
-- stdio 서버를 띄울 수 있는 MCP 클라이언트면 같은 명령(`dotnet dnx xkxk.frameworks.ui.mcp@1.0.0 --yes --configfile nuget.config`)을 서버 명령으로 넣는다.
+- stdio 서버를 띄울 수 있는 MCP 클라이언트면 같은 명령(`dotnet dnx xkxk.frameworks.ui.mcp@1.0.1 --yes --configfile nuget.config`)을 서버 명령으로 넣는다.
 - 서버는 표준 출력에 MCP 메시지만 쓰고 로그는 표준 오류로 보낸다.
 
 ## 5. 도구 6종
@@ -123,9 +123,9 @@ claude mcp add --scope project xkxkui -- dotnet dnx xkxk.frameworks.ui.mcp@1.0.0
 | `get_version_info` | 없음 | `{version, packages[{id, version, role}], compat_rules[], mcp_sdk, embedded_docs}` | 함께 맞출 패키지 판과 호환 규칙을 볼 때 |
 
 - `validate_manifest` 는 실제 매니페스트 소스 생성기를 돌려 빌드와 같은 규칙으로 판정한다. `ok` 는 Error 진단 0건이다. 폴더를 주면 그 아래 `*.xkxkui.json` 을 함께 검증한다(메뉴가 다른 파일의 명령을 가리킬 수 있어서다).
-- 실측 예(2026-12-04): 깨진 JSON 을 넣으면 `XKUIGEN001` 이 나오고, `get_version_info` 는 `version` 1.0.0 을 돌려줬다.
-- 위 표는 게시된 1.0.0 기준이다. 1.0.0 의 `validate_manifest` 위치는 1행 1열로 나오므로 어느 항목인지는 메시지의 JSON 경로(예 `menus[1].commandId`)로 본다. 1.0.0 의 `new_project_guide` 는 템플릿 설치 명령을 `templates::<판>` 꼴로 낸다. `templates@<판> --force`([07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md) 2절) 와 둘 다 동작하고 SDK 11 은 `::` 에 경고만 낸다. 이 문서들은 `@<판> --force` 꼴로 적는다. 1.0.0 서버의 임베디드 문서에는 이 문서(09)와 [10_판_호환_변경기록.md](10_판_호환_변경기록.md) 가 없어 1.0.0 의 `search_docs` 로는 둘을 찾을 수 없다(다음 판부터 들어간다).
-- **다음 판부터**(1.0.0 에는 없음): `search_docs` 절마다 1건·제목·동의어 가중, `explain_diagnostic` 의 NU1302·NU1301·NU1101·CS0103 인식, `validate_manifest` 의 실제 줄·열과 JSON 경로 필드 `path`, `new_project_guide` 의 `@` 꼴 명령, 시작 실패 때 표준 오류 안내와 rc 1. 목록은 [10_판_호환_변경기록.md](10_판_호환_변경기록.md) 5절 "다음 판 예정" 이다.
+- 실측 예(2026-12-04, 1.0.0 판): 깨진 JSON 을 넣으면 `XKUIGEN001` 이 나오고, `get_version_info` 는 `version` 1.0.0 을 돌려줬다. `version` 은 서버 패키지의 판이다.
+- 위 표는 1.0.1 기준이다. 1.0.1 에서 고친 것: `search_docs` 절마다 1건·제목·동의어 가중, `explain_diagnostic` 의 NU1302·NU1301·NU1101·CS0103 인식, `validate_manifest` 의 실제 줄·열과 JSON 경로 필드 `path`, `new_project_guide` 의 `templates@<판> --force` 꼴 명령([07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md) 2절), 시작 실패 때 표준 오류 안내와 rc 1, 임베디드 문서에 이 문서(09)와 [10_판_호환_변경기록.md](10_판_호환_변경기록.md) 포함. 목록은 [10_판_호환_변경기록.md](10_판_호환_변경기록.md) 5절 "1.0.1" 이다.
+- 1.0.0 서버를 쓰고 있으면: `validate_manifest` 위치가 1행 1열로 나오므로 어느 항목인지는 메시지의 JSON 경로(예 `menus[1].commandId`)로 본다. `new_project_guide` 는 `templates::<판>` 꼴을 낸다(둘 다 동작하고 SDK 11 은 `::` 에 경고만 낸다). `search_docs` 로 09·10 을 찾을 수 없다. 서버 판을 1.0.1 로 올리면 모두 풀린다.
 
 ### 5.1 입출력 예
 

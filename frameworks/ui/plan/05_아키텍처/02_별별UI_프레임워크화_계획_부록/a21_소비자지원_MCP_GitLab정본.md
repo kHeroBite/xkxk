@@ -1,7 +1,7 @@
 <!-- 프레임워크화 계획 부록 a21 — B24 소비자 지원(문서·MCP 도구·사내 피드)과 GitLab 정본·러너·피드 직접 제어 설계 정본 -->
 # 부록 a21 — 소비자 지원(MCP)·GitLab 정본
 
-> 상태: 계획 확정·구현 진행(B24, B24-1 완료 41b0521) · 최종 갱신일: 2026-12-04 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(외부 소비)
+> 상태: 계획 확정·구현 진행(B24, B24-1 완료 41b0521 · B25 1.0.1 prod 채널 판 전환 §8.1) · 최종 갱신일: 2026-12-04 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(외부 소비)
 > 근거: 결정 UADR-0029(부록 `../../90_결정관리/02_결정기록_부록/u29_UADR-0029.md`), a4 Q1·Q2(2026-11-26 확정), a17(사내 피드·CI 게이트 설계 — 이 문서는 그 실행판), UADR-0015(소비자 문서)·UADR-0027(템플릿·1.0)·UADR-0028(매니페스트 생성기).
 > 표기: 경로는 영역 루트(`frameworks/ui/`) 기준이다. 서버 계정·토큰·암호 값은 이 문서에 적지 않는다(주소·포트·이름만). 확인하지 못한 외부 사실은 "미확인" 으로 적는다.
 
@@ -87,7 +87,7 @@
 - 관리자 명령(`gitlab-runner install`·서비스 등록)은 쓰지 않는다. 서비스화는 UTODO-0112 다.
 - pwsh portable 이 동작하지 않으면 대안은 `shell = "powershell"`(5.1)이다. 그때는 a17 §6.2 를 먼저 고친다(문서 먼저). 실측으로 pwsh 가 동작해 대안은 쓰지 않았다.
 - 러너 clone 은 별도 폴더라 영역 obj 와 겹치지 않는다. 다만 CI 빌드와 에이전트의 로컬 빌드는 서로 다른 작업 트리라 잠금으로 서로 기다리지 않는다(§10 한계).
-- CI 실측 조정: 러너는 매번 새 clone 이라 빌드 산출물이 없으므로 verify 앞에 `build_desktop` Release 단계를 둔다. pack 은 패키지 검증 기준판 패키지가 없으면 기준 커밋 a461bf0 에서 먼저 만든다.
+- CI 실측 조정: 러너는 매번 새 clone 이라 빌드 산출물이 없으므로 verify 앞에 `build_desktop` Release 단계를 둔다. pack 은 패키지 검증 기준판 패키지가 없으면 기준 커밋 a461bf0 에서 먼저 만든다. B25(1.0.1)부터는 git archive 대신 서버 피드에서 기준판 1.0.0 라이브러리 8개를 받는다(`tools/baseline_fetch.py fetch`, 읽기 토큰 `XKXK_FEED_READ_TOKEN`, §8.1).
 
 ## 5. 사내 피드(D-B24-4)
 
@@ -128,7 +128,7 @@
 |---|---|
 | 폴더 | `mcp/xkxk.frameworks.ui.mcp/`(영역 안, `templates/` 와 같은 급의 배포 도구 폴더) |
 | 형태 | 공식 C# SDK `ModelContextProtocol` 2.4.0 + `Microsoft.Extensions.Hosting` 11.0.0 으로 만든 stdio 서버, dotnet tool(`PackAsTool`). 매니페스트 검증용 `Microsoft.CodeAnalysis.CSharp` 5.0.0(생성기가 컴파일된 Roslyn 판과 같음) |
-| 패키지 | PackageId `xkxk.frameworks.ui.mcp`, ToolCommandName `xkxkui-mcp`, 판은 `src/Directory.Build.props` 의 PackageVersion 을 그대로 읽어 라이브러리와 같다(1.0.0) |
+| 패키지 | PackageId `xkxk.frameworks.ui.mcp`, ToolCommandName `xkxkui-mcp`, 판은 `src/Directory.Build.props` 의 PackageVersion 을 그대로 읽어 라이브러리와 같다(B24 1.0.0, B25 1.0.1) |
 | 대상 프레임워크 | net11.0(영역 SDK 11.0.100), `RollForward=LatestMajor` |
 | 배포 | 같은 사내 피드. 소비자는 `dnx`(또는 tool manifest `dotnet tool run`)로 실행 |
 | 등록 | 소비 제품 `.mcp.json` `{"mcpServers":{"xkxkui":{"type":"stdio","command":…,"args":[…]}}}` |
@@ -160,7 +160,7 @@
 | `get_version_info` | 없음 | `{version, packages[], compat_rules}` |
 
 - 구현(2026-12-04 실물 대조): `Tools/DocsTools.cs`(`search_docs`)·`ApiTools.cs`(`get_api`)·`DiagnosticTools.cs`(`explain_diagnostic`)·`ManifestTools.cs`(`validate_manifest`)·`ProjectTools.cs`(`new_project_guide`·`get_version_info`). 6종 모두 `[McpServerTool(ReadOnly = true, Idempotent = true, OpenWorld = false)]` 다. 데이터는 `Data/EmbeddedDocs.cs`, 매니페스트 검증은 `Data/ManifestValidator.cs` 가 생성기 프로젝트 참조로 실제 생성기를 돌린다.
-- `new_project_guide` 의 사내 피드 안내 견본 규칙(§5.1 실측 반영): nuget.config 의 사내 소스(`xkxk-feed`) 한 줄에만 `allowInsecureConnections="true"` 를 두고 nuget.org 등 다른 소스에는 두지 않는다. 템플릿 설치 명령은 `dotnet new install xkxk.frameworks.ui.templates::<판> --force` 다.
+- `new_project_guide` 의 사내 피드 안내 견본 규칙(§5.1 실측 반영): nuget.config 의 사내 소스(`xkxk-feed`) 한 줄에만 `allowInsecureConnections="true"` 를 두고 nuget.org 등 다른 소스에는 두지 않는다. 템플릿 설치 명령은 1.0.0 에서 `dotnet new install xkxk.frameworks.ui.templates::<판> --force` 였고, B24-4 결손 수정으로 1.0.1 부터 `templates@<판> --force` 꼴이다(§8.1).
 - 자체 확인 `xkxkui-mcp --self-test` 는 6종을 내부 호출해 rc 0(통과)·1(실패)을 낸다.
 - 스모크 시험 `test/framework/judge/mcp_smoke.py`(B24-3)는 stdio JSON-RPC 로 initialize·tools/list·6도구 호출·매니페스트 3사례(시험대 정상, 오류 2종 — XKUIGEN 진단)를 판정한다.
 
@@ -190,9 +190,27 @@
 | B24-2 | 사내 피드 게시 11개·서버 소비(`PD_FEED=server`, UTODO-0084·0109)·HTTP 실측·ohoops 알림 판정 | AC-1407~1409 |
 | B24-3 | MCP 프로젝트·도구 6종·자체 확인·스모크·층 규칙·pack·게시·저장소 밖 실행 | AC-1410~1413, AC-1416, AC-1418 |
 | B24-4 | 블라인드 소비 시험 → 결손 목록 → 문서 보강 → docs 단계 PASS → 재시험 | AC-1414, AC-1415, AC-1418, AC-1419 |
+| B25 | 1.0.1 prod 채널 판 pack·사내 피드 게시·서버 소비·MCP 외부 실측·블라인드 재시험(§8.1) | AC-1501~1515, CANARY-1501 |
 
 - a17 의 A23(AC-1340)은 AC-1407·1408·1409 로, A24(AC-1020)는 AC-1404·1405 로 바뀐다. 사용자 조치 항목은 0 이다.
 - 판정 도구는 `tools/gitlab_ctl.py check <AC>`(토큰 비출력)와 기존 검사기다. CANARY-1401 은 없는 브랜치를 GitLab 원격에서 찾으면 실패해야 한다(검증기가 실제 원격을 본다는 증거).
+
+### 8.1 1.0.1 판 전환(prod 채널·기준판은 서버 게시본, B25)
+
+- 사용자 원문(2026-12-04, 사후 질문 답): "다음 판 1.0.1 을 제품용 채널(prod)로 만들어 사내 피드에 게시".
+- 목적: 1.0.0 은 `dev` 채널 패키지라 소비 앱이 디버그 표시가 켜진 채 뜬다. 1.0.1 은 `prod` 채널로 만들고, 저장소 소스에만 있던 MCP 결손 4건(M-1~M-4) 수정과 소비자 문서 09·10 동봉을 소비자가 받게 한다(§7 의 "다음 판").
+- 판: `src/Directory.Build.props` `PackageVersion`·`testbed/Directory.Build.props` `XkxkUiPackageVersion`·템플릿 견본 csproj 를 1.0.1 로 한 곳씩 맞춘다. 공개 API 추가·삭제 0(D-B25-7, 소비자 문서 판 표기도 1.0.1).
+- 채널(D-B25-2): `tools/pack_local.sh` 가 피드 종류로 정한다. 제품 피드(`artifacts/feed`, 라이브러리·생성기·MCP·템플릿)는 `-p:PdChannel=prod`, 진단 피드(`artifacts/feed-diag`)는 `-p:PdChannel=dev` 다. 환경변수로 바꾸는 장치는 두지 않는다. 일반 빌드·시험대는 영역 props 기본값 `dev` 그대로다.
+- 정체성 영향: 채널은 data 어셈블리 메타데이터 `PdChannel` 이다. prod 면 디버그 표시 기본값이 꺼지고 데스크톱 단일 인스턴스 이름이 `<InstanceName>.prod.Instance` 다(1.0.0 은 `.dev.Instance`). 그래서 같은 PC 에서 1.0.0 앱과 1.0.1 앱은 다른 인스턴스로 함께 뜬다. AUMID `Projecd.Pd` 고정과 소비 앱이 채널·AUMID 를 고르는 옵션은 UTODO-0115 로 남는다.
+- 기동 로그 증거(D-B25-3): 데스크톱 호스트 `allow-duplicate=… channel=…` 줄 끝에 `debug=<값>` 을 붙인다. 서버 피드 소비 스모크는 앱 로그 구간의 `channel=prod debug=False` 로 판정한다(AC-1505).
+- 기준판(D-B25-1): 패키지 검증 기준판은 `XkxkUiBaselineVersion=1.0.0` 이고, **서버 피드에 실제로 게시된 1.0.0 라이브러리 8개**를 쓴다. `tools/baseline_fetch.py fetch` 가 서버에서 받아 sha256 을 구하고 로컬 `artifacts/feed` 의 같은 파일과 sha 가 같을 때만 로컬 파일을 쓴다. 셸 `CompatibilitySuppressions.xml`(0.1.0-alpha.1→1.0.0 억제 19건)은 1.0.0→1.0.1 깨짐이 0 이라 지운다. `ApiCompatPermitUnnecessarySuppressions`·NoWarn·억제 추가는 쓰지 않는다. 기각안: git archive 로 4ca82a2 에서 1.0.0 을 다시 만들기 — 그 트리의 억제 파일 때문에 '불필요 억제' 오류가 날 가능성이 높고 재생성물은 게시본과 바이트가 다를 수 있다.
+- 기준판 평가 증거(D-B25-10): `baseline_fetch.py eval` 이 라이브러리 8개 csproj 의 `PackageValidationBaselinePath` 를 msbuild 로 계산해 명령·rc·경로를 JSON 으로 남긴다(AC-1502).
+- 게시 관문(D-B25-4): `publish_feed.sh` 는 pack_check 다음에 `test/framework/judge/pack_channel_check.py --expect prod` 를 통과해야 push 한다. 판정은 라이브러리 8개 nupkg 안 자기 이름 dll 의 `PdChannel` 메타데이터 값이며 값이 없으면 FAIL 이다. 진단 피드를 prod 로 판정하면 FAIL 이어야 한다(CANARY-1501).
+- 게시 순서(D-B25-6·9): 원천 해시 기록(`tools/release_manifest.py sources`) → pack → pack_check·채널 판정 → 게시 매니페스트(`release_manifest.py publish`, 11개 sha256·pack 로그) → `publish_feed.sh`. 새로 올라가는 것은 별별UI 11개이고 `Avalonia.Browser` 12.1.4-pd.1 은 이미 있어 skip-duplicate 다. 매니페스트 기록 뒤 다시 pack 하지 않는다. 서버에 올라간 1.0.1 이 틀렸으면 지우거나 덮지 않고 1.0.2 로 고친다(같은 판 재게시 금지, §5). 1.0.0 은 지우지 않는다.
+- CI: pack 작업은 기준판 nupkg 가 8개 미만이면 `baseline_fetch.py fetch` 로 서버에서 받는다. 읽기 토큰 `XKXK_FEED_READ_TOKEN` 이 없으면 rc 3(사용자 조치 대기)이며 PASS 가 아니다.
+- 소비자 문서: `docs/10` 5절 "1.0.1" 절(바뀜: prod 채널·디버그 기본 끔·`MyApp.prod.Instance`, 고침: MCP 결손 4건, 09·10 동봉, 깨짐 없음), `docs/07` 5.2절 정체성 표(1.0.1 부터 `MyApp.prod.Instance`, 1.0.0 은 `MyApp.dev.Instance`), `docs/09` 1.0.1 서술, README·01~09 판 표기 1.0.1.
+- 검증: 서버 피드 소비(AC-1505)·저장소 밖 MCP `dnx` 1.0.1(AC-1506)·블라인드 소비 재시험(AC-1507 = AC-1414·1415)·ohoops 알림 판 1.0.1(AC-1509)·원격 main 파이프라인(AC-1512)·원천 동일성(AC-1513)·토큰 유출 0(AC-1515). 판정은 `tools/gitlab_ctl.py check AC-15xx`(판정 모듈 `tools/gitlab_ctl_check_rel.py`)다.
+- 남는 과제: `tools/one_zero_check.py` i13 의 판 고정(`1.0.0`)은 UTODO-0117 로 등록만 한다.
 
 ## 9. 대안 기각
 

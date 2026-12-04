@@ -1,7 +1,7 @@
 <!-- 별별UI 소비자 문서 진입점 — 별별UI 를 쓰는 다른 솔루션의 개발자·AI 가 처음 여는 문서 -->
 # 별별UI 소비자 문서
 
-- 상태: 1.0 판(1.0.0). 공개 API 는 출시(Shipped) 표면이다.
+- 상태: 1.0 판(1.0.1). 공개 API 는 출시(Shipped) 표면이다.
 - 최종 갱신일: 2026-12-04
 - 대상: 별별UI(XKXK 제품군 공용 UI 프레임워크, Avalonia 기반)를 자기 솔루션에 넣어 쓰는 개발자와 그 솔루션에서 일하는 AI 에이전트.
 
@@ -21,7 +21,7 @@
 | [07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md) | 로컬 피드 만들기, `dotnet new xkxkui` 로 새 데스크톱 앱 만들기, 접근자 대신 `XkxkUi.Current` | 새 앱을 처음 만들 때 |
 | [08_매니페스트로_등록하기.md](08_매니페스트로_등록하기.md) | `*.xkxkui.json` 매니페스트와 소스 생성기로 명령·메뉴·창·아이콘·문구 등록, 스키마, `@` 참조, 등록 순서, 진단 XKUIGEN, 한계 | 등록 코드를 JSON 선언으로 옮길 때 |
 | [09_MCP_서버.md](09_MCP_서버.md) | MCP 서버 `xkxkui-mcp` 설치·실행(`dnx`·dotnet tool), nuget.config 견본, AI 도구 연결(`.mcp.json`), 도구 6종 입출력, 한계 | AI 도구(Claude Code 등)에 별별UI 문서·API·진단을 연결할 때 |
-| [10_판_호환_변경기록.md](10_판_호환_변경기록.md) | 판 번호 규칙, 1.0.0 패키지 12개 목록, 공개 API 호환 원칙, 판 올리는 순서, 변경 기록, 문제 해결 | 판을 정하거나 올릴 때, 사내 피드 restore 가 실패할 때 |
+| [10_판_호환_변경기록.md](10_판_호환_변경기록.md) | 판 번호 규칙, 1.0.1 패키지 12개 목록, 공개 API 호환 원칙, 판 올리는 순서, 변경 기록, 문제 해결 | 판을 정하거나 올릴 때, 사내 피드 restore 가 실패할 때 |
 | [api/README.md](api/README.md) | 공개 API 명세(생성물). 공개 형식·멤버·설명, 호환 규칙 요약, 진단 코드 표 | 정확한 이름·서명·반환값을 확인할 때 |
 
 ## 읽는 순서
@@ -40,7 +40,7 @@
 
 ## 현재 상태
 
-- 판: 1.0 판(1.0.0). 공개 API 는 출시(Shipped) 표면이다. 별별UI 는 공개 API 를 바꿀 때 **추가만** 하는 원칙(아래 호환 규칙)을 지킨다.
+- 판: 1.0 판(1.0.1). 공개 API 는 출시(Shipped) 표면이다. 1.0.1 은 1.0.0 과 공개 API 가 같고, 사내 피드 패키지가 제품용 채널(`prod`)로 만들어져 디버그 표시가 기본으로 꺼진다(변경 내용은 [10_판_호환_변경기록.md](10_판_호환_변경기록.md) 5절). 별별UI 는 공개 API 를 바꿀 때 **추가만** 하는 원칙(아래 호환 규칙)을 지킨다.
 - 공개 표면은 공개 API 목록 파일(`PublicAPI.Shipped.txt`)이 있는 프로젝트 전부다. 순수 UI(`xkxk.frameworks.ui`)·데이터(`xkxk.frameworks.ui.data`)·글꼴(`xkxk.frameworks.ui.fonts`)·셸(`xkxk.frameworks.ui.shell`)·화면 조립(`xkxk.frameworks.ui.views`)·호스팅(`xkxk.frameworks.ui.hosting.desktop`·`.browser`·`.android`)이 여기에 든다(B16 확대). 명세(api/)는 이 목록에서 만든다.
 - 화면 층의 강타입 창 등록 클래스 `UiWindowViewRegistration` 은 명세 [api/README.md](api/README.md) 의 창 장에 실려 있다. 사용 예는 [04_확장_창.md](04_확장_창.md) 3절에 있다.
 - 호스팅 라이브러리의 공개 진입점 7형식(`DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`XkxkAndroidApplication<TApp>`·`XkxkMainActivity`·`AndroidHostOptions`)도 명세의 호스팅 장에 실려 있다. 사용법은 [01_시작하기.md](01_시작하기.md) 6.1절에 있다.
@@ -52,11 +52,11 @@
 
 - **저장소 참조**: XKXK 모노레포를 받아 `frameworks/ui/src/xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj` 를 자기 프로젝트에서 ProjectReference 로 참조한다. 자세한 절차는 [01_시작하기.md](01_시작하기.md) 에 있다.
 - **로컬 피드 패키지**: 저장소에서 만든 로컬 피드의 nupkg 를 PackageReference 로 쓴다. 아래 "패키지로 쓰기" 절을 따른다.
-- **사내 피드 패키지**: 사내 NuGet 피드(서버 GitLab)에 게시된 패키지를 쓴다. 아래 "사내 피드로 쓰기" 절을 따른다. 1.0.0 패키지 12개가 게시돼 있어 별별UI 저장소가 없는 다른 제품은 이 길을 쓴다(새 앱은 [07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md)). 참조 방법은 로컬 피드와 같다.
+- **사내 피드 패키지**: 사내 NuGet 피드(서버 GitLab)에 게시된 패키지를 쓴다. 아래 "사내 피드로 쓰기" 절을 따른다. 1.0.1 패키지 12개가 게시돼 있어 별별UI 저장소가 없는 다른 제품은 이 길을 쓴다(새 앱은 [07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md)). 참조 방법은 로컬 피드와 같다.
 
 ## 패키지로 쓰기
 
-- 피드: 별별UI 저장소에서 `bash tools/pack_local.sh` 를 실행하면 라이브러리 8개가 두 로컬 피드에 같은 판(현재 `1.0.0`)으로 만들어진다. 제품판은 `frameworks/ui/artifacts/feed`, 진단판(원격 진단 명령 포함, 시험 전용)은 `frameworks/ui/artifacts/feed-diag` 다. 소비 제품은 제품판 피드를 쓴다. 웹 호스트가 쓰는 패치판 `Avalonia.Browser` 12.1.4-pd.1 도 두 피드에 함께 들어 있다.
+- 피드: 별별UI 저장소에서 `bash tools/pack_local.sh` 를 실행하면 라이브러리 8개가 두 로컬 피드에 같은 판(현재 `1.0.1`)으로 만들어진다. 제품판은 `frameworks/ui/artifacts/feed`, 진단판(원격 진단 명령 포함, 시험 전용)은 `frameworks/ui/artifacts/feed-diag` 다. 소비 제품은 제품판 피드를 쓴다. 웹 호스트가 쓰는 패치판 `Avalonia.Browser` 12.1.4-pd.1 도 두 피드에 함께 들어 있다.
 - nuget 소스: 자기 솔루션의 `nuget.config` 에 피드 폴더와 nuget.org 를 소스로 넣는다.
 
 ```xml

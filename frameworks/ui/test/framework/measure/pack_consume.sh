@@ -8,7 +8,7 @@
 #     check    : test/framework/judge/pack_check.py artifacts/feed artifacts/feed-diag --expect-version <판> → <log-dir>/pack_check.json
 #     consumer : 최소 소비자(host_identity consumer.*)를 제품 피드에서 격리 restore(--packages bin_pkg/nuget-product) 후 Release 빌드(PdDiagnostics=false) → bin_pkg/consumer
 #     smoke    : 소비자 --consumer-check(무창) rc 0, 이어서 화면 밖(--bg-pos auto)·임시 --data-dir(bin_pkg/consumer_data_<시각>, 끝나면 삭제)로 기동해
-#                15초 생존·주 창 핸들을 확인하고 자기 PID 만 종료한다
+#                15초 생존·주 창 핸들을 확인하고 자기 PID 만 종료한다. 앱 로그 구간에 'channel=prod debug=False' 가 있어야 PASS(제품 피드, B25)
 #     testbed  : PD_PKG=1 로 시험대 빌드 4개(데스크톱 Release 진단·웹 Release 진단·웹 Release 제품·Android Release 진단). 로그 머리에 '# pkg=1' 이 없으면 rc 3
 #                --feed server 는 PD_FEED=server 로 제품판 3개(데스크톱 Product·웹 Release 제품·Android Release 제품) — 사내 피드에는 제품판만 있다(B24)
 #   --log-dir : 결과 폴더(기본 logs/pack_consume)
@@ -228,7 +228,10 @@ step_smoke() {
   for _ in $(seq 1 20); do [ "$(alive)" -eq 0 ] && break; sleep 0.5; done
   [ "$(alive)" -eq 0 ] || echo "# 자기 프로세스 종료 실패 pid=$C_PID" >>"$log"
   { echo "# --- 앱 로그"; cat "$DATA_DIR/app.log" 2>/dev/null; } >>"$log"
-  [ "$C_ALIVE" -ge 15 ] && [ "$C_WIN" = true ] && [ "$(alive)" -eq 0 ] && rc=0
+  # 채널 판정(B25 AC-1505): 소비자는 제품 피드(local=artifacts/feed, server=사내 피드)를 소비하므로 앱 로그에 prod·디버그 끔이 있어야 한다
+  n="$(sed -n '/^# --- 앱 로그$/,$p' "$log" | grep -c 'channel=prod debug=False')"
+  echo "# channel_check expect='channel=prod debug=False' hits=$n" >>"$log"
+  [ "$C_ALIVE" -ge 15 ] && [ "$C_WIN" = true ] && [ "$(alive)" -eq 0 ] && [ "$n" -gt 0 ] && rc=0
   echo "# pack_consume smoke end $(date '+%Y-%m-%d %H:%M:%S') rc=$rc" >>"$log"
   rm_retry "$DATA_DIR" >>"$log"; DATA_DIR=""
   record smoke "$rc" "$log"

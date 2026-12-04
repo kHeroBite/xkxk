@@ -16,9 +16,9 @@
 #   testbed  : testbed_move_selftest.py, 이어서 testbed_move_check.py --root(B10 — views 차트·엑셀·벤치 참조 0, 셸 기본 창·이관 3명령 등록 0, 시험대 모듈 연결·별칭 0, 끝 줄 testbed_move … result=PASS)
 #   scenario : scenario_judge.py --self-test, 이어서 --check(B15 — 시나리오 형식·name=파일명·섹션 안 ID 중복 0(invalid 시나리오는 면제)·op/cmd/select 유효·D9 규칙·8섹션 합집합, 앱 없음)
 #   aot      : aot_warnings_check.py --self-test, 이어서 --audit(B16 D7 — 소스·csproj 억제가 aot_suppressions.json 에 전부 등록됐는지), 이어서 최신 logs/build_browser_*.log·logs/build_android_*.log 를 로그 인자로 넘긴 본 검사(Release 로그의 IL2xxx·IL3xxx 경고 0건, 로그가 하나도 없으면 rc=2)
-#   pack     : pack_check.py --self-test·tools/pack_docs_stage.py --self-test, 이어서 artifacts/feed·feed-diag 를 pack_check.py 로 검사(B17 D12) → logs/pack_check.json
+#   pack     : pack_check.py --self-test·tools/pack_docs_stage.py --self-test, 이어서 artifacts/feed·feed-diag 를 pack_check.py 로 검사(B17 D12) → logs/pack_check.json, 채널 판정 pack_channel_check.py(feed=prod·feed-diag=dev, B25) → logs/pack_channel_*.json
 #              피드가 하나도 없으면 SKIP 표기·rc=2(부재는 통과가 아님, tools/pack_local.sh 먼저). 피드는 git 밖 산출물이라 기본 단계 목록에는 넣지 않는다(--stage 로 지정)
-#   ci       : ci_config_check.py --self-test, 이어서 --root <저장소 루트>(B18 D6 — 루트 .gitlab-ci.yml include local·영역 ci/gitlab-ci.yml 의
+#   ci       : ci_config_check.py --self-test·ci/ci_job.sh --self-test(B25), 이어서 --root <저장소 루트>(B18 D6 — 루트 .gitlab-ci.yml include local·영역 ci/gitlab-ci.yml 의
 #              tags·resource_group·wsl.exe·ci_job.sh·rules changes·publish·consume manual+main·비밀 리터럴 0, 끝 줄 ci_config_check … result=PASS)
 #   mcp      : mcp_smoke.py --self-test(판정 음성 사례) 뒤 --all(B24-3 — 소스보다 오래된 실행 파일은 Release 잠금 안에서 빌드, initialize·tools/list·도구 6종·매니페스트 3사례·mcp 층 규칙·--self-test)
 #              → logs/b24/mcp_smoke.json (고정 경로 덮어쓰기). 빌드 실패·실행 불가는 rc=2
@@ -205,12 +205,19 @@ stage_pack() {
     return 2
   fi
   # 둘 중 하나만 있어도 둘 다 넘긴다(없는 쪽은 pack_check 가 입력 오류 rc=2 로 알린다)
-  python3 -B "$tool" "$ROOT/artifacts/feed" "$ROOT/artifacts/feed-diag" --json "$LOGS/pack_check.json"
+  python3 -B "$tool" "$ROOT/artifacts/feed" "$ROOT/artifacts/feed-diag" --json "$LOGS/pack_check.json" || return $?
+  # 채널 판정(B25 D-B25-4): 제품 피드 prod(라이브러리 8·생성기·MCP)·진단 피드 dev(라이브러리 8) — 게시 전 관문과 같은 판정기
+  local ch="$ROOT/test/framework/judge/pack_channel_check.py"
+  python3 -B "$ch" --self-test >/dev/null || return 1
+  python3 -B "$ch" --feed "$ROOT/artifacts/feed" --expect prod --json "$LOGS/pack_channel_feed.json" || return $?
+  python3 -B "$ch" --feed "$ROOT/artifacts/feed-diag" --expect dev --json "$LOGS/pack_channel_feed-diag.json"
 }
 
 stage_ci() {
   local tool="$ROOT/test/framework/judge/ci_config_check.py" repo
   python3 -B "$tool" --self-test || return 1
+  # CI 작업 실행기 자체 시험(B25 AC-1510): 깊이 보고·기준판 받기 rc 전달 — 실패면 단계 실패
+  bash "$ROOT/test/framework/ci/ci_job.sh" --self-test || return 1
   repo="$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null)"
   if [ -z "$repo" ]; then
     echo "  ci: git 저장소 루트를 찾지 못했습니다 — 판정 불가"

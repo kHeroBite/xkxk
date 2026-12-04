@@ -9,7 +9,7 @@
        bin_pkg 아래는 패키지 모드 obj·bin 이라 일반 모드 기본 항목(Compile·AvaloniaXaml 등)에서 늘 뺀다(남은 생성 파일이 일반 빌드에 섞이지 않게) -->
   <PropertyGroup>
     <XkxkUiUsePackages Condition="'$(XkxkUiUsePackages)' == ''">false</XkxkUiUsePackages>
-    <XkxkUiPackageVersion>1.0.0</XkxkUiPackageVersion>
+    <XkxkUiPackageVersion>1.0.1</XkxkUiPackageVersion>
     <IsPackable>false</IsPackable>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin_pkg/**</DefaultItemExcludes>
   </PropertyGroup>

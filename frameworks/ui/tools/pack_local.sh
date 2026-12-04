@@ -6,6 +6,8 @@
 #                 dotnet new 템플릿 패키지 xkxk.frameworks.ui.templates 도 pack 해 만든 피드마다 둔다(B21 A11, 기준판에는 없다).
 #                 소스 생성기 패키지 xkxk.frameworks.ui.generators(B22, analyzers/dotnet/cs + build·buildTransitive props)도 만든 피드마다 둔다(기준판에는 없다).
 #                 MCP 도구 패키지 xkxk.frameworks.ui.mcp(B24-3, dotnet tool xkxkui-mcp)도 만든 피드마다 둔다(기준판에는 없다).
+#                 채널(B25 D-B25-2): 제품 피드(feed) pack 은 -p:PdChannel=prod, 진단 피드(feed-diag) pack 은 -p:PdChannel=dev 로 고정한다.
+#                 생성기·MCP·템플릿은 첫 피드 채널로 한 번 만들고 나머지 피드에는 복사한다(--both 면 prod 산출물을 진단 피드에 복사).
 #   --product / --diag: 한 피드만.
 #   --baseline <커밋>: git archive <커밋> 영역 트리를 bin_pkg/baseline_tree_<시각>(git 제외, 끝나면 trap 으로 삭제)에 풀어 제품판 8개를 <out>/baseline 에 pack.
 #                 변형 인자를 함께 주지 않으면 기준판만 만든다. 함께 주면 기준판 다음에 피드를 만든다.
@@ -33,7 +35,9 @@ GEN_ID="xkxk.frameworks.ui.generators"
 MCP_ID="xkxk.frameworks.ui.mcp"
 MCP_DIR="mcp/$MCP_ID"
 
-usage() { sed -n '3,17p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,19p' "$0" | sed 's/^# \{0,1\}//'; }
+# 피드 폴더 이름 → 채널(제품 feed=prod, 진단 feed-diag=dev)
+feed_channel() { if [ "$1" = "feed-diag" ]; then echo dev; else echo prod; fi; }
 
 if [ "${1:-}" = "--bg" ]; then
   shift
@@ -71,7 +75,7 @@ LOG="${BUILD_LOG:-$ROOT/logs/pack_local_$(date +%Y%m%d_%H%M%S).log}"
 rm -f "$LOG.rc"
 {
   echo "# pack_local start $(date '+%Y-%m-%d %H:%M:%S') variant=${VARIANT:-none} baseline=${BASELINE:-none} version=$VERSION out=$OUT_ABS"
-  echo "# root=$ROOT"
+  echo "# root=$ROOT channel_product=prod channel_diag=dev extra=${PD_EXTRA_PROPS:-none}"
 } >"$LOG"
 
 finish() { # 끝 줄·rc 파일을 남기고 종료
@@ -137,12 +141,12 @@ pack_tree() {
 # pack_template <출력 폴더> → dotnet new 템플릿 패키지(templates/xkxk.frameworks.ui.templates, B21 A11) pack, 실패 시 rc 1
 #   판은 템플릿 csproj 가 src/Directory.Build.props 의 PackageVersion 을 직접 읽는다. 진단 구분이 없어 한 번만 만들고 진단 피드에는 복사한다.
 #   pack_tree 의 rm 이 xkxk.frameworks.ui*.nupkg 를 지우므로 pack_tree 뒤에 부른다.
-pack_template() {
-  local dest="$1" tproj="$ROOT/$TEMPLATE_DIR/$TEMPLATE_ID.csproj" rc
+pack_template() { # <출력 폴더> <채널>
+  local dest="$1" chan="$2" tproj="$ROOT/$TEMPLATE_DIR/$TEMPLATE_ID.csproj" rc
   [ -f "$tproj" ] || { echo "# 템플릿 csproj 없음: $tproj" >>"$LOG"; return 1; }
   rm -rf "${ROOT:?}/$TEMPLATE_DIR/bin/Release" "${ROOT:?}/$TEMPLATE_DIR/obj"
-  echo "# pack $TEMPLATE_ID → $dest" >>"$LOG"
-  "$DOTNET" pack "$(wslpath -w "$tproj")" -c Release -o "$(wslpath -w "$dest")" \
+  echo "# pack $TEMPLATE_ID PdChannel=$chan → $dest" >>"$LOG"
+  "$DOTNET" pack "$(wslpath -w "$tproj")" -c Release -p:PdChannel="$chan" -o "$(wslpath -w "$dest")" \
     -nologo -v:"${PD_PACK_VERBOSITY:-minimal}" -clp:Summary >>"$LOG" 2>&1 9>&-
   rc=$?
   if [ "$rc" -ne 0 ]; then echo "# pack 실패 $TEMPLATE_ID rc=$rc" >>"$LOG"; return 1; fi
@@ -152,13 +156,13 @@ pack_template() {
 
 # pack_generator <출력 폴더> → 소스 생성기 패키지 pack, 실패 시 rc 1
 #   생성기는 진단 구분이 없어 한 번만 만들고 진단 피드에는 복사한다. pack_tree 의 rm 때문에 pack_tree 뒤에 부른다.
-pack_generator() {
-  local dest="$1" gdir="$ROOT/src/$GEN_ID" rc
+pack_generator() { # <출력 폴더> <채널>
+  local dest="$1" chan="$2" gdir="$ROOT/src/$GEN_ID" rc
   [ -f "$gdir/$GEN_ID.csproj" ] || { echo "# 생성기 csproj 없음: $gdir/$GEN_ID.csproj" >>"$LOG"; return 1; }
   rm -rf "${gdir:?}/bin/Release" "${gdir:?}/obj/Release"
-  echo "# pack $GEN_ID → $dest" >>"$LOG"
+  echo "# pack $GEN_ID PdChannel=$chan → $dest" >>"$LOG"
   # shellcheck disable=SC2086
-  "$DOTNET" pack "$(wslpath -w "$gdir/$GEN_ID.csproj")" -c Release ${PD_EXTRA_PROPS:-} -o "$(wslpath -w "$dest")" \
+  "$DOTNET" pack "$(wslpath -w "$gdir/$GEN_ID.csproj")" -c Release -p:PdChannel="$chan" ${PD_EXTRA_PROPS:-} -o "$(wslpath -w "$dest")" \
     -nologo -v:"${PD_PACK_VERBOSITY:-minimal}" -clp:Summary >>"$LOG" 2>&1 9>&-
   rc=$?
   if [ "$rc" -ne 0 ]; then echo "# pack 실패 $GEN_ID rc=$rc" >>"$LOG"; return 1; fi
@@ -169,13 +173,13 @@ pack_generator() {
 # pack_mcp <출력 폴더> → MCP 도구 패키지(dotnet tool, B24-3 a21 §6) pack, 실패 시 rc 1
 #   판은 MCP csproj 가 src/Directory.Build.props 의 PackageVersion 을 직접 읽는다. 생성기를 프로젝트 참조로 함께 담는다.
 #   pack_tree 의 rm 이 xkxk.frameworks.ui*.nupkg 를 지우므로 pack_tree 뒤에 부른다.
-pack_mcp() {
-  local dest="$1" mdir="$ROOT/$MCP_DIR" rc
+pack_mcp() { # <출력 폴더> <채널>
+  local dest="$1" chan="$2" mdir="$ROOT/$MCP_DIR" rc
   [ -f "$mdir/$MCP_ID.csproj" ] || { echo "# MCP csproj 없음: $mdir/$MCP_ID.csproj" >>"$LOG"; return 1; }
   rm -rf "${mdir:?}/bin/Release" "${mdir:?}/obj/Release"
-  echo "# pack $MCP_ID → $dest" >>"$LOG"
+  echo "# pack $MCP_ID PdChannel=$chan → $dest" >>"$LOG"
   # shellcheck disable=SC2086
-  "$DOTNET" pack "$(wslpath -w "$mdir/$MCP_ID.csproj")" -c Release ${PD_EXTRA_PROPS:-} -o "$(wslpath -w "$dest")" \
+  "$DOTNET" pack "$(wslpath -w "$mdir/$MCP_ID.csproj")" -c Release -p:PdChannel="$chan" ${PD_EXTRA_PROPS:-} -o "$(wslpath -w "$dest")" \
     -nologo -v:"${PD_PACK_VERBOSITY:-minimal}" -clp:Summary >>"$LOG" 2>&1 9>&-
   rc=$?
   if [ "$rc" -ne 0 ]; then echo "# pack 실패 $MCP_ID rc=$rc" >>"$LOG"; return 1; fi
@@ -213,29 +217,29 @@ if [ -n "$VARIANT" ]; then
   python3 -B "$TOOLS/pack_docs_stage.py" >>"$LOG" 2>&1 || { echo "# docs 단계 실패" >>"$LOG"; finish 1; }
   [ -f "$ROOT/$BROWSER_PKG" ] || { echo "# 웹 패치판 없음: $BROWSER_PKG" >>"$LOG"; finish 1; }
   if [ "$VARIANT" = "product" ] || [ "$VARIANT" = "both" ]; then
-    pack_tree "$ROOT" false "$OUT_ABS/feed" || finish 1
+    pack_tree "$ROOT" false "$OUT_ABS/feed" -p:PdChannel="$(feed_channel feed)" || finish 1
     cp -f "$ROOT/$BROWSER_PKG" "$OUT_ABS/feed/"
   fi
   if [ "$VARIANT" = "diag" ] || [ "$VARIANT" = "both" ]; then
-    pack_tree "$ROOT" true "$OUT_ABS/feed-diag" || finish 1
+    pack_tree "$ROOT" true "$OUT_ABS/feed-diag" -p:PdChannel="$(feed_channel feed-diag)" || finish 1
     cp -f "$ROOT/$BROWSER_PKG" "$OUT_ABS/feed-diag/"
   fi
   # 템플릿 패키지: 만든 피드 중 첫 피드에 pack 하고 나머지 피드에는 복사한다
   if [ "$VARIANT" = "diag" ]; then TFEEDS="feed-diag"; elif [ "$VARIANT" = "product" ]; then TFEEDS="feed"; else TFEEDS="feed feed-diag"; fi
   TFIRST=""
   for tf in $TFEEDS; do
-    if [ -z "$TFIRST" ]; then pack_template "$OUT_ABS/$tf" || finish 1; TFIRST="$tf"
+    if [ -z "$TFIRST" ]; then pack_template "$OUT_ABS/$tf" "$(feed_channel "$tf")" || finish 1; TFIRST="$tf"
     else cp -f "$OUT_ABS/$TFIRST/$TEMPLATE_ID.$VERSION.nupkg" "$OUT_ABS/$tf/"; fi
   done
   ls -1 "$OUT_ABS/$TFIRST" | grep -F "$TEMPLATE_ID" >>"$LOG"
   # 소스 생성기 패키지: 템플릿과 같은 방식(첫 피드에 pack, 나머지는 복사)
-  pack_generator "$OUT_ABS/$TFIRST" || finish 1
+  pack_generator "$OUT_ABS/$TFIRST" "$(feed_channel "$TFIRST")" || finish 1
   for tf in $TFEEDS; do
     [ "$tf" = "$TFIRST" ] || cp -f "$OUT_ABS/$TFIRST/$GEN_ID.$VERSION.nupkg" "$OUT_ABS/$tf/"
   done
   ls -1 "$OUT_ABS/$TFIRST" | grep -F "$GEN_ID" >>"$LOG"
   # MCP 도구 패키지(dotnet tool): 같은 방식(첫 피드에 pack, 나머지는 복사)
-  pack_mcp "$OUT_ABS/$TFIRST" || finish 1
+  pack_mcp "$OUT_ABS/$TFIRST" "$(feed_channel "$TFIRST")" || finish 1
   for tf in $TFEEDS; do
     [ "$tf" = "$TFIRST" ] || cp -f "$OUT_ABS/$TFIRST/$MCP_ID.$VERSION.nupkg" "$OUT_ABS/$tf/"
   done

@@ -11,8 +11,8 @@
     <Company>xkxk</Company>
     <Product>별별UI</Product>
     <Copyright>Copyright (c) xkxk</Copyright>
-    <!-- B21-1b: 1.0 전환 판(Q4=B, PD-14). 기준판(baseline)은 a461bf0 에서 만든 0.1.0-alpha.1 이다(이전 기준판 0.1.0-alpha.0 은 8a6d269, a16) -->
-    <PackageVersion>1.0.0</PackageVersion>
+    <!-- B25: 1.0.1 판(prod 채널 판). 기준판(baseline)은 서버 피드에 게시된 1.0.0 이며 tools/baseline_fetch.py 가 받는다(이전: B21-1b 1.0.0 의 기준판은 a461bf0 의 0.1.0-alpha.1, a16) -->
+    <PackageVersion>1.0.1</PackageVersion>
     <RepositoryType>git</RepositoryType>
     <PackageTags>xkxk;별별UI;avalonia;ui;framework</PackageTags>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
@@ -26,7 +26,8 @@
        의도한 깨짐은 프로젝트 폴더 CompatibilitySuppressions.xml 로만 허용한다(B17 0건). -->
   <PropertyGroup>
     <EnablePackageValidation>true</EnablePackageValidation>
-    <XkxkUiBaselineVersion>0.1.0-alpha.1</XkxkUiBaselineVersion>
+    <!-- 기준판은 서버 게시본 1.0.0, tools/baseline_fetch.py 가 artifacts/baseline 에 둔다(B25 D-B25-1) -->
+    <XkxkUiBaselineVersion>1.0.0</XkxkUiBaselineVersion>
     <XkxkUiBaselineDir Condition="'$(XkxkUiBaselineDir)' == ''">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..', 'artifacts', 'baseline'))</XkxkUiBaselineDir>
     <!-- PackageId 는 이 props 뒤에 읽히는 csproj 가 정하므로 여기서는 비어 있다. 8개 모두 PackageId = 프로젝트 이름이라 MSBuildProjectName 을 쓴다(pack_check 가 id 를 검사) -->
     <PackageValidationBaselinePath Condition="'$(PackageValidationBaselinePath)' == '' and '$(PdDiagnostics)' != 'true' and Exists('$(XkxkUiBaselineDir)$(MSBuildProjectName).$(XkxkUiBaselineVersion).nupkg')">$(XkxkUiBaselineDir)$(MSBuildProjectName).$(XkxkUiBaselineVersion).nupkg</PackageValidationBaselinePath>

@@ -109,7 +109,7 @@ public static class DesktopHost
 #if PD_DIAGNOSTICS // 연속 기동 시험 전용 우회(lead 승인) — run_desktop_bg.sh 는 기본으로 붙이지 않는다
         allowDuplicate |= host.IsOn("--multi-instance");
 #endif
-        Log($"gpu={gpu} source={GpuSetting.AppliedSource} allow-duplicate={allowDuplicate} channel={AppChannel.Current}");
+        Log($"gpu={gpu} source={GpuSetting.AppliedSource} allow-duplicate={allowDuplicate} channel={AppChannel.Current} debug={PdLog.DebugMode}");
         if (allowDuplicate)
         {
             return true;

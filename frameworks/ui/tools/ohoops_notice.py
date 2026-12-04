@@ -1,10 +1,13 @@
 # ohoops UI 개발 가능 알림 판정기 — 게시·서버 소비 증거로 READY|NOT_READY 를 정해 알림문을 쓴다(B18 D7, UTODO-0025)
 """사용:
-  python3 -B tools/ohoops_notice.py check [--evidence-dir logs/b24] [--out <md>] [--version V] [--todo <TODO.md>]
-  python3 -B tools/ohoops_notice.py --self-test
+  python3 -B tools/ohoops_notice.py check [--evidence-dir logs/b24] [--out <md>] [--version V] [--todo <TODO.md>] [--publish-dir logs/publish_feed]
+  python3 -B tools/ohoops_notice.py --self-test   (사례는 tools/ohoops_notice_selftest.py)
 
 판정:
   READY     = 사내 피드 게시(AC-1407)와 서버 피드 소비(AC-1408) 증거가 둘 다 PASS 일 때(rc 0). B24 에서 A23(AC-812·813)을 이 둘로 바꿨다.
+              B25: 각 증거의 판 표기(version=…)가 현재 판이고, 증거 시각(at, 없으면 파일 수정 시각)이 현재 판 실게시 시각
+              (--publish-dir 의 publish_feed 기록 중 version=현재 판·dry_run false·rc 0 인 가장 늦은 <YYYYmmdd_HHMMSS>.json) 이후여야 한다.
+              옛 판 증거·게시 전 증거·판 표기 없음·게시 기록 없음은 NOT_READY 와 사유로 남는다.
   NOT_READY = 하나라도 없거나 PASS 가 아닐 때(rc 3). WAIT·SKIP·판독 불가는 PASS 가 아니다.
   입력 오류 = 증거 폴더 없음·인자 오류·금지 문자열 검출(rc 2). 금지 문자열이면 파일을 쓰지 않는다.
 증거 파일은 <evidence-dir>/<AC>.json {"id","result","evidence"}(design_contract I7)이다. 없으면 gitlab_ctl.py check 가 쓰는
@@ -12,10 +15,11 @@
 --out 기본값은 <evidence-dir>/ohoops_notice.md, --version 기본값은 src/Directory.Build.props 의 PackageVersion 이다.
 실제 통지(사용자 알림·ohoops 세션 통지)는 이 도구가 하지 않는다. odone 에서 리드가 이 알림문을 보고 한다.
 """
+import datetime
+import glob
 import json
 import os
 import re
-import shutil
 import sys
 import tempfile
 
@@ -25,10 +29,15 @@ AREA_REL = os.path.relpath(ROOT, REPO).replace(os.sep, "/")
 # 하위 프로젝트 이름 규칙(저장소.하위폴더) — 이름 리터럴을 박지 않고 경로에서 만든다
 PROJECT = ".".join([os.path.basename(REPO)] + AREA_REL.split("/"))
 ENTRY = AREA_REL + "/docs/README.md"
-CONDS = [("AC-1407", "사내 피드 게시(publish_feed.sh, 11개)"), ("AC-1408", "서버 피드 소비(pack_consume.sh --feed server·시험대 server 빌드)")]
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import feed_config  # noqa: E402 — 게시 대상 개수는 feed_config.expected_count() 가 정본(B25, 숫자 하드코딩 금지)
+
+CONDS = [("AC-1407", "사내 피드 게시(publish_feed.sh, %d개)" % feed_config.expected_count()), ("AC-1408", "서버 피드 소비(pack_consume.sh --feed server·시험대 server 빌드)")]
 ACTIONS = ["UTODO-0026", "UTODO-0027", "UTODO-0028"]
 DEFAULT_TODO = os.path.join(ROOT, "plan", "90_결정관리", "03_향후과제_TODO.md")
 DEFAULT_PROPS = os.path.join(ROOT, "src", "Directory.Build.props")
+DEFAULT_PUB = os.path.join(ROOT, "logs", "publish_feed")  # publish_feed.sh 실행 기록 <YYYYmmdd_HHMMSS>.json {version,dry_run,rc}
+VER_RE = re.compile(r"version=([0-9][^\s(),|;]*)")  # 증거 줄의 판 표기(gitlab_ctl check 첫 줄 'version=<판>')
 # 타 세션 정보 노출 금지 — UUID 형식·team_name·state 낱말
 FORBIDDEN = [
     ("UUID", re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")),
@@ -42,16 +51,37 @@ def rd(p):
         return f.read()
 
 
-def cond_status(ev_dir, ac):
-    """(충족 여부, 사유) — PASS 이고 id 가 맞고 evidence 가 비어 있지 않을 때만 충족."""
+def _naive(t):
+    return t.astimezone().replace(tzinfo=None) if t is not None and t.tzinfo else t
+
+
+def published_at(pub_dir, version):
+    """현재 판을 실제로 게시한(dry_run 아님·rc 0) publish_feed 로그 중 가장 늦은 것의 시각(파일 이름 <YYYYmmdd_HHMMSS>.json). 없으면 None."""
+    best = None
+    for p in glob.glob(os.path.join(pub_dir or "", "*.json")):
+        m = re.match(r"(\d{8}_\d{6})\.json$", os.path.basename(p))
+        try:
+            d = json.loads(rd(p)) if m else None
+        except (OSError, ValueError):
+            d = None
+        if isinstance(d, dict) and d.get("version") == version and d.get("dry_run") is False and d.get("rc") == 0:
+            t = datetime.datetime.strptime(m.group(1), "%Y%m%d_%H%M%S")
+            best = t if best is None or t > best else best
+    return best
+
+
+def cond_status(ev_dir, ac, version, pub_at):
+    """(충족 여부, 사유) — PASS·id 일치·evidence 있음에 더해(B25) 증거 속 판(version=…)이 현재 판이고
+    증거 시각(at, 없으면 파일 수정 시각)이 현재 판 게시 시각 이후일 때만 충족."""
     p = os.path.join(ev_dir, ac + ".json")
     alt = os.path.join(ev_dir, "check_" + ac + ".json")  # gitlab_ctl.py check 형식(B24)
     if not os.path.isfile(p) and not os.path.isfile(alt):
         return False, "증거 파일 없음"
+    src = p if os.path.isfile(p) else alt
     try:
-        d = json.loads(rd(p if os.path.isfile(p) else alt))
+        d = json.loads(rd(src))
         if not os.path.isfile(p) and isinstance(d, dict):
-            d = {"id": d.get("ac"), "result": d.get("verdict"), "evidence": "; ".join(d.get("lines") or [])}
+            d = {"id": d.get("ac"), "result": d.get("verdict"), "evidence": "; ".join(d.get("lines") or []), "at": d.get("at")}
     except (OSError, ValueError):
         return False, "증거 판독 불가"
     if not isinstance(d, dict) or d.get("id") != ac:
@@ -60,6 +90,20 @@ def cond_status(ev_dir, ac):
         return False, "result=%s" % d.get("result")
     if not d.get("evidence"):
         return False, "evidence 비어 있음"
+    m = VER_RE.search(str(d.get("evidence")))
+    if not m:
+        return False, "증거에 판 표기(version=…) 없음"
+    if m.group(1) != version:
+        return False, "옛 판 증거(version=%s, 현재 %s)" % (m.group(1), version)
+    if pub_at is None:
+        return False, "현재 판 %s 게시 기록 없음(publish_feed 로그)" % version
+    try:
+        at = _naive(datetime.datetime.fromisoformat(str(d["at"]).replace("Z", "+00:00"))) if d.get("at") else None
+    except ValueError:
+        at = None
+    at = at or datetime.datetime.fromtimestamp(os.path.getmtime(src))
+    if at < pub_at:
+        return False, "게시(%s) 전 증거(%s)" % (pub_at.isoformat(sep=" "), at.isoformat(sep=" ", timespec="seconds"))
     return True, "PASS"
 
 
@@ -133,7 +177,7 @@ def write_atomic(path, text):
             os.remove(tmp)
 
 
-def check(ev_dir, out=None, version=None, todo=DEFAULT_TODO, props=DEFAULT_PROPS, quiet=False):
+def check(ev_dir, out=None, version=None, todo=DEFAULT_TODO, props=DEFAULT_PROPS, quiet=False, pub_dir=DEFAULT_PUB):
     def say(s):
         if not quiet:
             print(s)
@@ -145,7 +189,8 @@ def check(ev_dir, out=None, version=None, todo=DEFAULT_TODO, props=DEFAULT_PROPS
     if not version.strip() or "\n" in version or "|" in version:
         say("ohoops_notice 입력 오류: 판 값이 비었거나 줄바꿈·| 포함 rc=2")
         return 2
-    conds = [(ac, name) + cond_status(ev_dir, ac) for ac, name in CONDS]
+    pub_at = published_at(pub_dir, version)
+    conds = [(ac, name) + cond_status(ev_dir, ac, version, pub_at) for ac, name in CONDS]
     st, text = render(version, conds, action_rows(todo))
     hits = forbidden_hits(text)
     if hits:
@@ -161,76 +206,9 @@ def check(ev_dir, out=None, version=None, todo=DEFAULT_TODO, props=DEFAULT_PROPS
 
 
 def self_test():
-    tmp = tempfile.mkdtemp(prefix="ohoops_notice_st_")
-    results = []
-    try:
-        def case(name, files, expect_rc, expect_in=(), expect_not=(), version="0.1.0-alpha.1",
-                 todo_text=None, keep_out=None, ev_missing=False):
-            ev = os.path.join(tmp, name)
-            os.makedirs(ev)
-            for fn, body in files.items():
-                with open(os.path.join(ev, fn), "w", encoding="utf-8") as f:
-                    f.write(body if isinstance(body, str) else json.dumps(body))
-            todo = os.path.join(ev, "todo.md")
-            if todo_text is not None:
-                with open(todo, "w", encoding="utf-8") as f:
-                    f.write(todo_text)
-            out = os.path.join(ev, "out", "ohoops_notice.md")
-            if keep_out is not None:
-                os.makedirs(os.path.dirname(out))
-                with open(out, "w", encoding="utf-8") as f:
-                    f.write(keep_out)
-            rc = check(os.path.join(ev, "nope") if ev_missing else ev, out, version, todo,
-                       os.path.join(ev, "none.props"), quiet=True)
-            ok = rc == expect_rc
-            text = rd(out) if os.path.isfile(out) else ""
-            ok &= all(s in text for s in expect_in) and not any(s in text for s in expect_not)
-            if keep_out is not None:
-                ok &= text == keep_out
-            results.append(ok)
-            print("SELFTEST %s %s expect_rc=%d got_rc=%d" % ("PASS" if ok else "FAIL", name, expect_rc, rc))
-
-        p812 = {"id": "AC-1407", "result": "PASS", "evidence": "publish_feed rc=0 pushed=11"}
-        p813 = {"id": "AC-1408", "result": "PASS", "evidence": "pack_consume --feed server restore rc=0"}
-        c812 = {"ac": "AC-1407", "verdict": "PASS", "lines": ["packages 11/11"]}
-        c813 = {"ac": "AC-1408", "verdict": "PASS", "lines": ["pack_consume server PASS"]}
-        todo_open = ("| UTODO-0026 | 사용자 조치(Q1) — GitLab 이전 | x | y | 열림 |\n"
-                     "| UTODO-0027 | 사용자 조치(Q2) — 러너 등록 | x | y | 열림 |\n"
-                     "| UTODO-0028 | 사용자 조치 — 머신 정보 | x | y | 열림 |\n")
-        todo_closed = todo_open.replace("| 열림 |", "| 닫힘(2026-12) |")
-        case("ready", {"AC-1407.json": p812, "AC-1408.json": p813}, 0,
-             ["status: READY", ENTRY, "UI 개발 가능", "- 없음", "판: 0.1.0-alpha.1"], ["NOT_READY"],
-             todo_text=todo_closed)
-        case("ready_check_format", {"check_AC-1407.json": c812, "check_AC-1408.json": c813}, 0,
-             ["status: READY"], ["NOT_READY"], todo_text=todo_closed)
-        case("not_ready_check_fail", {"check_AC-1407.json": c812, "check_AC-1408.json": dict(c813, verdict="FAIL")}, 3,
-             ["result=FAIL"])
-        case("not_ready_none", {}, 3, ["status: NOT_READY", ENTRY, "UTODO-0026", "UTODO-0027", "UTODO-0028",
-                                     "보내지 않는다"], ["status: READY"], todo_text=todo_open)
-        case("not_ready_publish_only", {"AC-1407.json": p812}, 3, ["status: NOT_READY", "증거 파일 없음"])
-        case("not_ready_wait", {"AC-1407.json": dict(p812, result="WAIT"), "AC-1408.json": p813}, 3,
-             ["status: NOT_READY", "result=WAIT"])
-        case("not_ready_skip", {"AC-1407.json": p812, "AC-1408.json": dict(p813, result="SKIP")}, 3,
-             ["result=SKIP"])
-        case("not_ready_broken_json", {"AC-1407.json": "{not json", "AC-1408.json": p813}, 3, ["증거 판독 불가"])
-        case("not_ready_id_mismatch", {"AC-1407.json": dict(p812, id="AC-999"), "AC-1408.json": p813}, 3,
-             ["증거 id 불일치"])
-        case("not_ready_empty_evidence", {"AC-1407.json": dict(p812, evidence=""), "AC-1408.json": p813}, 3,
-             ["evidence 비어 있음"])
-        case("not_ready_no_todo", {}, 3, ["상태 미확인"])
-        case("reject_uuid", {"AC-1407.json": p812, "AC-1408.json": p813}, 2,
-             version="0.1.0-" + "0" * 8 + "-1111-2222-3333-" + "4" * 12)
-        case("reject_team_name", {}, 2, version="0.1.0 team_name")
-        case("reject_state", {}, 2, version="0.1.0 state=DEV")
-        case("reject_keeps_old_out", {}, 2, version="x team_name", keep_out="옛 알림문\n")
-        case("missing_evidence_dir", {}, 2, ev_missing=True)
-        case("bad_version_newline", {}, 2, version="0.1\n0")
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-    n, ok = len(results), sum(results)
-    rc = 0 if ok == n else 1
-    print("ohoops_notice self-test passed=%d total=%d rc=%d" % (ok, n, rc))
-    return rc
+    # 사례는 300줄 분할 관례대로 tools/ohoops_notice_selftest.py 에 둔다(B25)
+    import ohoops_notice_selftest
+    return ohoops_notice_selftest.run(sys.modules[__name__])
 
 
 def main(argv):
@@ -243,7 +221,7 @@ def main(argv):
         print("ohoops_notice 입력 오류: 부명령은 check 또는 --self-test rc=2")
         return 2
     opts = {"--evidence-dir": os.path.join(ROOT, "logs", "b24"), "--out": None, "--version": None,
-            "--todo": DEFAULT_TODO}
+            "--todo": DEFAULT_TODO, "--publish-dir": DEFAULT_PUB}
     it = iter(argv[1:])
     for a in it:
         if a not in opts:
@@ -258,7 +236,9 @@ def main(argv):
     ev = ev if os.path.isabs(ev) else os.path.join(ROOT, ev)
     out = opts["--out"]
     out = out if (out is None or os.path.isabs(out)) else os.path.join(ROOT, out)
-    return check(ev, out, opts["--version"], opts["--todo"])
+    pub = opts["--publish-dir"]
+    pub = pub if os.path.isabs(pub) else os.path.join(ROOT, pub)
+    return check(ev, out, opts["--version"], opts["--todo"], pub_dir=pub)
 
 
 if __name__ == "__main__":

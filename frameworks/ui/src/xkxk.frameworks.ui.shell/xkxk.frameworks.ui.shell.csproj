@@ -15,8 +15,6 @@
     <!-- 공개 API 고정(UADR-0009): RS0017(선언 API 삭제)·RS0037(nullable 추적 미선언)은 PublicAPI txt 위치에 보고되는 규칙이라
          .editorconfig 경로 한정이 안 먹는다. txt 에는 Framework/ 계약만 있으므로 사실상 Framework 한정이다 -->
     <WarningsAsErrors>$(WarningsAsErrors);RS0017;RS0037</WarningsAsErrors>
-    <!-- 진단판은 기준판과 비교하지 않는데(src/Directory.Build.props) 억제 파일 CompatibilitySuppressions.xml 은 제품판 기준판 비교용이라, 진단판에서만 남는 억제를 오류로 보지 않는다(D-151, SDK 11.0.100 ApiCompat.ValidatePackage.targets 53행). 제품판 판정은 그대로다 -->
-    <ApiCompatPermitUnnecessarySuppressions Condition="'$(PdDiagnostics)' == 'true'">true</ApiCompatPermitUnnecessarySuppressions>
   </PropertyGroup>
 
   <!-- 공개 API 분석기(UADR-0009). 버전 출처: api.nuget.org v3 실측 2026-11-26 — 최신 안정판 5.6.0(2026-07-02 게시, deprecation 없음).

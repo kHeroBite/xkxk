@@ -18,9 +18,9 @@
        별별UI 패키지 판은 템플릿 패키지 판과 같다 -->
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
-    <PackageReference Include="xkxk.frameworks.ui.hosting.desktop" Version="1.0.0" />
-    <PackageReference Include="xkxk.frameworks.ui.views" Version="1.0.0" />
+    <PackageReference Include="xkxk.frameworks.ui.hosting.desktop" Version="1.0.1" />
+    <PackageReference Include="xkxk.frameworks.ui.views" Version="1.0.1" />
     <!-- 매니페스트 소스 생성기(빌드 전용 분석기). 실행 산출물과 이 앱을 참조하는 쪽에는 전달되지 않는다 -->
-    <PackageReference Include="xkxk.frameworks.ui.generators" Version="1.0.0" PrivateAssets="all" />
+    <PackageReference Include="xkxk.frameworks.ui.generators" Version="1.0.1" PrivateAssets="all" />
   </ItemGroup>
 </Project>

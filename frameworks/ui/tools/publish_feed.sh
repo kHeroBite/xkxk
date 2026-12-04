@@ -2,6 +2,7 @@
 # 제품 로컬 피드(artifacts/feed)의 nupkg(게시 대상 — feed_config.py targets, 현재 12개)를 사내 NuGet 피드에 게시하는 스크립트(B18 D3·B24 UTODO-0109, pack_check 선행·--dry-run·임시 nuget.config trap 삭제)
 # 사용: publish_feed.sh [--feed-dir <폴더, 기본 artifacts/feed>] [--infra <INFRA.md>] [--dry-run] [--self-test] [--help]
 #   ① pack_check.py <피드> --expect-version <src/Directory.Build.props 판> 통과(실패 rc1)
+#      이어서 채널 관문 pack_channel_check.py --feed <피드> --expect prod 통과(제품 피드만 게시, 실패 rc1 — B25 D-B25-4)
 #   ② 게시 대상 12개(라이브러리 8 + 템플릿·생성기·MCP 도구 + 피드용 Avalonia.Browser — 이름은 feed_config.py targets 가 pack_check 상수에서 읽는다) 확인
 #   ③ --dry-run 이면 'DRY-RUN <nupkg 이름>' 을 대상 수만큼(현재 12줄) 내고 rc0 (설정·자격증명을 읽지 않는다)
 #   ④ feed_config.py nugetconfig --mode push 로 임시 설정을 bin_pkg/tmp_feedcfg/<임시> 에 만들고(trap EXIT 로 삭제)
@@ -9,7 +10,7 @@
 # 설정(XKXK_FEED_URL·XKXK_FEED_USER·XKXK_FEED_PUSH_TOKEN)이 없거나 자리표시 문구면 rc3 'WAIT_USER_ACTION <키>'.
 # 결과: logs/publish_feed/<YYYYmmdd_HHMMSS>.json {feed_dir,version,files[],dry_run,pushed,rc}(최근 10개), 끝 줄 '# publish_feed end … rc=<n>'.
 # rc: 0 성공 · 1 pack_check·대상 누락·push 실패 · 2 인자 오류 · 3 WAIT_USER_ACTION
-# 시험용 환경변수(--self-test 안에서만 쓴다): PF_PACK_CHECK(pack_check 대체 명령), PF_DOTNET(dotnet.exe 대체), PF_CFG_DIR, PF_LOG_DIR, PF_VERSION
+# 시험용 환경변수(--self-test 안에서만 쓴다): PF_PACK_CHECK(pack_check 대체 명령), PF_CHANNEL_CHECK(채널 관문 대체 명령), PF_DOTNET(dotnet.exe 대체), PF_CFG_DIR, PF_LOG_DIR, PF_VERSION
 set -u
 TOOLS="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$TOOLS/.." && pwd)"
@@ -49,7 +50,7 @@ self_test() {
     local name="$1" want="$2" word="$3"; shift 3
     n=$((n + 1))
     out="$(env -u XKXK_FEED_URL -u XKXK_FEED_USER -u XKXK_FEED_PUSH_TOKEN -u XKXK_FEED_READ_TOKEN \
-      PF_VERSION="$v" PF_CFG_DIR="$base/cfg" PF_LOG_DIR="$base/log" PF_DOTNET="$base/dotnet" "$@" 2>&1)"
+      PF_CHANNEL_CHECK=true PF_VERSION="$v" PF_CFG_DIR="$base/cfg" PF_LOG_DIR="$base/log" PF_DOTNET="$base/dotnet" "$@" 2>&1)"
     rc=$?
     local ok=1 leftover
     [ "$rc" = "$want" ] || ok=0
@@ -65,6 +66,7 @@ self_test() {
   local cnt; cnt="$(printf '%s' "$out" | grep -c '^DRY-RUN ')"
   n=$((n + 1)); if [ "$cnt" = "$want_n" ]; then echo "  PASS $(printf %02d $n) DRY-RUN 줄 수=$cnt"; else fails=$((fails + 1)); echo "  FAIL $(printf %02d $n) DRY-RUN 줄 수=$cnt 기대=$want_n"; fi
   run "pack_check 실패" 1 "pack_check" PF_PACK_CHECK=false bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md" --dry-run
+  run "채널 관문 실패" 1 "채널 관문" PF_PACK_CHECK=true PF_CHANNEL_CHECK=false bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md" --dry-run
   run "설정 자리표시 → WAIT" 3 "WAIT_USER_ACTION" PF_PACK_CHECK=true bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md"
   rm -f "$base/dotnet_args"
   run "게시(가짜 dotnet)" 0 "pushed=$want_n" PF_PACK_CHECK=true $SECRET bash "$0" --feed-dir "$base/feed" --infra "$base/infra.md"
@@ -108,6 +110,10 @@ echo "# publish_feed start $(date '+%Y-%m-%d %H:%M:%S') feed=$FEED_DIR version=$
 if [ -n "${PF_PACK_CHECK:-}" ]; then (cd "$ROOT" && $PF_PACK_CHECK); else (cd "$ROOT" && python3 -B test/framework/judge/pack_check.py "$FEED_ABS" --expect-version "$VERSION"); fi
 PC=$?
 [ $PC = 0 ] || { echo "pack_check 실패 rc=$PC — 게시하지 않는다"; finish 1; }
+# ①-2 채널 관문(제품 피드 = prod, B25 D-B25-4)
+if [ -n "${PF_CHANNEL_CHECK:-}" ]; then (cd "$ROOT" && $PF_CHANNEL_CHECK); else (cd "$ROOT" && python3 -B test/framework/judge/pack_channel_check.py --feed "$FEED_ABS" --expect prod); fi
+CC=$?
+[ $CC = 0 ] || { echo "채널 관문 실패 rc=$CC — prod 채널이 아닌 피드는 게시하지 않는다"; finish 1; }
 
 # ② 게시 대상(feed_config.py targets, 현재 12개)
 TLIST="$(python3 -B "$FC" targets --feed-dir "$FEED_ABS" --version "$VERSION")"
