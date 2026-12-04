@@ -83,7 +83,23 @@ case "$JOB" in
       run_stage verify_framework bash "$VERIFY" --ci --stage contract,layers,api,docs,ci
     fi ;;
   pack)
-    if run_stage pack_local bash "$ROOT/tools/pack_local.sh" --both; then
+    # 새 clone 에는 artifacts/baseline(패키지 검증 기준판, git 제외)이 없어 shell 의 CompatibilitySuppressions.xml 이 '불필요한 Suppression'
+    # 오류가 된다(B24 첫 CI 실측). 기준판 판(src/Directory.Build.props XkxkUiBaselineVersion) nupkg 가 8개 미만이면 기준판부터 만든다(검증 기준 불변).
+    # 기준판 커밋은 a19 §1b 의 `pack_local.sh --baseline a461bf0`(0.1.0-alpha.1) 이다. 기준판 판을 바꾸면 이 값도 함께 바꾼다
+    BASE_COMMIT="${XKXK_UI_BASELINE_COMMIT:-a461bf0}"
+    BVER="$(sed -n 's:.*<XkxkUiBaselineVersion>\(.*\)</XkxkUiBaselineVersion>.*:\1:p' "$ROOT/src/Directory.Build.props" | head -1)"
+    BCOUNT="$(ls "$ROOT/artifacts/baseline/"*".$BVER.nupkg" 2>/dev/null | wc -l)"
+    BASE_ARGS=""
+    if [ "$BCOUNT" -lt 8 ]; then
+      if ! git -C "$ROOT" cat-file -e "$BASE_COMMIT^{commit}" 2>/dev/null; then
+        echo "  pack: 기준판 커밋 $BASE_COMMIT 가 이 clone 에 없다(얕은 clone 깊이 확인) — 판정불가"
+        STAGES_JSON="{\"name\":\"pack_baseline\",\"rc\":2}"; RC=2
+      fi
+      BASE_ARGS="--baseline $BASE_COMMIT"
+      echo "  pack: 기준판 $BVER nupkg $BCOUNT/8 — $BASE_ARGS 를 함께 준다"
+    fi
+    # shellcheck disable=SC2086
+    if [ "$RC" -eq 0 ] && run_stage pack_local bash "$ROOT/tools/pack_local.sh" $BASE_ARGS --both; then
       run_stage verify_pack bash "$VERIFY" --ci --stage pack
     fi ;;
   publish)
