@@ -56,6 +56,7 @@
 │   │   └── xkxk.frameworks.ui.generators     # 매니페스트 소스 생성기(B22, UADR-0028) — netstandard2.0 분석기 패키지, Roslyn·System.Text.Json 만 참조
 │   ├── testbed/                           # 시험대(IsPackable=false) — 모듈 1(testbed/xkxk.frameworks.ui.testbed, B10)·실행 프로젝트 3(testbed/xkxk.frameworks.ui.testbed.desktop·.browser·.android, B11, 처음엔 옛 AssemblyName 고정)·consumer·scenarios/ (F3 B10~)
 │   ├── templates/                         # dotnet new 템플릿 패키지(B21, UADR-0027) — xkxk.frameworks.ui.templates(PackageType=Template, content/xkxkui-app/), 층 검사 밖
+│   ├── mcp/xkxk.frameworks.ui.mcp/        # 소비자용 MCP 도구(B24, UADR-0029) — C# 공식 SDK stdio 서버 dotnet tool, 도구 6종, docs·PublicAPI 임베디드, generators·Roslyn·MCP SDK·Hosting 만 참조, 공개 API 대상 아님
 │   ├── ci/gitlab-ci.yml                   # 영역 CI 정의(B18 D5) — 단계 verify·pack·publish·consume, 작업은 wsl.exe 로 test/framework/ci/ci_job.sh 만 부른다
 │   ├── test/(README.md)
 │   │   └── framework/                     # 프레임워크 검증 스크립트·일괄 실행기 verify_framework (B02~)·ci/ci_job.sh(CI 작업 실행기, B18)
@@ -69,6 +70,8 @@
 - `src/xkxk.frameworks.ui.hosting.*` 는 a4 Q3 확정에 따라 F3(B11)에서 지금 호스트의 공통 코드(Win32 훅·SDI 창·저장소)를 소스로만 분리한 자리다. 남는 Program·csproj·wwwroot·Android 특성·아이콘은 `testbed/` 의 실행 프로젝트로 옮긴다(UADR-0018). 공개 진입점은 `DesktopHost`·`DesktopHostOptions`·`BrowserHost`·`BrowserHostOptions`·`XkxkAndroidApplication<TApp>`·`XkxkMainActivity`·`AndroidHostOptions` 7개다. NuGet 패키지화는 F5 에서 한다.
 - `templates/` 는 2026-12-03 B21 에서 정했다(UADR-0027, 설계 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a19_1.0판정_템플릿_접근자제거.md` §5). 패키지는 `templates/xkxk.frameworks.ui.templates/` 하나이고 소비자가 `dotnet new xkxkui` 로 새 앱을 만든다. 템플릿 안 코드는 소비자 코드라 `src/`·`testbed/` 층 검사 밖이며, 층 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/04_기술스택/02_소스구조_분할규칙.md` §11.1 에 그 사유를 적었다. pack 은 `tools/pack_local.sh` 가 라이브러리 8개와 함께 한다.
 - `src/xkxk.frameworks.ui.generators/` 는 2026-12-04 B22 에서 정했다(UADR-0028, 설계 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a20_매니페스트_소스생성기.md`). 소비자 프로젝트의 `*.xkxkui.json` 매니페스트를 읽어 메뉴·명령(B23 에서 창·아이콘·문구) 등록 코드를 만드는 netstandard2.0 분석기 패키지다. 참조는 `Microsoft.CodeAnalysis`·`System.Text.Json` 만 허용하고 다른 층은 참조하지 못한다(층 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/04_기술스택/02_소스구조_분할규칙.md` §11.1). 공개 API 파일은 두지 않는다. pack 은 `tools/pack_local.sh` 가 함께 한다.
+- `mcp/` 는 2026-12-04 B24 에서 정했다(UADR-0029, 설계 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a21_소비자지원_MCP_GitLab정본.md` §6). 별별UI 를 쓰는 다른 제품의 AI·개발자에게 문서 검색·API 명세·진단 설명·매니페스트 검증·새 프로젝트 안내·판 정보를 주는 stdio MCP 서버(`mcp/xkxk.frameworks.ui.mcp/`, dotnet tool `xkxkui-mcp`)를 둔다. 별별UI 전용 배포 도구라 저장소 공통 도구 자리인 루트 `tooling/` 이 아니라 영역 안 `templates/` 와 같은 급의 폴더에 둔다. 참조는 `xkxk.frameworks.ui.generators`·`Microsoft.CodeAnalysis.CSharp`·`ModelContextProtocol`·`Microsoft.Extensions.Hosting` 만 허용하고 Avalonia·다른 층은 참조하지 못한다(층 정본 `/mnt/c/DATA/Project/xkxk/frameworks/ui/plan/04_기술스택/02_소스구조_분할규칙.md` §11.1). 실행 도구라 공개 API 파일을 두지 않는다.
+- 저장소 정본 원격은 2026-12-04 B24 에서 서버 GitLab 프로젝트 `xkxk/xkxk`(원격 이름 `gitlab`, `ssh://git@172.10.74.2:2424/xkxk/xkxk.git`)로 옮겼다(a4 Q1 실행판, UADR-0029). GitHub `origin`(kHeroBite/xkxk)은 GitLab push 미러로만 쓰고 직접 push 하지 않는다. 영역 INFRA.md INFRA-FIELDS `git_canonical: gitlab` 이 하네스 정본 원격 판정에 쓰인다. 루트 `.gitlab-ci.yml` 은 이때부터 실제 CI 진입점이 된다.
 
 ## 5. 하네스 산출물과의 대응
 

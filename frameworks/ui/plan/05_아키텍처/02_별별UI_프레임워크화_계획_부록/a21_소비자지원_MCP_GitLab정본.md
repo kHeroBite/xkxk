@@ -1,0 +1,174 @@
+<!-- 프레임워크화 계획 부록 a21 — B24 소비자 지원(문서·MCP 도구·사내 피드)과 GitLab 정본·러너·피드 직접 제어 설계 정본 -->
+# 부록 a21 — 소비자 지원(MCP)·GitLab 정본
+
+> 상태: 계획 확정·구현 진행(B24) · 최종 갱신일: 2026-12-04 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(외부 소비)
+> 근거: 결정 UADR-0029(부록 `../../90_결정관리/02_결정기록_부록/u29_UADR-0029.md`), a4 Q1·Q2(2026-11-26 확정), a17(사내 피드·CI 게이트 설계 — 이 문서는 그 실행판), UADR-0015(소비자 문서)·UADR-0027(템플릿·1.0)·UADR-0028(매니페스트 생성기).
+> 표기: 경로는 영역 루트(`frameworks/ui/`) 기준이다. 서버 계정·토큰·암호 값은 이 문서에 적지 않는다(주소·포트·이름만). 확인하지 못한 외부 사실은 "미확인" 으로 적는다.
+
+## 1. 목적과 범위
+
+- 사용자 원문(2026-12-04): "아직 별별UI를 사용하는곳은 없다. 다른 솔루션(예를들어 옆세션의 oops 등)에서 이제 사용할 예정이다. 그러므로 api명세나 매뉴얼 혹은 mcp등의 지원이 필요하다. gitlab도 너가 직접 컨트롤하라."
+- 목적 ① 별별UI 를 처음 쓰는 제품의 개발자·AI 가 **문서·MCP 도구·사내 피드** 만으로 앱을 만든다. ② a17 이 사용자 조치로 남긴 GitLab 정본·러너·사내 피드(UTODO-0026~0028·0103, A23·A24)를 에이전트가 직접 끝낸다.
+- 범위 밖: ohoops 저장소 수정, GitLab HTTPS 전환(UTODO-0111), 러너 Windows 서비스화(UTODO-0112), 공개 API 변경, 성능 측정, Pd 저장소 수정, MCP 리소스·프롬프트 기능.
+
+## 2. 기술 타당성(2026-12-04 실측)
+
+| 일 | 판정 | 수단 |
+|---|---|---|
+| 정본 원격 만들기·push | 가능 | 서버 관리(`ssh pd-server` → `docker exec gitlab gitlab-rails runner`)로 그룹 `xkxk` 생성·pd-front Maintainer 추가 → API 로 프로젝트 `xkxk/xkxk` 생성 → 원격 `gitlab` 추가 → `wt_lib.py push` 단독 |
+| 운영 토큰 | 가능 | rails runner 로 pd-front PAT(scope api, 1년) 발급. 값은 INFRA.md §10 에만 |
+| GitHub 미러 | 가능 | GitLab push 미러(SSH, `auth_method=ssh_public_key`) → 미러 공개키를 `gh api repos/kHeroBite/xkxk/keys`(쓰기 배포 키)로 등록. Pd 와 같은 구성 |
+| 러너 설치 | 가능(관리자 불필요) | 공식 `gitlab-runner-windows-amd64.exe` 를 사용자 폴더에 받아 사용자 프로세스로 실행 |
+| 러너 등록 | 가능 | GitLab 16+ 방식 `POST /api/v4/user/runners`(runner_type=project_type, tag_list=xkxk-win-shell) → 러너 인증 토큰 → `gitlab-runner register --non-interactive` |
+| pwsh | 가능(관리자 불필요) | PowerShell 7 공식 zip 을 사용자 폴더에 풀어 러너 프로세스 PATH 앞에 둔다 |
+| CI verify | 가능 | push 로 파이프라인 생성 → `xkxk_ui_verify` success 를 API 로 확인 |
+| 사내 피드 | 가능 | GitLab 프로젝트 NuGet 레지스트리(a17 §3.2). HTTP 허용 여부는 실측(§5) |
+| CI 변수 | 가능 | API `POST /projects/:id/variables`(masked) 로 `XKXK_FEED_*` 4키 |
+
+- 실측 사실: GitLab CE 19.5.3(서버 172.10.74.2, rootless Docker 컨테이너), 웹 `http://172.10.74.2:8931`, SSH 2424. pd-front 키로 SSH 인증 성공. `gh` 로그인 계정이 xkxk 저장소 admin. Windows 사용자는 관리자가 아니고 `pwsh` 가 없다(powershell.exe 5.1 만).
+- **사용자만 아는 값: 없음.** 자격증명은 에이전트가 기존 키(pd-front SSH·pd-server SSH·gh 로그인)로 새로 발급한다.
+- 사용자에게는 보고만 한다: ① 서버 GitLab 에 그룹 `xkxk` 와 토큰이 생긴다 ② 정본이 GitLab 으로 바뀌어 이후 GitHub 는 미러다 ③ 러너는 Windows 로그온 동안만 돈다 ④ 피드는 HTTP 라 내부망 전용이다.
+
+## 3. GitLab 구성(D-B24-1·3)
+
+| 항목 | 값 |
+|---|---|
+| 그룹 | `xkxk`(비공개). pd-front 를 Maintainer 로 둔다. Pd 그룹 `pd` 와 분리한다 |
+| 프로젝트 | `xkxk/xkxk`(비공개, 기본 브랜치 main, 보호 브랜치 기본값 = force push 금지) |
+| 원격 이름·주소 | `gitlab` = `ssh://git@172.10.74.2:2424/xkxk/xkxk.git` |
+| 정본 판정 | 영역 INFRA.md INFRA-FIELDS `git_canonical: gitlab`(루트 INFRA.md 는 symlink). 하네스 정본 원격 판정 순서(git_canonical → 이름 gitlab → origin)와 일치 |
+| GitHub | `origin` = kHeroBite/xkxk(비공개). GitLab push 미러 대상으로만 남기고 fetch 용 원격은 유지. 직접 push 금지 |
+| push 경로 | `wt_lib.py push` 단독(잠금·fetch·rebase·fast-forward). 강제 push·직접 `git push` 금지 |
+
+### 3.1 토큰
+
+| 토큰 | 주체 | scope | 만료 | 둘 곳 |
+|---|---|---|---|---|
+| 운영 PAT | pd-front | api | 1년 | INFRA.md §10 |
+| 피드 게시 | 프로젝트 액세스 토큰 | api(최소 scope 는 실피드에서 확정) | 1년 | INFRA.md §10.1 `XKXK_FEED_PUSH_TOKEN`·CI masked 변수 |
+| 피드 읽기 | 프로젝트 액세스 토큰 | read_api(최소 scope 는 실피드에서 확정) | 1년 | INFRA.md §10.1 `XKXK_FEED_READ_TOKEN`·CI masked 변수 |
+| 러너 인증 | 러너 | — | 러너 등록 동안 | 러너 config.toml(사용자 폴더, 저장소 밖) |
+
+- 만료일은 INFRA.md §10.3 에 적는다. 갱신 일정은 UTODO-0113 이다.
+- 운영 도구 `tools/gitlab_ctl.py` 는 값 대신 `***` 또는 sha256 앞 8자만 출력한다. GitLab 토큰 문자열(PAT·배포 토큰·러너 토큰 접두어로 시작하는 값)은 커밋·문서·로그에 0 이어야 한다(AC-1417).
+
+### 3.2 전환 순서
+
+1. 첫 push 전 로컬 main 과 `origin/main` 일치 확인.
+2. 그룹·프로젝트·PAT → 원격 `gitlab` 추가 → INFRA-FIELDS `git_canonical: gitlab`.
+3. `wt_lib.py push`(다른 명령과 묶지 않음) → `git ls-remote gitlab main` == HEAD(AC-1401).
+4. push 미러 생성·배포 키 등록 → 미러 갱신 → GitHub main sha == GitLab main sha(AC-1403).
+- 다른 worktree 의 미push 커밋은 이후 GitLab 기준으로 rebase 된다. 리드가 같은 프로젝트 세션 통지에 "xkxk 정본 원격이 gitlab 으로 바뀜" 을 넣는다.
+- 미러가 실패해도 GitHub 직접 push 는 하지 않는다(원인을 고친다).
+
+## 4. 러너(D-B24-2, a17 §8 의 실행판)
+
+| 항목 | 값 |
+|---|---|
+| 실행 방식 | Windows 서비스가 아니라 사용자 프로세스 `gitlab-runner run --config <사용자 폴더>\config.toml` |
+| 설치 위치 | `%LOCALAPPDATA%\xkxk\gitlab-runner\`(러너 exe·config.toml·pwsh portable) |
+| 실행 계정 | WSL 배포판을 등록한 Windows 사용자 그대로 → a17 §6.3 ② 가시성 문제가 생기지 않는다 |
+| executor·셸 | shell, `shell = "pwsh"`(PowerShell 7 portable 을 러너 PATH 앞에) |
+| 태그·동시 | `xkxk-win-shell`, `concurrent = 1`, 프로젝트 전용 러너 |
+| builds_dir | 한글·공백 없는 사용자 쓰기 위치(후보 `C:\xkxk-ci\builds`, 관리자 없이 안 되면 `%LOCALAPPDATA%` 아래) |
+| 자동 시작 | 사용자 시작프로그램 폴더 `.cmd`(관리자 불필요). 로그온 동안만 돈다 |
+| 도구 | `tools/runner_ctl.sh` install·register·start·stop·status·autostart. 자기 PID 장부 `logs/runner/pid.txt` 의 PID 만 종료한다 |
+
+- 내려받은 러너 exe·pwsh zip 은 sha256 을 기록한다.
+- 관리자 명령(`gitlab-runner install`·서비스 등록)은 쓰지 않는다. 서비스화는 UTODO-0112 다.
+- pwsh portable 이 동작하지 않으면 대안은 `shell = "powershell"`(5.1)이다. 그때는 a17 §6.2 를 먼저 고친다(문서 먼저).
+- 러너 작업과 에이전트 빌드는 같은 `tools/build_lock.sh` 잠금을 쓴다(a17 §7). 러너 clone 은 별도 폴더라 영역 obj 와 겹치지 않는다.
+
+## 5. 사내 피드(D-B24-4)
+
+- 피드 = GitLab 프로젝트 `xkxk/xkxk` 의 NuGet 레지스트리, `XKXK_FEED_URL` = `http://172.10.74.2:8931/api/v4/projects/<project_id>/packages/nuget/index.json`(형식은 a17 §3.2, 실제 id 는 INFRA.md §10.1).
+- 서버가 **HTTP** 라 내부망 전용이다. 전송 구간이 암호화되지 않으므로 내부망 밖에서 쓰지 않는다.
+- .NET NuGet 이 HTTP 소스를 막는지는 미확인이다. B24-2 에서 restore·push 를 실측하고, 막으면 도구가 만드는 임시 nuget.config 의 사내 소스(`xkxk-feed`) 한 곳에만 `allowInsecureConnections="true"` 를 둔다. nuget.org 등 다른 소스에는 두지 않는다.
+- 게시 대상은 라이브러리 8개·templates·generators·`Avalonia.Browser` 12.1.4-pd.1 = 11개(B24-2, UTODO-0109)이고, B24-3 에서 MCP 도구 패키지를 더해 12개다.
+- 같은 판 재게시는 a17 §4 규칙 그대로 실패로 다룬다(판을 올리지 않고 "이미 있음" 으로 덮지 않는다).
+- 소비자 nuget.config 예와 소스 이름은 소비자 문서(`docs/07`·`docs/10`, B24-4)가 안내한다. 값(토큰)은 배포 담당이 소비 제품에 따로 준다.
+
+## 6. MCP 도구(D-B24-5~7)
+
+### 6.1 위치·형태
+
+| 항목 | 값 |
+|---|---|
+| 폴더 | `mcp/xkxk.frameworks.ui.mcp/`(영역 안, `templates/` 와 같은 급의 배포 도구 폴더) |
+| 형태 | 공식 C# SDK `ModelContextProtocol` + `Microsoft.Extensions.Hosting` 로 만든 stdio 서버, dotnet tool(`PackAsTool`) |
+| 패키지 | PackageId `xkxk.frameworks.ui.mcp`, ToolCommandName `xkxkui-mcp`, 판은 라이브러리와 같은 1.0.0 |
+| 대상 프레임워크 | net11.0(영역 SDK 11.0.100) |
+| 배포 | 같은 사내 피드. 소비자는 `dnx`(또는 tool manifest `dotnet tool run`)로 실행 |
+| 등록 | 소비 제품 `.mcp.json` `{"mcpServers":{"xkxkui":{"type":"stdio","command":…,"args":[…]}}}` |
+| 출력 규칙 | stdout 에는 MCP 메시지만, 로그는 stderr 로 |
+| 네트워크 | 0(데이터는 패키지 안에 임베디드) |
+
+### 6.2 층 규칙
+
+- 참조 가능: `xkxk.frameworks.ui.generators`(매니페스트 검증 때 분석기 어셈블리로 로드), `Microsoft.CodeAnalysis.CSharp`(생성기가 요구하는 판 이상), `ModelContextProtocol`, `Microsoft.Extensions.Hosting`.
+- 참조 금지: Avalonia 패키지, 프레임워크 나머지 층(`xkxk.frameworks.ui`·`.data`·`.shell`·`.views`·`.fonts`), 호스팅 라이브러리, 시험대·시험대 실행 프로젝트, 템플릿.
+- 거꾸로 어떤 층도 MCP 프로젝트를 참조하지 못한다.
+- 파일마다 300줄 이하·첫 줄 한국어 헤더 주석이다.
+- 층 정본은 `../../04_기술스택/02_소스구조_분할규칙.md` §11.1, 검사는 `tools/check_layers.py`(규칙 `tools/check_layers_rules.json`, B24-3 에 mcp 층 규칙과 자기 시험 사례 추가)다.
+
+### 6.3 공개 API 대상 아님
+
+- MCP 프로젝트는 실행 도구라 PublicAPI 파일을 두지 않고 UADR-0009 호환 약속 대상이 아니다. 소비자와의 계약은 §6.4 의 도구 이름·인자·결과 JSON 이고, 바꿀 때는 이 문서를 먼저 고친다.
+- 8개 라이브러리 공개 API 추가는 0 이다(UADR-0027 ⑦, AC-1416 base 027b721).
+
+### 6.4 도구 6종 계약(D-B24-7)
+
+| 도구 | 인자 | 결과 |
+|---|---|---|
+| `search_docs` | `query`(문자열), `limit`(기본 10) | `[{doc, heading, line, snippet}]` — 임베디드 `docs/` 검색 |
+| `get_api` | `name`(형식·멤버 이름) | 해당 API 명세 절(`docs/api/` 생성물)과 Shipped 여부 |
+| `explain_diagnostic` | `code`(예 `XKUIGEN…`·`RS0016`) | `{code, severity, title, fix, doc}` — 생성기 `AnalyzerReleases.Shipped.md`·문서 기준 |
+| `validate_manifest` | `json`(본문) 또는 `path` | `{ok, diagnostics[]}` — 실제 생성기를 `CSharpGeneratorDriver` 로 돌려 빌드와 같은 규칙으로 판정 |
+| `new_project_guide` | `host`(desktop·browser·android), `name` | 명령(`dotnet new xkxkui` 등)·nuget.config·PackageReference 판 |
+| `get_version_info` | 없음 | `{version, packages[], compat_rules}` |
+
+- 자체 확인 `xkxkui-mcp --self-test` 는 6종을 내부 호출해 rc 0(통과)·1(실패)을 낸다.
+- 스모크 시험 `test/framework/judge/mcp_smoke.py`(B24-3)는 stdio JSON-RPC 로 initialize·tools/list·6도구 호출·매니페스트 3사례(시험대 정상, 오류 2종 — XKUIGEN 진단)를 판정한다.
+
+### 6.5 임베디드 데이터(D-B24-6)와 출처
+
+- 빌드 때 EmbeddedResource 로 넣는다: 영역 `docs/**/*.md`(README·01~10·api/), 라이브러리 `src/**/PublicAPI.Shipped.txt`, 생성기 `AnalyzerReleases.Shipped.md`. 패키지 판과 문서 판이 항상 같다.
+- SDK 사용 형태 출처: https://github.com/modelcontextprotocol/csharp-sdk/blob/main/docs/concepts/getting-started.md (`AddMcpServer().WithStdioServerTransport().WithToolsFromAssembly()`, `[McpServerToolType]`·`[McpServerTool]`).
+- stdio 규칙 출처: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio (규격 판 번호 2026-07-28 은 추정, B24-3 에서 확인).
+- Claude Code 프로젝트 등록 형식 출처: https://code.claude.com/docs/en/mcp
+- `dnx`(.NET 10.0.100+ 에서 도구를 설치 없이 실행) 출처: https://learn.microsoft.com/en-us/dotnet/core/diagnostics/dotnet-counters
+- **미확인**: SDK 최신 안정판 번호·net11 호환·`PackageType McpServer`·`.mcp/server.json` 공식 절차. B24-3 첫 작업에서 nuget.org 실측으로 확정하고 판·출처를 이 절에 적는다.
+
+## 7. 블라인드 소비 시험(D-B24-8)
+
+- 세션 임시 폴더의 저장소 밖 빈 폴더에서 사내 피드 nuget.config·`dotnet new install xkxk.frameworks.ui.templates`·`dotnet new xkxkui` → 메뉴·명령·창 1개씩 추가 → 빌드 rc 0. 참고는 패키지 안 docs 와 MCP 도구만 쓴다.
+- 도구 `test/framework/measure/blind_consumer.sh`(재사용 자산, B24-4). 막힌 지점은 `logs/b24/blind_consumer.md`·`.json`(미추적)에 적는다.
+- 막힌 지점 목록이 소비자 문서 보강 대상이다(`docs/09_MCP_서버.md`·`docs/10_판_호환_변경기록.md` 신설, README·03·07 보강). 보강 뒤 다시 시험해 rc 0 이어야 한다(AC-1415).
+
+## 8. batch 와 판정(AC)
+
+| batch | 내용 | AC |
+|---|---|---|
+| B24-1 | 문서 먼저(이 문서·UADR-0029·a4·a17·저장소 구조·분할 규칙·TODO) + GitLab 그룹·프로젝트·토큰·원격·미러·러너·CI 변수·CI verify | AC-1401~1406, AC-1417, AC-1419(부분), CANARY-1401 |
+| B24-2 | 사내 피드 게시 11개·서버 소비(`PD_FEED=server`, UTODO-0084·0109)·HTTP 실측·ohoops 알림 판정 | AC-1407~1409 |
+| B24-3 | MCP 프로젝트·도구 6종·자체 확인·스모크·층 규칙·pack·게시·저장소 밖 실행 | AC-1410~1413, AC-1416, AC-1418 |
+| B24-4 | 블라인드 소비 시험 → 결손 목록 → 문서 보강 → docs 단계 PASS → 재시험 | AC-1414, AC-1415, AC-1418, AC-1419 |
+
+- a17 의 A23(AC-1340)은 AC-1407·1408·1409 로, A24(AC-1020)는 AC-1404·1405 로 바뀐다. 사용자 조치 항목은 0 이다.
+- 판정 도구는 `tools/gitlab_ctl.py check <AC>`(토큰 비출력)와 기존 검사기다. CANARY-1401 은 없는 브랜치를 GitLab 원격에서 찾으면 실패해야 한다(검증기가 실제 원격을 본다는 증거).
+
+## 9. 대안 기각
+
+1. MCP 를 Python stdio 로 — 소비 PC 에 파이썬·pip 이 필요하고 생성기 규칙을 다시 구현해 불일치 위험이 있어 기각했다.
+2. MCP 없이 문서(llms.txt)만 — 사용자가 MCP 를 명시 요구해 기각했다.
+3. GitLab `pd/xkxk` — Pd 제품 그룹에 다른 제품군 저장소가 섞여 기각했다.
+4. 러너 Windows 서비스(`install --user`) — 관리자 권한·사용자 암호가 필요해 사용자 조치가 생겨 기각했다.
+5. MCP 를 루트 `tooling/` 에 — 별별UI 전용 도구라 저장소 공통 자리(`01_XKXK_저장소구조.md` §2)에 맞지 않아 기각했다.
+
+## 10. 한계
+
+- 러너는 Windows 로그온 동안만 돈다(UTODO-0112).
+- 피드는 HTTP 내부망 전용이다(UTODO-0111).
+- 토큰은 1년 만료다(UTODO-0113).
+- HTTP 소스 차단 여부·피드 토큰 최소 scope·MCP SDK 판은 실측 전이라 미확인이다. 실측 결과가 이 설계와 어긋나면 이 문서를 먼저 고친다.
+- 사용자 원문의 "oops" 는 ohoops 로 읽었다(추정).

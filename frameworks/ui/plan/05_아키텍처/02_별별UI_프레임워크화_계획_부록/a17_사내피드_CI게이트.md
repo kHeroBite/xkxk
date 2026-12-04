@@ -1,7 +1,8 @@
 <!-- 프레임워크화 계획 부록 a17 — 사내 피드 설정·게시·서버 소비·GitLab CI 게이트(pwsh→wsl.exe)·ohoops 알림 판정·사용자 조치 설계 정본(B18) -->
 # 부록 a17 — 사내 피드·CI 게이트
 
-> 상태: 계획 확정·구현 진행(B18) · 최종 갱신일: 2026-12-01 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(호환 검사·외부 소비)
+> 상태: 계획 확정·구현 진행(B18) · 최종 갱신일: 2026-12-04 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(호환 검사·외부 소비)
+> 2026-12-04 변경(UADR-0029): §8·§10 의 사용자 조치는 B24 에서 **에이전트 수행** 으로 바뀌었다. 실행 설계(GitLab 그룹·프로젝트·원격·미러·토큰·러너)는 부록 `a21_소비자지원_MCP_GitLab정본.md` 가 정본이고, 이 문서의 키·도구·CI 정의는 그대로 쓴다.
 > 근거: 결정 UADR-0024, 원칙 UADR-0007(층별 NuGet·서버 GitLab 피드)·UADR-0009(공개 API 100% 호환)·UADR-0023(로컬 피드·소비 시험), 부록 `a3_시험대_검증계획.md` §7 도구 표·§8 머신 독립·§9 CI 연결, `a4_단계별_배치계획.md` B18 행·§3 이월 규칙·§4 Q1·Q2·§5 ohoops 알림, `a16_패키지_로컬피드_소비시험.md` §4 복원 격리·§8 도구·§11 한계.
 > 표기: 확정 수치는 판정 증거(`logs/b18/`)와 `HISTORY.md` 가 정본이다. 코드 담당은 이 문서의 키 이름·경로·명령을 그대로 따른다. 경로는 영역 루트(`frameworks/ui/`) 기준이고, 저장소 루트 파일은 `/` 로 시작해 적는다. 외부 사실은 출처 URL 을 붙이고, 확인하지 못한 것은 "미확인" 으로 적는다(추정으로 채우지 않는다).
 
@@ -147,7 +148,7 @@ wsl.exe -e bash frameworks/ui/test/framework/ci/ci_job.sh --from-windows "$env:C
 | WSLENV 형식·플래그 | "a list of environment variables to share between Windows and WSL", 플래그 `/p`(경로 변환)·`/l`(경로 목록)·`/u`(Win32→WSL 실행 때만)·`/w`(WSL→Win32 때만), 대소문자 구분 | https://learn.microsoft.com/windows/wsl/filesystems |
 | WSLENV 콜론 구분 | "WSLENV is a colon-delimited list…"(예 `GOPATH/l:USERPROFILE/w`). 공식 docs 가 아니라 2017 DevBlogs 다 | https://devblogs.microsoft.com/commandline/share-environment-vars-between-wsl-and-windows/ |
 | ① 러너 서비스 실행 계정 | 원문 "You can either run the service using the Built-in System Account (recommended) or using a user account." 사용자 계정은 `gitlab-runner install --user ".\<사용자>" --password "<암호>"`(현재 사용자 계정의 유효한 암호 필요). 서비스로 돌면 대화형 데스크톱 세션이 없다 | https://docs.gitlab.com/runner/install/windows/ |
-| ② 그 계정(기본 LocalSystem)에서 사용자 WSL 배포판이 보이는지 | 문서에서 확인하지 못함 — 확인 필요. 그래서 WSL 배포판을 등록한 사용자 계정으로 `install --user` 하기를 권고한다(§8, 이 권고는 출처가 아니라 추정이다) | https://learn.microsoft.com/windows/wsl/basic-commands · https://learn.microsoft.com/windows/wsl/faq (언급 없음) |
+| ② 그 계정(기본 LocalSystem)에서 사용자 WSL 배포판이 보이는지 | 문서에서 확인하지 못함 — 확인 필요. 그래서 WSL 배포판을 등록한 사용자 계정으로 `install --user` 하기를 권고한다(§8, 이 권고는 출처가 아니라 추정이다). 결론(2026-12-04, UADR-0029): 러너를 서비스가 아니라 WSL 배포판 소유 사용자의 프로세스(`gitlab-runner run`)로 띄우므로 실행 계정 = 배포판 소유 사용자라 이 문제가 생기지 않는다(a21 §4). 서비스 계정 가시성은 확인하지 않은 채 남는다(UTODO-0112) | https://learn.microsoft.com/windows/wsl/basic-commands · https://learn.microsoft.com/windows/wsl/faq (언급 없음) |
 | ③ `rules` 한 항목에 `if`+`changes`+`when: manual` | 함께 쓸 수 있다(문서 예시). MR 파이프라인은 대상 브랜치와, 브랜치 파이프라인은 그 브랜치의 직전 커밋과 비교한다. 원문 "For new branch pipelines or when there is no Git push event, rules: changes always evaluates to true"(태그·스케줄·수동 실행 포함) | https://docs.gitlab.com/ci/yaml/ |
 | `rules` 안 `when: manual` 의 실패 허용 | `allow_failure` 기본값이 false 라 파이프라인이 blocked 로 대기한다. 그래서 publish·consume 에 `allow_failure: true` 를 명시한다 | https://docs.gitlab.com/ci/yaml/ |
 
@@ -169,12 +170,12 @@ bash test/framework/ci/ci_job.sh [--from-windows <윈도우 경로>] verify|pack
 - `verify_framework.sh --ci` 는 예약 표기를 실동작으로 바꾼다. 요약 사본을 `logs/ci/` 에 남기고, rc 2(SKIP·판정불가)를 CI 실패로 명시 출력하며, 새 단계 `ci`(= `ci_config_check.py`)를 더한다.
 - `test/framework/judge/ci_config_check.py [--root <저장소>] | --self-test`: 루트·영역 YAML 파싱(PyYAML), include 대상 실재, 작업마다 tags·같은 resource_group·`wsl.exe`·`ci_job.sh`, publish·consume manual+main, 토큰·URL 리터럴(`glpat-`·`api/v4`·`https://` 직접 기재) 0, 변수 블록 비밀 값 0 을 판정한다.
 
-## 8. 러너(D8, 사용자 조치)
+## 8. 러너(D8, 에이전트 수행 — B24, a21 §4)
 
 - 위치·형태는 a4 Q2 확정을 따른다: 에이전트 실행 머신의 로컬 Windows, executor shell, `concurrent = 1`, 태그 `xkxk-win-shell`.
-- 등록 절차(설치·`gitlab-runner register` shell 실행기·config.toml `shell = "pwsh"` 명시·태그·동시 1)와 등록 토큰은 INFRA.md §10 에 사용자가 적는다(UTODO-0027). 이 문서에는 값을 적지 않는다.
-- 러너 실행 계정이 사용자 WSL 배포판을 볼 수 있어야 §6.2 진입이 동작한다. 기본 계정(Built-in System Account)에서 보이는지는 확인 필요라(§6.3 ②), WSL 배포판을 등록한 사용자 계정으로 `gitlab-runner install --user` 하기를 권고한다(추정에 따른 권고).
-- 머신 이전 때는 저장소와 INFRA.md 를 옮기고 새 머신에 러너만 다시 등록한다(UTODO-0028). 스크립트는 바꾸지 않는다.
+- 설치·등록(GitLab 16+ 러너 인증 토큰 방식, shell 실행기·config.toml `shell = "pwsh"` 명시·태그·동시 1)·실행은 에이전트가 `tools/runner_ctl.sh` 로 한다(UADR-0029). 등록 정보는 INFRA.md §10 에 에이전트가 적고, 이 문서에는 값을 적지 않는다.
+- 러너는 Windows 서비스가 아니라 WSL 배포판 소유 사용자의 프로세스(`gitlab-runner run`)로 띄운다. 그래서 §6.3 ② 의 계정 가시성 문제가 생기지 않고 관리자 권한도 필요 없다. 대가로 로그온 동안만 돈다(사용자 시작프로그램 `.cmd` 로 자동 시작, 서비스화는 UTODO-0112).
+- 머신 이전 때는 저장소와 INFRA.md 를 옮기고 새 머신에서 에이전트가 `runner_ctl.sh` 로 러너만 다시 등록한다. 스크립트는 바꾸지 않는다.
 
 ## 9. ohoops 알림 판정(D7) — `tools/ohoops_notice.py`
 
@@ -191,16 +192,18 @@ python3 -B tools/ohoops_notice.py check --evidence-dir logs/b18 [--out logs/b18/
 | READY | 사용자 알림(최종 보고 + ntfy). 이름에 ohoops 가 든 세션이 있으면 `[알림][프로젝트:xkxk.frameworks.ui] 별별UI 0.1.0-alpha.N 사내 피드 게시·소비 PASS — UI 개발 가능. 진입점 frameworks/ui/docs/README.md` 를 보낸다(타 세션 정보 미포함). 세션이 없으면 알림문에 "ohoops 세션 없음 — 사용자 알림으로 대체" 를 남기고 UTODO-0025 를 닫는다 |
 | NOT_READY(이번 사이클 예상) | ohoops 세션에는 보내지 않는다(조건 미충족 착수 오해 방지). 사용자에게 "ohoops UI 개발 보류 유지 + 남은 사용자 조치" 를 알리고 UTODO-0026~0028 을 사후 질문 user_action 으로 넣는다. UTODO-0025 는 열림 유지, 행에 B18 결과(NOT_READY·알림문 경로) 기록 |
 
-## 10. 사용자 조치
+## 10. 에이전트 수행(옛 사용자 조치 — B24, UADR-0029)
 
-| 과제 | 무엇을 | 어디서 | 확인 방법 | 안 하면 |
+2026-12-04 사용자 원문 "gitlab도 너가 직접 컨트롤하라" 로 아래 과제의 수행 주체가 사용자에서 에이전트로 바뀌었다. 사용자만 아는 값이 없음을 실측했다(a21 §2). 실행 설계는 a21 이 정본이다.
+
+| 과제 | 무엇을(에이전트) | 수단 | 확인 방법(AC) | batch |
 |---|---|---|---|---|
-| UTODO-0026 | xkxk 정본 원격을 서버 GitLab 으로 옮기고 GitHub 를 미러로 둔다. 패키지를 담을 GitLab 프로젝트를 둔다 | 서버 GitLab·저장소 원격 설정 | `git remote -v` 에 GitLab 원격, 프로젝트 패키지 레지스트리 접근 | 게시·서버 소비·CI 가 계속 blocked |
-| UTODO-0027 | 로컬 Windows 에 GitLab Runner 설치·등록(shell, `shell = "pwsh"` 명시, 태그 `xkxk-win-shell`, `concurrent = 1`). 서비스는 WSL 배포판을 등록한 사용자 계정으로 `install --user` 권고(§8) | 에이전트 실행 머신 Windows | `gitlab-runner list`·`gitlab-runner verify` | 러너 실행(AC-814) blocked |
-| UTODO-0028 | INFRA.md §10 에 피드 4키 값·러너 등록 정보·이전 대상 머신 정보 기재 | 영역 `INFRA.md`(커밋 금지) | `python3 -B tools/feed_config.py status` rc=0 | 도구가 rc=3 `WAIT_USER_ACTION` 으로 멈춤 |
-| UTODO-0025 | (조치 아님) 위 3건 뒤 B18 게시·소비 PASS 때 ohoops 알림 | — | `ohoops_notice.py check` rc=0 | ohoops UI 개발 보류 유지 |
+| UTODO-0026 | xkxk 정본 원격을 서버 GitLab `xkxk/xkxk`(원격 `gitlab`)로 옮기고 GitHub 를 push 미러로 둔다 | 서버 관리 rails runner·GitLab API·`wt_lib.py push`·`gh` 배포 키 | `git ls-remote gitlab main` == HEAD(AC-1401), GitHub·GitLab main sha 일치(AC-1403) | B24-1 |
+| UTODO-0027 | 로컬 Windows 에 GitLab Runner 를 사용자 프로세스로 설치·등록·실행(shell, `shell = "pwsh"`, 태그 `xkxk-win-shell`, `concurrent = 1`) | `tools/runner_ctl.sh`·`tools/gitlab_ctl.py runner-token` | API online(AC-1404), `xkxk_ui_verify` success(AC-1405) | B24-1 |
+| UTODO-0028 | INFRA.md §10 에 피드 4키·러너 등록 정보·토큰 만료일 기재, CI masked 변수 4키 등록 | `tools/gitlab_ctl.py ensure-token`·`ensure-variables` | `python3 -B tools/feed_config.py status` rc=0(AC-1406) | B24-1 |
+| UTODO-0025 | (조치 아님) 게시·서버 소비 PASS 때 ohoops 알림 | `ohoops_notice.py check` | READY(AC-1409) | B24-2 |
 
-- 조치가 끝나면 이월 4항목(§2)을 다음 batch 에서 실행한다. 도구·CI 정의는 바꾸지 않는다.
+- 에이전트는 토큰 값을 문서·로그·출력에 쓰지 않는다(`***`, AC-1417). 이월 4항목(§2)은 B24-1·B24-2 에서 실행한다. 도구·CI 정의는 바꾸지 않는다.
 
 ## 11. 대안 기각(D12)
 

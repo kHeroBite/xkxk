@@ -4,7 +4,8 @@
 #   --from-windows : 러너가 넘긴 $env:CI_PROJECT_DIR(윈도우 경로, 공백·한글 허용 — 인자 하나로 받아 wslpath -a 에 그대로 넘긴다).
 #                    저장소 루트 = wslpath -a 결과, 영역 루트 = 그 아래 이 스크립트의 영역 상대경로(git rev-parse --show-toplevel 로 계산).
 #                    없으면 이 스크립트가 있는 체크아웃의 git toplevel 을 쓴다(로컬 리허설).
-#   verify  : test/framework/verify_framework.sh --ci --stage contract,layers,api,docs,ci
+#   verify  : tools/build_desktop.sh Release(새 clone 에는 api 단계가 읽을 데스크톱 빌드 로그가 없다 — B24) 가 성공하면
+#             test/framework/verify_framework.sh --ci --stage contract,layers,api,docs,ci
 #   pack    : tools/pack_local.sh(--both) 후 verify_framework.sh --ci --stage pack (pack 이 실패하면 검사 단계는 돌리지 않는다)
 #   publish : tools/publish_feed.sh (사내 피드 게시 — 설정이 없으면 rc 3 WAIT_USER_ACTION)
 #   consume : test/framework/measure/pack_consume.sh --feed server (사내 피드 소비 — 설정이 없으면 rc 3)
@@ -18,7 +19,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SELF_AREA="$(cd "$HERE/../../.." && pwd)"
 KEEP_RUNS=10
 
-usage() { sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; }
+usage() { sed -n '3,16p' "$0" | sed 's/^# \{0,1\}//'; }
 
 FROM_WIN=""
 JOB=""
@@ -77,7 +78,10 @@ run_stage() {
 VERIFY="$ROOT/test/framework/verify_framework.sh"
 case "$JOB" in
   verify)
-    run_stage verify_framework bash "$VERIFY" --ci --stage contract,layers,api,docs,ci ;;
+    # api 단계는 최신 logs/build_desktop_*.log(RS0017 등 분석기 경고)를 판정한다 — 빌드 로그를 이 체크아웃에서 먼저 만든다(판정식 불변)
+    if run_stage build_desktop bash "$ROOT/tools/build_desktop.sh" Release; then
+      run_stage verify_framework bash "$VERIFY" --ci --stage contract,layers,api,docs,ci
+    fi ;;
   pack)
     if run_stage pack_local bash "$ROOT/tools/pack_local.sh" --both; then
       run_stage verify_pack bash "$VERIFY" --ci --stage pack
