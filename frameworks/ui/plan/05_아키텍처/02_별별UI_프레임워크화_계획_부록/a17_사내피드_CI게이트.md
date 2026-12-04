@@ -165,7 +165,7 @@ bash test/framework/ci/ci_job.sh [--from-windows <윈도우 경로>] verify|pack
 | publish | `tools/publish_feed.sh` |
 | consume | `pack_consume.sh --feed server` |
 
-- 경로는 `wslpath -a` 와 `git rev-parse --show-toplevel` 로 계산한다(a3 §8). 빌드가 들어가는 단계는 기존 도구가 잡는 `tools/build_lock.sh` 잠금을 그대로 쓴다(에이전트 빌드와 같은 잠금).
+- 경로는 `wslpath -a` 와 `git rev-parse --show-toplevel` 로 계산한다(a3 §8). 빌드가 들어가는 단계는 기존 도구가 잡는 `tools/build_lock.sh` 잠금을 그대로 쓴다. 다만 러너는 별도 clone(builds_dir)에서 돌아 잠금이 그 작업 트리 안에만 걸리므로, 2026-12-04 B24-1 실측으로 CI 빌드와 에이전트의 로컬 빌드는 서로 기다리지 않는다. obj 를 공유하지 않아 파일 충돌은 없지만 동시에 돌면 CPU 부하가 겹친다(부록 `a21_소비자지원_MCP_GitLab정본.md` §10).
 - 요약 `logs/ci/<작업>_<시각>.json` `{job,rc,stages,started,ended}`(최근 10개). rc 는 하위 명령 rc 그대로다(3 은 `WAIT_USER_ACTION`).
 - `verify_framework.sh --ci` 는 예약 표기를 실동작으로 바꾼다. 요약 사본을 `logs/ci/` 에 남기고, rc 2(SKIP·판정불가)를 CI 실패로 명시 출력하며, 새 단계 `ci`(= `ci_config_check.py`)를 더한다.
 - `test/framework/judge/ci_config_check.py [--root <저장소>] | --self-test`: 루트·영역 YAML 파싱(PyYAML), include 대상 실재, 작업마다 tags·같은 resource_group·`wsl.exe`·`ci_job.sh`, publish·consume manual+main, 토큰·URL 리터럴(`glpat-`·`api/v4`·`https://` 직접 기재) 0, 변수 블록 비밀 값 0 을 판정한다.

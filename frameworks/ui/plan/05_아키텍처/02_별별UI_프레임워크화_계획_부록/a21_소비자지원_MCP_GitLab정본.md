@@ -1,7 +1,7 @@
 <!-- 프레임워크화 계획 부록 a21 — B24 소비자 지원(문서·MCP 도구·사내 피드)과 GitLab 정본·러너·피드 직접 제어 설계 정본 -->
 # 부록 a21 — 소비자 지원(MCP)·GitLab 정본
 
-> 상태: 계획 확정·구현 진행(B24) · 최종 갱신일: 2026-12-04 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(외부 소비)
+> 상태: 계획 확정·구현 진행(B24, B24-1 완료 41b0521) · 최종 갱신일: 2026-12-04 · 본문: `../02_별별UI_프레임워크화_계획.md` §6(외부 소비)
 > 근거: 결정 UADR-0029(부록 `../../90_결정관리/02_결정기록_부록/u29_UADR-0029.md`), a4 Q1·Q2(2026-11-26 확정), a17(사내 피드·CI 게이트 설계 — 이 문서는 그 실행판), UADR-0015(소비자 문서)·UADR-0027(템플릿·1.0)·UADR-0028(매니페스트 생성기).
 > 표기: 경로는 영역 루트(`frameworks/ui/`) 기준이다. 서버 계정·토큰·암호 값은 이 문서에 적지 않는다(주소·포트·이름만). 확인하지 못한 외부 사실은 "미확인" 으로 적는다.
 
@@ -16,7 +16,7 @@
 | 일 | 판정 | 수단 |
 |---|---|---|
 | 정본 원격 만들기·push | 가능 | 서버 관리(`ssh pd-server` → `docker exec gitlab gitlab-rails runner`)로 그룹 `xkxk` 생성·pd-front Maintainer 추가 → API 로 프로젝트 `xkxk/xkxk` 생성 → 원격 `gitlab` 추가 → `wt_lib.py push` 단독 |
-| 운영 토큰 | 가능 | rails runner 로 pd-front PAT(scope api, 1년) 발급. 값은 INFRA.md §10 에만 |
+| 운영 토큰 | 가능 | pd-front PAT(scope api, 1년) 발급. 값은 INFRA.md §10 에만(실측 수단은 gitlab-shell, §3.1) |
 | GitHub 미러 | 가능 | GitLab push 미러(SSH, `auth_method=ssh_public_key`) → 미러 공개키를 `gh api repos/kHeroBite/xkxk/keys`(쓰기 배포 키)로 등록. Pd 와 같은 구성 |
 | 러너 설치 | 가능(관리자 불필요) | 공식 `gitlab-runner-windows-amd64.exe` 를 사용자 폴더에 받아 사용자 프로세스로 실행 |
 | 러너 등록 | 가능 | GitLab 16+ 방식 `POST /api/v4/user/runners`(runner_type=project_type, tag_list=xkxk-win-shell) → 러너 인증 토큰 → `gitlab-runner register --non-interactive` |
@@ -40,15 +40,23 @@
 | GitHub | `origin` = kHeroBite/xkxk(비공개). GitLab push 미러 대상으로만 남기고 fetch 용 원격은 유지. 직접 push 금지 |
 | push 경로 | `wt_lib.py push` 단독(잠금·fetch·rebase·fast-forward). 강제 push·직접 `git push` 금지 |
 
+- 저장소 경계(사용자 결정 2026-12-04, UADR-0029 ⑩):
+  - "모노레포 유지하고 진행하라" — xkxk 는 GitLab 에서도 프로젝트 하나(`xkxk/xkxk`)인 모노레포다. 영역별 저장소로 나누지 않는다. 확장은 필요할 때 같은 그룹 `xkxk` 아래에 프로젝트를 더하고, 별별UI 를 독립 상품으로 낼 때 분리를 다시 검토한다.
+  - "ohoops 는 별개 프로젝트니 분리되어야 한다" — ohoops 는 그룹 `xkxk`·저장소 `xkxk/xkxk` 에 넣지 않는다. 별별UI 는 사내 피드 패키지와 MCP 도구로만 쓴다.
+  - "pd는 이제 사라지고 xkxk로 전환될 예정이다" — Pd 제품(업무 기능·서버·DB)은 앞으로 이 모노레포 영역(`modules/`·`apps/` 등)으로 옮겨 온다. 이전 작업은 B24 범위가 아니다.
+  - 비교: 모노레포는 영역을 넘는 변경을 한 커밋으로 원자적으로 하고 이전 비용이 거의 없다. 분리는 권한·공개 범위를 저장소마다 줄 수 있고 저장소가 가볍다. 외부 공개·협업자가 없고 Pd 가 들어올 예정이라 원자적 변경 이점을 택했다. 대가는 GitLab 권한·공개 범위를 영역별로 나눌 수 없다는 점이다.
+
 ### 3.1 토큰
 
 | 토큰 | 주체 | scope | 만료 | 둘 곳 |
 |---|---|---|---|---|
-| 운영 PAT | pd-front | api | 1년 | INFRA.md §10 |
-| 피드 게시 | 프로젝트 액세스 토큰 | api(최소 scope 는 실피드에서 확정) | 1년 | INFRA.md §10.1 `XKXK_FEED_PUSH_TOKEN`·CI masked 변수 |
-| 피드 읽기 | 프로젝트 액세스 토큰 | read_api(최소 scope 는 실피드에서 확정) | 1년 | INFRA.md §10.1 `XKXK_FEED_READ_TOKEN`·CI masked 변수 |
+| 운영 PAT | pd-front 본인(gitlab-shell `personal_access_token` 으로 발급) | api | 2027-12-04 | INFRA.md §10 |
+| 피드 게시 | `xkxk/xkxk` 배포 토큰(사용자 이름 `xkxk-feed`) | read_package_registry·write_package_registry | 2027-12-03 | INFRA.md §10.1 `XKXK_FEED_PUSH_TOKEN`·CI masked 변수 |
+| 피드 읽기 | `xkxk/xkxk` 배포 토큰(사용자 이름 `xkxk-feed`) | read_package_registry | 2027-12-03 | INFRA.md §10.1 `XKXK_FEED_READ_TOKEN`·CI masked 변수 |
 | 러너 인증 | 러너 | — | 러너 등록 동안 | 러너 config.toml(사용자 폴더, 저장소 밖) |
 
+- 실측 변경(2026-12-04 B24-1): 계획은 피드용 프로젝트 액세스 토큰 2개였다. 그러나 프로젝트 액세스 토큰은 토큰마다 봇 사용자 이름이 달라 `XKXK_FEED_USER` 키 1개로 두 토큰을 함께 쓸 수 없었다(401). 그래서 그 토큰은 폐기하고, 사용자 이름을 하나로 정할 수 있는 배포 토큰 2개로 바꿨다. 권한도 api 보다 좁은 패키지 레지스트리 권한뿐이다.
+- 서버 관리(rails runner)는 미러 `ssh_known_hosts` 1건에만 썼다. 그룹·프로젝트·토큰은 GitLab API 와 gitlab-shell 로 만들었다.
 - 만료일은 INFRA.md §10.3 에 적는다. 갱신 일정은 UTODO-0113 이다.
 - 운영 도구 `tools/gitlab_ctl.py` 는 값 대신 `***` 또는 sha256 앞 8자만 출력한다. GitLab 토큰 문자열(PAT·배포 토큰·러너 토큰 접두어로 시작하는 값)은 커밋·문서·로그에 0 이어야 한다(AC-1417).
 
@@ -70,14 +78,16 @@
 | 실행 계정 | WSL 배포판을 등록한 Windows 사용자 그대로 → a17 §6.3 ② 가시성 문제가 생기지 않는다 |
 | executor·셸 | shell, `shell = "pwsh"`(PowerShell 7 portable 을 러너 PATH 앞에) |
 | 태그·동시 | `xkxk-win-shell`, `concurrent = 1`, 프로젝트 전용 러너 |
-| builds_dir | 한글·공백 없는 사용자 쓰기 위치(후보 `C:\xkxk-ci\builds`, 관리자 없이 안 되면 `%LOCALAPPDATA%` 아래) |
+| builds_dir | `C:\xkxk-ci\builds`(관리자 없이 만들 수 있음을 실측) |
 | 자동 시작 | 사용자 시작프로그램 폴더 `.cmd`(관리자 불필요). 로그온 동안만 돈다 |
 | 도구 | `tools/runner_ctl.sh` install·register·start·stop·status·autostart. 자기 PID 장부 `logs/runner/pid.txt` 의 PID 만 종료한다 |
 
+- 실측(2026-12-04 B24-1): gitlab-runner 19.6.2, PowerShell 7.7.0 portable(`%LOCALAPPDATA%\xkxk\` 아래), 러너 id 1, 태그 `xkxk-win-shell`, locked(프로젝트 전용), `concurrent = 1`, `shell = "pwsh"`, builds_dir `C:\xkxk-ci\builds`. 사용자 프로세스로 돌고 시작프로그램 `.cmd` 로 자동 시작하며 관리자 권한은 쓰지 않았다. API online(AC-1404), 파이프라인 3(41b0521) verify job 9·pack job 10 success(AC-1405).
 - 내려받은 러너 exe·pwsh zip 은 sha256 을 기록한다.
 - 관리자 명령(`gitlab-runner install`·서비스 등록)은 쓰지 않는다. 서비스화는 UTODO-0112 다.
-- pwsh portable 이 동작하지 않으면 대안은 `shell = "powershell"`(5.1)이다. 그때는 a17 §6.2 를 먼저 고친다(문서 먼저).
-- 러너 작업과 에이전트 빌드는 같은 `tools/build_lock.sh` 잠금을 쓴다(a17 §7). 러너 clone 은 별도 폴더라 영역 obj 와 겹치지 않는다.
+- pwsh portable 이 동작하지 않으면 대안은 `shell = "powershell"`(5.1)이다. 그때는 a17 §6.2 를 먼저 고친다(문서 먼저). 실측으로 pwsh 가 동작해 대안은 쓰지 않았다.
+- 러너 clone 은 별도 폴더라 영역 obj 와 겹치지 않는다. 다만 CI 빌드와 에이전트의 로컬 빌드는 서로 다른 작업 트리라 잠금으로 서로 기다리지 않는다(§10 한계).
+- CI 실측 조정: 러너는 매번 새 clone 이라 빌드 산출물이 없으므로 verify 앞에 `build_desktop` Release 단계를 둔다. pack 은 패키지 검증 기준판 패키지가 없으면 기준 커밋 a461bf0 에서 먼저 만든다.
 
 ## 5. 사내 피드(D-B24-4)
 
@@ -170,5 +180,9 @@
 - 러너는 Windows 로그온 동안만 돈다(UTODO-0112).
 - 피드는 HTTP 내부망 전용이다(UTODO-0111).
 - 토큰은 1년 만료다(UTODO-0113).
-- HTTP 소스 차단 여부·피드 토큰 최소 scope·MCP SDK 판은 실측 전이라 미확인이다. 실측 결과가 이 설계와 어긋나면 이 문서를 먼저 고친다.
-- 사용자 원문의 "oops" 는 ohoops 로 읽었다(추정).
+- WSL 에서 띄운 러너 프로세스가 WSL 종료 때 함께 꺼지는지는 확인하지 않았다.
+- CI 빌드와 에이전트 로컬 빌드는 서로 기다리지 않아 동시에 돌면 CPU 부하가 겹친다.
+- CI clone 깊이가 20 이라 기준 커밋 a461bf0 이 그 깊이 밖으로 밀리면 pack 의 기준판 생성이 rc 2 로 멈춘다.
+- HTTP 소스 차단 여부(B24-2 에서 확인)·MCP SDK 판은 실측 전이라 미확인이다. 피드 토큰 권한은 B24-1 에서 패키지 레지스트리 권한 배포 토큰으로 확정했다(§3.1). 실측 결과가 이 설계와 어긋나면 이 문서를 먼저 고친다.
+- 사용자 원문의 "oops" 는 ohoops 다(2026-12-04 사용자 결정으로 확인, §3).
+- 모노레포라 GitLab 권한·공개 범위를 영역별로 나눌 수 없다(§3 저장소 경계).

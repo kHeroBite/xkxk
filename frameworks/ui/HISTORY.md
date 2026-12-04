@@ -4,6 +4,18 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-04 — 별별UI B24-1 GitLab 정본·러너·CI 전환(UADR-0029, O4, batch 1/4, conv_179634161261)
+- 사용자 원문. ① "아직 별별UI를 사용하는곳은 없다… api명세나 매뉴얼 혹은 mcp등의 지원이 필요하다. gitlab도 너가 직접 컨트롤하라" ② "모노레포 유지하고 진행하라. 다만 ohoops 는 별개 프로젝트", "pd는 사라지고 xkxk로 전환 예정". 결정은 UADR-0029(`plan/90_결정관리/02_결정기록_부록/u29_UADR-0029.md`)와 a21(`plan/05_아키텍처/02_별별UI_프레임워크화_계획_부록/a21_소비자지원_MCP_GitLab정본.md`)에 적었다.
+- GitLab 정본 전환. 사내 GitLab 에 그룹 `xkxk` 와 프로젝트 `xkxk/xkxk` 를 만들고 저장소 정본 원격을 `gitlab` 으로 바꿨다. GitHub(`origin`)는 GitLab 의 push 미러로 따라온다(미러 호스트 키는 GitHub 공개 메타 값으로 넣었다). 러너는 사용자 프로세스로 띄웠다(`tools/runner_ctl.sh`). 사내 피드용 배포 토큰 2개와 CI 변수를 넣었다. 프로젝트 액세스 토큰은 봇 사용자명이 토큰마다 달라 401 이 나서 배포 토큰으로 바꿨다. 이 작업은 `tools/gitlab_ctl.py`(·`_api`·`_check`, 멱등, `--self-test` 16사례)가 한다. Pd 프로젝트는 건드리지 않았다.
+- CI 결과. 파이프라인 3(41b0521)에서 verify·pack 이 success 다. publish·consume 은 수동 대기다.
+- CI 조정 2건(`test/framework/ci/ci_job.sh`). ① verify 의 api 판정이 rc 2 였다. 새 clone 에는 빌드 로그가 없어서다. verify 앞에 `build_desktop` Release 단계를 넣었다. ② pack 에서 Suppression 이 '불필요' 오류가 됐다. 기준판(a461bf0) 산출물이 없어서다. 기준판이 없으면 먼저 만들게 했다.
+- 리뷰 보정 반영. oplan_review 보정 12건 중 이 batch 몫을 반영했다. R1·R2·R4(권한 최소화·공유 서버 안전·비밀값은 INFRA.md 에만)는 도구 설계에, R10(증거 JSON 에 HEAD sha·시각)·R11(CANARY 는 rc 2 가 정상, AC-1417 범위 확대)은 판정에 넣었다.
+- AC-1417 판정식 보정(리드). diff 의 문맥 줄(기존 a17 §7 설명 문장)이 오탐을 냈다. 더한 줄만, 토큰 형식(접두어 + 15자 이상)만 보게 고쳤다. 커밋 메시지·`logs/runner`·`logs/ci` 를 범위에 더했고, INFRA 실값 대조는 `gitlab_ctl check` 가 함께 한다.
+- 판정. AC-1401~1406·AC-1417 PASS, CANARY-1401 rc 2(기대한 실패). plan_audit·md_audit rc 0, check_layers 위반 0.
+- 문서. u29·a21 신규, a4(B24 진행)·a17(사용자 조치 → 에이전트 수행)·`01_XKXK_저장소구조.md`(mcp/·정본 원격)·TODO(UTODO-0026·0027·0028·0103 완료, UTODO-0111 HTTPS·0112 러너 서비스화·0113 토큰 갱신 신규)·index.json 을 고쳤다.
+- 남은 위험. CI clone 깊이 20 이라 기준판 커밋이 더 멀어지면 못 찾는다. WSL 러너가 얼마나 오래 사는지 확인하지 않았다(UTODO-0112). CI 빌드와 로컬 빌드가 CPU 를 겹쳐 쓴다. 사내 피드가 HTTP 다(UTODO-0111).
+- 커밋. abb1565(도구·ci_job verify·결정 문서), 41b0521(ci_job pack 기준판).
+
 ## 2026-12-04 — 별별UI B23 창·아이콘·문구 매니페스트·최종 재검증(D-176~D-179, O5, batch 4, conv_179594258694)
 - 생성기. 창·아이콘·문구 방출기(`WindowEmitter`·`IconEmitter`·`StringEmitter`)를 더했고 창·아이콘·문구 읽기는 `ManifestReader.Assets.cs` 로 나눴다. `Register` 순서는 문구 → 아이콘 → 창 → 명령 → 메뉴다. 강타입 창은 `UiWindowViewRegistration.Register<…>` 정적 호출로 내고, 리플렉션은 쓰지 않는다. XKUIGEN003 은 폐지했고(번호 재사용 금지) XKUIGEN007(창 내용·형식 키 조합, 아이콘 그림 원천)·008(문구 원천)을 새로 뒀다. 두 진단은 resx 영어·ko 와 AnalyzerReleases 에 올렸다. XKUIGEN004 세부 키 InvalidValue·NotTypeRef 와 `@string` 같은 기본 제공 형식 키워드 허용은 a20 에 먼저 반영했다.
 - 시험대. 매니페스트 `windows`·`icons`·`strings.xkxkui.json` 3종을 더해 매니페스트 모드의 손 등록을 전부 대체했다. 아이콘 동등성 표본은 `XkxkUiEquivalenceSample`(`XKXK_UI_EQUIV_SAMPLE`) 아래에서만 등록하므로 기본 빌드는 바뀌지 않는다(D-176).

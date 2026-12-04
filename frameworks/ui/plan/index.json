@@ -185,7 +185,7 @@
     },
     {
       "id": "UADR-0029",
-      "topic": "B24 — 소비자 지원을 문서·MCP 도구·사내 피드로 하고 결손은 블라인드 소비 시험으로 판정, xkxk 정본 원격을 서버 GitLab xkxk/xkxk(원격 gitlab, ssh://git@172.10.74.2:2424/xkxk/xkxk.git·INFRA-FIELDS git_canonical: gitlab)로 옮기고 GitHub 는 push 미러(a4 Q1 실행판), 러너는 사용자 프로세스·pwsh portable·관리자 불필요(a4 Q2 실행판), 사내 피드는 GitLab NuGet(HTTP 내부망 전용, 필요 시 사내 소스에만 allowInsecureConnections), MCP 는 영역 mcp/xkxk.frameworks.ui.mcp 의 C# 공식 SDK stdio dotnet tool·도구 6종·docs 임베디드·generators·Roslyn·MCP SDK·Hosting 만 참조·공개 API 대상 아님, 사용자 조치 0, 상세 a21·부록 u29",
+      "topic": "B24 — 저장소 경계는 GitLab 에서도 xkxk/xkxk 하나인 모노레포 유지(ohoops 는 별개 제품이라 패키지·MCP 로만 소비, Pd 는 xkxk 영역으로 이전 예정, 분리 재검토는 별별UI 독립 상품화 때, 결정 ⑩)이고, 소비자 지원을 문서·MCP 도구·사내 피드로 하고 결손은 블라인드 소비 시험으로 판정, xkxk 정본 원격을 서버 GitLab xkxk/xkxk(원격 gitlab, ssh://git@172.10.74.2:2424/xkxk/xkxk.git·INFRA-FIELDS git_canonical: gitlab)로 옮기고 GitHub 는 push 미러(a4 Q1 실행판), 러너는 사용자 프로세스·pwsh portable·관리자 불필요(a4 Q2 실행판), 피드 토큰은 xkxk-feed 배포 토큰 2개(패키지 레지스트리 권한), 사내 피드는 GitLab NuGet(HTTP 내부망 전용, 필요 시 사내 소스에만 allowInsecureConnections), MCP 는 영역 mcp/xkxk.frameworks.ui.mcp 의 C# 공식 SDK stdio dotnet tool·도구 6종·docs 임베디드·generators·Roslyn·MCP SDK·Hosting 만 참조·공개 API 대상 아님, 사용자 조치 0, 상세 a21·부록 u29",
       "status": "채택"
     }
   ],
