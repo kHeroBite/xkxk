@@ -32,6 +32,21 @@ internal static class Program
             return 0;
         }
 
+        try
+        {
+            return await RunServerAsync(args).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // 시작 실패를 AI 도구가 "연결 실패" 로만 보지 않게 원인을 stderr 에 남긴다(stdout 은 MCP 메시지 전용 — 블라인드 소비 시험 S-2)
+            Console.Error.WriteLine("xkxkui-mcp 시작 실패: " + ex.GetType().Name + ": " + ex.Message);
+            Console.Error.WriteLine("확인: dotnet 11 런타임 설치, 실행 폴더·환경변수(NUGET_PACKAGES 등은 절대 경로), --self-test 로 자체 확인.");
+            return 1;
+        }
+    }
+
+    private static async Task<int> RunServerAsync(string[] args)
+    {
         // 기본값 없는 빈 빌더: 현재 폴더의 appsettings·환경 설정을 읽지 않는다(소비 제품 폴더에서 실행되므로)
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings { Args = args });
         builder.Logging.AddConsole(o => o.LogToStandardErrorThreshold = LogLevel.Trace);

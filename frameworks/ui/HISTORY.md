@@ -4,6 +4,16 @@
 > 2026-11-24 에 Pd 저장소(`Pd:HISTORY.md`, 기준 커밋 157403c)에서 UI 관련 항목만 원순서로 옮겨 만들었다. 추출 기준은 본문에 `poc/ui`·`UI PoC`·`09_화면설계` 중 하나가 있는 `## ` 항목이다.
 > 옮긴 항목 안의 경로는 Pd 저장소 기준이다(`poc/ui/` 는 이 저장소의 `frameworks/ui/` 에 해당한다).
 
+## 2026-12-04 — 별별UI B24-4 블라인드 소비 시험·소비자 문서 보강·MCP 결손 수정(O4, batch 4/4, conv_179634161261)
+- B24 사이클 요약. B24-1 GitLab 정본·CI, B24-2 사내 피드 실게시, B24-3 MCP 서버·층 규칙, B24-4 블라인드 소비 시험으로 끝났다. 마지막 판정에서 AC-1415 만 FAIL 이다(다음 판 게시 대기).
+- 블라인드 소비 시험. 1차 막힘 2·헷갈림 6·사소 3·MCP 5건을 찾았다. 문서를 보강한 뒤 2차는 막힘 0이었고 extend(메뉴·명령·창 추가)까지 rc 0 이다.
+- 문서. docs 09(MCP 서버)·10(판 호환 변경기록)을 신설했다. 07 을 저장소 없는 소비자 기준으로 다시 썼다. nuget.config 견본을 하나로 통일했다.
+- 검사기. `consumer_docs_check` 의 K4 를 csproj PackageId 정본으로 바꿨다. 문서에서 백틱을 빼는 우회는 하지 않았다.
+- MCP. 결손 5건을 소스에서 고쳤다. 게시는 다음 판이다(같은 판 재게시 금지로 1.0.0 은 그대로다).
+- 판정기. AC-1414·1415·1419 판정기를 신설했다(`tools/gitlab_ctl_check_docs.py`).
+- 판정. AC-1414·1419 PASS, AC-1415 FAIL(M-1~M-4, 다음 판 게시 대기). 회귀 AC-1407·1408·1410~1413·1416·1417 PASS.
+- 새 과제. UTODO-0114·0115·0116 을 열었다.
+
 ## 2026-12-04 — 별별UI B24-3 소비자 지원 MCP 서버·층 규칙·사내 피드 MCP 게시(O4, batch 3/4, conv_179634161261)
 - MCP 서버. `xkxk.frameworks.ui.mcp` 1.0.0 을 만들었다. dotnet tool(명령 `xkxkui-mcp`), net11.0, ModelContextProtocol 2.4.0 이다. 도구 6종은 search_docs·get_api·explain_diagnostic·validate_manifest·new_project_guide·get_version_info 이다.
 - 게시. 사내 피드 targets 는 12개이고 서버에 게시했다. 저장소 밖 경로에서 dnx 실행 rc 0 을 실측했다.

@@ -179,6 +179,7 @@
 
 - 세션 임시 폴더의 저장소 밖 빈 폴더에서 사내 피드 nuget.config·`dotnet new install xkxk.frameworks.ui.templates`·`dotnet new xkxkui` → 메뉴·명령·창 1개씩 추가 → 빌드 rc 0. 참고는 패키지 안 docs 와 MCP 도구만 쓴다.
 - 도구 `test/framework/measure/blind_consumer.sh`(재사용 자산, B24-4). 막힌 지점은 `logs/b24/blind_consumer.md`·`.json`(미추적)에 적는다.
+- B24-4 결과(2026-12-04): 1차 시험은 막힘 2건(B-1 사내 피드 restore NU1302 — 07 견본에 `allowInsecureConnections` 없음, B-2 07 템플릿 설치가 저장소 소유자 전제)과 헷갈림 6·사소 3·MCP 결손 5를 냈다. 문서 보강(07 재작성·01 §1·README·09·10 견본 통일·호스트 인자 표·정체성 표) 뒤 2차 재시험은 막힘 0 이고 `blind_consumer.sh` rc 0(저장소 밖·사내 피드 1.0.0·설치→생성→restore 35초→build 10초, 61초)이다(`logs/b24/blind_consumer.md`·`.json`). MCP 결손 수정은 저장소 소스에 반영했고 게시된 1.0.0 에는 없어 다음 판에 나간다(`docs/10` 5절 "다음 판 예정", 같은 판 재게시 금지). AUMID·채널 옵션은 UTODO-0115, 견본 처리기는 UTODO-0116 이다.
 - 막힌 지점 목록이 소비자 문서 보강 대상이다(`docs/09_MCP_서버.md`·`docs/10_판_호환_변경기록.md` 신설, README·03·07 보강). 보강 뒤 다시 시험해 rc 0 이어야 한다(AC-1415).
 
 ## 8. batch 와 판정(AC)

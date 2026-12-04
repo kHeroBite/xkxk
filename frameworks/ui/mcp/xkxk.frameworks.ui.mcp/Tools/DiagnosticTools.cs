@@ -35,14 +35,31 @@ public static class DiagnosticTools
         ["RS2008"] = ("분석기 출시 추적 파일이 없음", "분석기 프로젝트에 AnalyzerReleases.Shipped.md·Unshipped.md 를 두고 진단을 등재한다."),
     };
 
+    // 소비자가 별별UI 앱을 만들 때 먼저 만나는 외부 진단(블라인드 소비 시험 M-2). 근거: B24-2 HTTP 피드 실측(NU1302)·문서 08 5절(CS0103)
+    private static readonly Dictionary<string, (string Title, string Fix, string Doc, string Source)> s_external = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["NU1302"] = ("HTTP 패키지 소스가 막힘(restore·tool 이 http:// 원본을 거부)",
+            "사내 피드는 사내망 HTTP 다. nuget.config 의 사내 소스(xkxk-feed) 항목에만 allowInsecureConnections=\"true\" 를 넣는다(nuget.org 등 다른 소스에는 넣지 않는다). 견본은 new_project_guide 의 nuget_config 다. dotnet new install 은 이 속성과 무관하게 막히므로 --force 를 붙인다.",
+            "README.md", "NuGet 진단(B24-2 HTTP 피드 실측: restore rc 1 NU1302 → 속성 추가 뒤 rc 0)"),
+        ["NU1301"] = ("패키지 소스에 접속하지 못함(서비스 색인을 읽지 못함)",
+            "피드 주소(<XKXK_FEED_URL>)·내부망 연결·읽기 자격증명을 확인한다. 토큰은 환경변수 XKXK_FEED_READ_TOKEN 으로 설정하고 nuget.config 에서는 %XKXK_FEED_READ_TOKEN% 로만 참조한다(정의되지 않으면 글자 그대로 남아 인증이 실패한다).",
+            "README.md", "NuGet 진단(사내 피드 안내 — new_project_guide feed.notes)"),
+        ["NU1101"] = ("패키지를 찾지 못함",
+            "패키지 이름·판을 확인한다(별별UI 패키지는 모두 같은 판, get_version_info). nuget.config 에 사내 소스 xkxk-feed 가 있고 packageSourceMapping 이 xkxk.frameworks.ui* 를 그 소스로 보내는지 확인한다.",
+            "README.md", "NuGet 진단(사내 피드 안내 — new_project_guide nuget_config)"),
+        ["CS0103"] = ("현재 컨텍스트에 이름이 없음",
+            "매니페스트의 @ 참조(예 \"execute\": \"@AppModule.SayHello\")가 가리키는 형식·멤버 이름의 오타·네임스페이스·접근 수준을 확인한다. 생성기는 @ 뒤 문법만 보고, 이름이 실제로 있는지는 C# 컴파일러가 이 오류로 알린다.",
+            "08_매니페스트로_등록하기.md", "C# 컴파일러(문서 08 5절: 오타나 접근 수준 문제는 CS0103 등으로 드러난다)"),
+    };
+
     private static readonly ResourceManager s_generatorResources =
         new("xkxk.frameworks.ui.generators.Resources", typeof(XkxkUiGenerator).Assembly);
 
     /// <summary>진단 설명 도구.</summary>
     [McpServerTool(Name = "explain_diagnostic", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("별별UI 진단 코드를 설명한다. 매니페스트 생성기 XKUIGEN…, 실행 중 진단 XKUI…, 공개 API 분석기 RS0016·RS0017 등. 결과는 {code, found, severity, title, fix, doc, source, mentions[]} JSON 이다.")]
+    [Description("별별UI 진단 코드를 설명한다. 매니페스트 생성기 XKUIGEN…, 실행 중 진단 XKUI…, 공개 API 분석기 RS0016·RS0017, 소비자가 먼저 만나는 NuGet·C# 진단(NU1302·NU1301·NU1101·CS0103) 등. 결과는 {code, found, severity, title, fix, doc, source, mentions[]} JSON 이다.")]
     public static string ExplainDiagnostic(
-        [Description("진단 코드. 예: XKUIGEN006, XKUI0302, RS0016")] string code)
+        [Description("진단 코드. 예: XKUIGEN006, XKUI0302, RS0016, NU1302, CS0103")] string code)
         => ToolJson.Serialize(Explain(code));
 
     /// <summary>설명 본체(자체 확인에서도 쓴다).</summary>
@@ -58,12 +75,20 @@ public static class DiagnosticTools
             if (row is not null)
             {
                 var title = GeneratorTitle(id) ?? row.Value.Notes;
-                var fix = "매니페스트(*.xkxkui.json) 문제: " + row.Value.Notes + ". 진단 위치(파일·줄)를 고친 뒤 validate_manifest 로 다시 확인한다.";
+                // 문서 08 7절 진단 표의 '고치는 법' 칸을 그대로 싣는다(블라인드 소비 시험 M-2)
+                var docFix = DocTableFix(id);
+                var fix = (docFix is null ? string.Empty : docFix + ". ") + "원인: " + row.Value.Notes
+                          + ". 위치는 진단의 file·line·column 과 메시지의 JSON 경로(예 menus[1].commandId)로 찾고, 고친 뒤 validate_manifest 로 다시 확인한다.";
                 var doc = mentions.FirstOrDefault(m => m.Doc.StartsWith("08_", StringComparison.Ordinal))?.Doc
                           ?? (firstDoc.Length > 0 ? firstDoc : "08_매니페스트로_등록하기.md");
                 return new DiagnosticInfo(id, true, row.Value.Severity, title, fix, doc,
                     "xkxk.frameworks.ui.generators AnalyzerReleases(" + row.Value.File + ")", mentions);
             }
+        }
+
+        if (s_external.TryGetValue(id, out var ext))
+        {
+            return new DiagnosticInfo(id, true, "Error", ext.Title, ext.Fix, ext.Doc, ext.Source, mentions);
         }
 
         if (s_roslyn.TryGetValue(id, out var rs))
@@ -89,6 +114,23 @@ public static class DiagnosticTools
 
         return new DiagnosticInfo(id, false, "unknown", string.Empty,
             "알 수 없는 코드다. search_docs 로 낱말을 찾아본다.", firstDoc, string.Empty, mentions);
+    }
+
+    /// <summary>문서 표 줄 <c>| 코드 | … | 고치는 법 |</c> 의 마지막 칸(문서 08 7절 생성기 진단 표 등). 없으면 null.</summary>
+    private static string? DocTableFix(string id)
+    {
+        foreach (var doc in EmbeddedDocs.Docs)
+        {
+            foreach (var line in doc.Lines)
+            {
+                var cells = line.Split('|').Select(c => c.Trim()).Where(c => c.Length > 0).ToArray();
+                if (cells.Length >= 3 && string.Equals(cells[0].Trim('`'), id, StringComparison.Ordinal))
+                {
+                    return cells[^1];
+                }
+            }
+        }
+        return null;
     }
 
     /// <summary>AnalyzerReleases 표 줄 <c>XKUIGEN001 | 분류 | 심각도 | 메모</c> 를 찾는다(출시·미출시 모두).</summary>

@@ -39,7 +39,7 @@
 | 파일 | 층 | 이동 뒤 경로 | 근거 | Avalonia | Dock.Model | 내부 형식 |
 |---|---|---|---|:-:|:-:|---|
 | `xkxk.frameworks.ui.mcp/Data/EmbeddedDocs.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | EmbeddedText, EmbeddedDocs |
-| `xkxk.frameworks.ui.mcp/Data/ManifestValidator.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | ManifestInput, ManifestCheckDiagnostic, ManifestCheckResult, ManifestValidator |
+| `xkxk.frameworks.ui.mcp/Data/ManifestValidator.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | ManifestInput, ManifestCheckDiagnostic, ManifestCheckResult, ManifestValidator, JsonLocator |
 | `xkxk.frameworks.ui.mcp/Program.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | Program |
 | `xkxk.frameworks.ui.mcp/SelfTest.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | SelfTest |
 | `xkxk.frameworks.ui.mcp/Tools/ApiTools.cs` | Tool |  | MCP 도구 프로젝트(stdio 실행 도구, 프레임워크 층 아님) |  |  | ApiLookup |

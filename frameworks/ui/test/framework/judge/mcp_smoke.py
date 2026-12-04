@@ -18,6 +18,8 @@ TOOLS = ["search_docs", "get_api", "explain_diagnostic", "validate_manifest", "n
 CASES = ["init", "tools", "search_docs", "get_api", "explain_diagnostic", "new_project_guide", "get_version_info", "manifest", "layers", "selftest"]
 TESTBED_MANIFEST = "testbed/xkxk.frameworks.ui.testbed/Manifest"
 BROKEN = '{"schema":"xkxkui-manifest/1","commands":['
+MISSING_LINES = ('{\n  "schema": "xkxkui-manifest/1",\n  "menus": [\n'
+                 '    { "id": "smoke.m", "kind": "command", "titleKey": "smoke.t", "commandId": "smoke.none" }\n  ]\n}')  # commandId 는 4번째 줄
 MISSING = '{"schema":"xkxkui-manifest/1","menus":[{"id":"smoke.m","kind":"command","titleKey":"smoke.t","commandId":"smoke.none"}]}'
 
 
@@ -98,7 +100,8 @@ def guide_ok(r):
     lines = r["nuget_config"].splitlines()
     insecure = [ln for ln in lines if 'allowInsecureConnections="true"' in ln]
     return bool(r["template_available"] and any("dotnet new xkxkui" in c for c in r["commands"]) and not r["error"]
-                and any(c.startswith("dotnet new install ") and c.endswith(" --force") for c in r["commands"])  # rc 103 회피
+                and any(c.startswith("dotnet new install xkxk.frameworks.ui.templates@") and c.endswith(" --force") for c in r["commands"])  # rc 103 회피·SDK 11 @ 꼴
+                and not any("::" in c for c in r["commands"])
                 and len(insecure) == 1 and 'key="xkxk-feed"' in insecure[0] and "<XKXK_FEED_URL>" in insecure[0]
                 and r["feed"]["allow_insecure_connections"] and "TODO" not in json.dumps(r["feed"], ensure_ascii=False))
 
@@ -108,13 +111,14 @@ def self_test():
     cfg = ('<add key="nuget.org" value="https://api.nuget.org/v3/index.json" />\n'
            '<add key="xkxk-feed" value="<XKXK_FEED_URL>" allowInsecureConnections="true" />\n')
     good = {"template_available": True, "error": None, "nuget_config": cfg,
-            "commands": ["dotnet new install xkxk.frameworks.ui.templates::1.0.0 --force", "dotnet new xkxkui -n A"],
+            "commands": ["dotnet new install xkxk.frameworks.ui.templates@1.0.0 --force", "dotnet new xkxkui -n A"],
             "feed": {"allow_insecure_connections": True, "notes": ["내부망에서만 쓴다"]}}
-    bad_force = dict(good, commands=["dotnet new install xkxk.frameworks.ui.templates::1.0.0", "dotnet new xkxkui -n A"])
+    bad_force = dict(good, commands=["dotnet new install xkxk.frameworks.ui.templates@1.0.0", "dotnet new xkxkui -n A"])
+    bad_colon = dict(good, commands=["dotnet new install xkxk.frameworks.ui.templates::1.0.0 --force", "dotnet new xkxkui -n A"])
     bad_org = dict(good, nuget_config=cfg.replace('index.json" />', 'index.json" allowInsecureConnections="true" />'))
     bad_todo = dict(good, feed={"allow_insecure_connections": True, "notes": ["TODO(B24-2) 실측 뒤 채운다"]})
     cases = [("올바른 안내 통과", good, True), ("--force 누락 거부", bad_force, False),
-             ("nuget.org 줄 허용 속성 거부", bad_org, False), ("feed TODO 남김 거부", bad_todo, False)]
+             ("nuget.org 줄 허용 속성 거부", bad_org, False), ("feed TODO 남김 거부", bad_todo, False), ("옛 :: 판 표기 거부", bad_colon, False)]
     failed = 0
     for name, r, want in cases:
         got = guide_ok(r)
@@ -151,7 +155,23 @@ def run_server_cases(exe, wanted, add):
                 err, res = srv.tool(name, args)
                 ok = not err and res is not None and bool(judge(res))
                 add(name, ok, json.dumps(res, ensure_ascii=False)[:300])
+        # 블라인드 소비 시험 회귀(M-1·M-2): 한국어 질의 정답 절이 상위 3 안, 소비자가 먼저 만나는 진단을 안다
+        if "search_docs" in wanted:
+            for q, answers in (("화면 추가", (("04_확장_창.md", "등록"), ("03_AI_활용안내.md", "창 등록"))),
+                               ("창 열기", (("04_확장_창.md", "열기"), ("03_AI_활용안내.md", "열기")))):
+                err, res = srv.tool("search_docs", {"query": q, "limit": 3})
+                top = [(h["doc"], h["heading"]) for h in (res or [])[:3]]
+                add(f"search_docs:{q}", not err and any(d == doc and w in hd and "예정" not in hd for d, hd in top for doc, w in answers),
+                    json.dumps(top, ensure_ascii=False))
+        if "explain_diagnostic" in wanted:
+            for code, word in (("NU1302", "allowInsecureConnections"), ("CS0103", "@"), ("XKUIGEN006", "항목을 더하거나")):
+                err, res = srv.tool("explain_diagnostic", {"code": code})
+                add(f"explain_diagnostic:{code}", not err and res["found"] and word in res["fix"], res["fix"][:150] if res else "-")
         if "manifest" in wanted:
+            err, res = srv.tool("validate_manifest", {"json": MISSING_LINES})
+            hit = [d for d in (res or {}).get("diagnostics", []) if d["id"] == "XKUIGEN006"]
+            add("manifest:location", not err and len(hit) == 1 and hit[0]["line"] == 4 and hit[0].get("path") == "menus[0].commandId",
+                json.dumps(hit, ensure_ascii=False)[:200])
             err, res = srv.tool("validate_manifest", {"path": winpath(os.path.join(ROOT, TESTBED_MANIFEST)),
                                                       "rootNamespace": "xkxk.frameworks.ui.testbed"})
             add("manifest:testbed", not err and res["ok"] and res["generated"] and codes(res) == [] and len(res["files"]) >= 5,

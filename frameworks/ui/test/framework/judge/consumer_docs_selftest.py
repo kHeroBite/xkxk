@@ -52,7 +52,7 @@ HEAD = "상태: 사전판 · 최종 갱신일: 2026-11-26\n"
 DOCS = {
     "README.md": "<!-- 별별UI 소비자 문서 진입점(시험용) -->\n# 문서\n" + HEAD +
                  "\n- [시작](01_시작하기.md)\n- [확장](02_확장_메뉴명령아이콘.md)\n- [AI](03_AI_활용안내.md)\n- [API](api/README.md)\n"
-                 "- [창](04_확장_창.md)\n",
+                 "- [창](04_확장_창.md)\n- [MCP](09_MCP_서버.md)\n- [판](10_판_호환_변경기록.md)\n",
     "01_시작하기.md": "<!-- 시작하기(시험용) -->\n# 시작하기\n" + HEAD +
         "\n`XkxkUi.Current.Menus.SetHidden` 로 숨긴다. 진단 `XKUI0401`, ID `xkxk.file.exit`, 접두 `xkxk.*`·`xkxk.file.…`·`xkxk.`.\n"
         "프로젝트 `xkxk.frameworks.ui.shell.csproj`, 파일 `UiModule.cs`, 형식 `xkxk.frameworks.ui.shell.Framework.UiModule`,"
@@ -63,7 +63,15 @@ DOCS = {
     "02_확장_메뉴명령아이콘.md": "<!-- 확장(시험용) -->\n# 확장\n" + HEAD + "\n[명세](api/README.md), [시작](01_시작하기.md#시작하기)\n",
     "03_AI_활용안내.md": "<!-- AI 안내(시험용) -->\n# AI\n" + HEAD + "\n" + cdc.MARK_B + "\n- 공개 API 만 쓴다\n" + cdc.MARK_E + "\n",
     "04_확장_창.md": "<!-- 창 확장(시험용) -->\n# 창 확장\n" + HEAD,
+    "09_MCP_서버.md": "<!-- MCP 서버(시험용) -->\n# MCP\n" + HEAD,
+    "10_판_호환_변경기록.md": "<!-- 판 호환(시험용) -->\n# 판\n" + HEAD,
 }
+D09 = "docs/09_MCP_서버.md"
+
+
+def add_pkg(root, pkg_id="xkxk.frameworks.ui.mcp"):  # src 밖 정식 패키지 csproj(PackageId 정본)를 둔다
+    w(os.path.join(root, "mcp", pkg_id, pkg_id + ".csproj"),
+      f"<Project Sdk=\"Microsoft.NET.Sdk\">\n  <PropertyGroup>\n    <PackageId>{pkg_id}</PackageId>\n  </PropertyGroup>\n</Project>\n")
 
 
 def w(path, text):
@@ -149,6 +157,10 @@ CASES = [
     ("K4·K6 자연형(views.Windows·testbed 네임스페이스, 확장 메서드 체인) PASS", natural_ext, False, True, None),
     ("K6 확장 메서드 이름이 다르면 여전히 FAIL", lambda r: (add_ext_sources(r), append(r, D01, "`ui.Menus.Registre` 는 없다.\n")), False, False, "K6"),
     ("K4 선언 안 된 xkxk.frameworks.ui.views.Nope 는 여전히 FAIL", lambda r: (add_ext_sources(r), append(r, D01, "`xkxk.frameworks.ui.views.Nope` 를 쓴다.\n")), False, False, "K4"),
+    ("K2 수기 문서 09 없음 → FAIL", lambda r: os.remove(os.path.join(r, D09)), False, False, "K2"),
+    ("K4 src 밖 실제 패키지(mcp csproj PackageId) PASS", lambda r: (add_pkg(r), append(r, D09, "패키지 `xkxk.frameworks.ui.mcp` 를 쓴다.\n")), False, True, None),
+    ("K4 src 밖 패키지 오타는 여전히 FAIL", lambda r: (add_pkg(r), append(r, D09, "패키지 `xkxk.frameworks.ui.mcpx` 를 쓴다.\n")), False, False, "K4"),
+    ("K4 csproj 없으면 src 밖 패키지 ID 도 FAIL", lambda r: append(r, D09, "패키지 `xkxk.frameworks.ui.mcp` 를 쓴다.\n"), False, False, "K4"),
     ("W1 --strict 설명 없는 멤버 FAIL", add_undocumented, True, False, "W1"),
     ("W1 기본 모드는 WARN 만(rc 0)", add_undocumented, False, True, None),
 ]

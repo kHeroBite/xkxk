@@ -31,6 +31,10 @@ internal static class SelfTest
     private const string MissingCommand =
         "{\"schema\":\"xkxkui-manifest/1\",\"menus\":[{\"id\":\"selftest.menu.x\",\"kind\":\"command\",\"titleKey\":\"selftest.x\",\"commandId\":\"selftest.none\"}]}";
 
+    // 4번째 줄에 commandId 키가 있는 여러 줄 견본(위치 계산 확인용)
+    private const string MissingCommandLines =
+        "{\n  \"schema\": \"xkxkui-manifest/1\",\n  \"menus\": [\n    { \"id\": \"selftest.m\", \"kind\": \"command\", \"titleKey\": \"selftest.t\", \"commandId\": \"selftest.none\" }\n  ]\n}";
+
     private static int s_failed;
     private static int s_passed;
 
@@ -79,6 +83,20 @@ internal static class SelfTest
                 r => r?["template_available"]?.GetValue<bool>() == true && (r?["commands"] as JsonArray)?.Count > 0, "desktop 명령");
             await CheckAsync(rpc, "new_project_guide", new JsonObject { ["host"] = "desktop", ["name"] = "Acme.Feed" },
                 FeedGuideOk, "사내 피드 안내(B24-2 실측: 사내 소스에만 allowInsecureConnections·new install --force·주소 자리표시·내부망·자격증명 키)");
+            // 블라인드 소비 시험 회귀(M-1~M-3): 한국어 질의 순위, 소비자가 먼저 만나는 진단, 매니페스트 오류 위치
+            await CheckAsync(rpc, "search_docs", new JsonObject { ["query"] = "화면 추가", ["limit"] = 3 },
+                r => TopHas(r, "04_확장_창.md", "등록") || TopHas(r, "03_AI_활용안내.md", "창 등록"), "\"화면 추가\" 상위 3 에 창 등록 절");
+            await CheckAsync(rpc, "search_docs", new JsonObject { ["query"] = "창 열기", ["limit"] = 3 },
+                r => TopHas(r, "04_확장_창.md", "열기") || TopHas(r, "03_AI_활용안내.md", "열기"), "\"창 열기\" 상위 3 에 창 열기 절");
+            await CheckAsync(rpc, "explain_diagnostic", new JsonObject { ["code"] = "NU1302" },
+                r => r?["found"]?.GetValue<bool>() == true && r?["fix"]?.GetValue<string>()?.Contains("allowInsecureConnections", StringComparison.Ordinal) == true, "NU1302 → allowInsecureConnections 안내");
+            await CheckAsync(rpc, "explain_diagnostic", new JsonObject { ["code"] = "CS0103" },
+                r => r?["found"]?.GetValue<bool>() == true, "CS0103 found");
+            await CheckAsync(rpc, "explain_diagnostic", new JsonObject { ["code"] = "XKUIGEN006" },
+                r => r?["fix"]?.GetValue<string>()?.Contains("항목을 더하거나", StringComparison.Ordinal) == true, "XKUIGEN006 fix = 문서 08 표 해법");
+            await CheckAsync(rpc, "validate_manifest", new JsonObject { ["json"] = MissingCommandLines },
+                r => (r?["diagnostics"] as JsonArray)?.Any(d => d?["id"]?.GetValue<string>() == "XKUIGEN006" && d?["line"]?.GetValue<int>() == 4
+                     && d?["path"]?.GetValue<string>() == "menus[0].commandId") == true, "XKUIGEN006 위치 = commandId 키 줄(4)·경로");
             await CheckAsync(rpc, "get_version_info", new JsonObject(),
                 r => !string.IsNullOrEmpty(r?["version"]?.GetValue<string>()) && (r?["packages"] as JsonArray)?.Count > 0, "version·packages");
         }
@@ -120,12 +138,18 @@ internal static class SelfTest
                && insecureLines[0].Contains("<XKXK_FEED_URL>", StringComparison.Ordinal)
                && feed?["allow_insecure_connections"]?.GetValue<bool>() == true
                && feed?["template_install"]?.GetValue<string>()?.EndsWith(" --force", StringComparison.Ordinal) == true
-               && commands.Any(c => c.StartsWith("dotnet new install ", StringComparison.Ordinal) && c.EndsWith(" --force", StringComparison.Ordinal))
+               && commands.Any(c => c.StartsWith("dotnet new install xkxk.frameworks.ui.templates@", StringComparison.Ordinal) && c.EndsWith(" --force", StringComparison.Ordinal))
+               && !commands.Any(c => c.Contains("::", StringComparison.Ordinal))
                && notes.Contains("내부망", StringComparison.Ordinal)
                && keys.Contains("Username", StringComparison.Ordinal) && keys.Contains("XKXK_FEED_READ_TOKEN", StringComparison.Ordinal)
                && config.Contains("%XKXK_FEED_READ_TOKEN%", StringComparison.Ordinal)
                && !(feed?.ToJsonString() ?? string.Empty).Contains("TODO", StringComparison.Ordinal);
     }
+
+    /// <summary>검색 결과 앞 3건 안에 문서·제목 낱말이 맞는 절이 있는지(예정 절 제외).</summary>
+    private static bool TopHas(JsonNode? r, string doc, string headingWord) =>
+        (r as JsonArray)?.Take(3).Any(h => h?["doc"]?.GetValue<string>() == doc
+            && h?["heading"]?.GetValue<string>() is { } head && head.Contains(headingWord, StringComparison.Ordinal) && !head.Contains("예정", StringComparison.Ordinal)) == true;
 
     private static bool HasCode(JsonNode? result, string code) =>
         result?["ok"]?.GetValue<bool>() == false

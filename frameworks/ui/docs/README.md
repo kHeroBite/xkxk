@@ -20,10 +20,13 @@
 | [06_확장_문구설정독저장소.md](06_확장_문구설정독저장소.md) | 문구 레지스트리(`AddJson`·`Override`·`AddLanguage`)·설정 페이지 레지스트리(`AddPage`·`Hide`)·독 패널 레지스트리(`AddPanel`·`UiDockSide`)·`ConfigureStorage`, 기본값 불변, 진단 XKUI0701~1002, 한계 | 문구·언어를 더하거나 설정 창·독에 자기 화면을 넣거나 저장소·로그 싱크를 바꿀 때 |
 | [07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md) | 로컬 피드 만들기, `dotnet new xkxkui` 로 새 데스크톱 앱 만들기, 접근자 대신 `XkxkUi.Current` | 새 앱을 처음 만들 때 |
 | [08_매니페스트로_등록하기.md](08_매니페스트로_등록하기.md) | `*.xkxkui.json` 매니페스트와 소스 생성기로 명령·메뉴·창·아이콘·문구 등록, 스키마, `@` 참조, 등록 순서, 진단 XKUIGEN, 한계 | 등록 코드를 JSON 선언으로 옮길 때 |
+| [09_MCP_서버.md](09_MCP_서버.md) | MCP 서버 `xkxkui-mcp` 설치·실행(`dnx`·dotnet tool), nuget.config 견본, AI 도구 연결(`.mcp.json`), 도구 6종 입출력, 한계 | AI 도구(Claude Code 등)에 별별UI 문서·API·진단을 연결할 때 |
+| [10_판_호환_변경기록.md](10_판_호환_변경기록.md) | 판 번호 규칙, 1.0.0 패키지 12개 목록, 공개 API 호환 원칙, 판 올리는 순서, 변경 기록, 문제 해결 | 판을 정하거나 올릴 때, 사내 피드 restore 가 실패할 때 |
 | [api/README.md](api/README.md) | 공개 API 명세(생성물). 공개 형식·멤버·설명, 호환 규칙 요약, 진단 코드 표 | 정확한 이름·서명·반환값을 확인할 때 |
 
 ## 읽는 순서
 
+- **MCP 서버**: AI 도구에 별별UI MCP 서버(`xkxkui-mcp`)를 연결하면 AI 가 이 문서 검색·공개 API 조회·진단 설명·매니페스트 검증을 도구로 직접 한다. 서버 안에 같은 판의 이 문서가 들어 있어 판이 어긋나지 않는다. 연결 방법은 [09_MCP_서버.md](09_MCP_서버.md) 에 있다.
 - **AI 에이전트**: [03_AI_활용안내.md](03_AI_활용안내.md) → [api/README.md](api/README.md) → 작업에 맞는 [01_시작하기.md](01_시작하기.md)·[02_확장_메뉴명령아이콘.md](02_확장_메뉴명령아이콘.md)·[04_확장_창.md](04_확장_창.md)·[06_확장_문구설정독저장소.md](06_확장_문구설정독저장소.md) 절.
 - **사람 개발자**: 새 앱이면 [07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md) 부터 → [01_시작하기.md](01_시작하기.md) → [02_확장_메뉴명령아이콘.md](02_확장_메뉴명령아이콘.md) → [04_확장_창.md](04_확장_창.md) → 필요할 때 [api/README.md](api/README.md).
 - 이름이 문서와 명세에서 다르게 보이면 **명세(api/)가 맞다.** 명세는 실제 공개 표면 목록에서 기계로 만든다.
@@ -49,7 +52,7 @@
 
 - **저장소 참조**: XKXK 모노레포를 받아 `frameworks/ui/src/xkxk.frameworks.ui.shell/xkxk.frameworks.ui.shell.csproj` 를 자기 프로젝트에서 ProjectReference 로 참조한다. 자세한 절차는 [01_시작하기.md](01_시작하기.md) 에 있다.
 - **로컬 피드 패키지**: 저장소에서 만든 로컬 피드의 nupkg 를 PackageReference 로 쓴다. 아래 "패키지로 쓰기" 절을 따른다.
-- **사내 피드 패키지**: 사내 NuGet 피드(서버 GitLab)에 게시된 패키지를 쓴다. 아래 "사내 피드로 쓰기" 절을 따른다. 게시는 배포 담당이 피드를 준비한 뒤 시작하며, 게시 전에는 로컬 피드를 쓴다. 참조 방법은 로컬 피드와 같다.
+- **사내 피드 패키지**: 사내 NuGet 피드(서버 GitLab)에 게시된 패키지를 쓴다. 아래 "사내 피드로 쓰기" 절을 따른다. 1.0.0 패키지 12개가 게시돼 있어 별별UI 저장소가 없는 다른 제품은 이 길을 쓴다(새 앱은 [07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md)). 참조 방법은 로컬 피드와 같다.
 
 ## 패키지로 쓰기
 
@@ -73,17 +76,20 @@
 
 ## 사내 피드로 쓰기
 
-- 피드: 사내 피드에는 제품판만 올라간다(진단판은 시험 전용이라 게시하지 않는다). 라이브러리 8개와 패치판 `Avalonia.Browser` 12.1.4-pd.1 이 같은 피드에 있다. 판은 로컬 피드와 같은 번호다.
+- 피드: 사내 피드에는 제품판만 올라간다(진단판은 시험 전용이라 게시하지 않는다). 라이브러리 8개·생성기·템플릿·MCP 서버와 패치판 `Avalonia.Browser` 12.1.4-pd.1 이 같은 피드에 있다(목록은 [10_판_호환_변경기록.md](10_판_호환_변경기록.md) 2절). 판은 로컬 피드와 같은 번호다.
+- 사내 피드는 사내망 HTTP 서버라 내부망에서만 쓴다. NuGet 이 HTTP 소스를 거부하므로 nuget.config 의 사내 소스 한 줄에만 `allowInsecureConnections="true"` 를 넣는다(아래 예). nuget.org 등 다른 소스에는 넣지 않는다. 템플릿 설치(`dotnet new install`)는 이 속성과 무관하게 HTTP 소스를 막으므로 `--force` 를 붙인다.
 - 피드 주소와 읽기용 사용자 이름은 배포 담당에게 받는다. 이 문서에는 주소·토큰 값을 적지 않는다.
 - 읽기 토큰은 파일에 쓰지 않고 환경변수 `XKXK_FEED_READ_TOKEN` 으로 받는다. nuget.config 값은 `%이름%` 꼴로 환경변수를 읽는다(NuGet 3.4 이상, 출처 https://learn.microsoft.com/nuget/reference/nuget-config-file). 정의되지 않은 변수는 글자 그대로 남아 인증이 실패하므로 restore 전에 변수를 설정한다.
-- nuget 소스: 자기 솔루션의 `nuget.config` 에 nuget.org 와 사내 피드를 넣는다. `<clear />` 는 사용자·머신 수준 설정의 다른 소스가 섞이지 않게 한다.
+- nuget 소스: 자기 솔루션의 `nuget.config` 에 nuget.org 와 사내 피드를 넣는다. `<clear />` 는 사용자·머신 수준 설정의 다른 소스가 섞이지 않게 하고, `packageSourceMapping` 은 별별UI 패키지를 사내 피드에서만 받게 한다. 이 견본은 [07_템플릿으로_시작하기.md](07_템플릿으로_시작하기.md) 1절·[09_MCP_서버.md](09_MCP_서버.md) 2절·MCP `new_project_guide` 와 같은 하나의 견본이다.
 
 ```xml
+<?xml version="1.0" encoding="utf-8"?>
 <configuration>
   <packageSources>
     <clear />
     <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
-    <add key="xkxk-feed" value="<배포 담당이 알려 준 피드 주소>" />
+    <!-- 사내망 HTTP 피드: 이 항목에만 allowInsecureConnections 를 둔다 -->
+    <add key="xkxk-feed" value="<배포 담당이 알려 준 피드 주소>" allowInsecureConnections="true" />
   </packageSources>
   <packageSourceCredentials>
     <xkxk-feed>
@@ -91,6 +97,15 @@
       <add key="ClearTextPassword" value="%XKXK_FEED_READ_TOKEN%" />
     </xkxk-feed>
   </packageSourceCredentials>
+  <packageSourceMapping>
+    <packageSource key="xkxk-feed">
+      <package pattern="xkxk.frameworks.ui*" />
+      <package pattern="Avalonia.Browser" />
+    </packageSource>
+    <packageSource key="nuget.org">
+      <package pattern="*" />
+    </packageSource>
+  </packageSourceMapping>
 </configuration>
 ```
 
@@ -108,5 +123,5 @@
 ## 갱신 규칙
 
 - `api/` 아래 파일은 생성물이다. 손으로 고치지 않는다. 별별UI 저장소에서 `python3 -B tools/gen_api_docs.py` 로 다시 만든다.
-- 이 폴더의 수기 문서(README·01~08)는 공개 API 가 바뀌는 작업에서 함께 고친다. 별별UI 저장소의 검사기(`bash test/framework/verify_framework.sh --stage docs`)가 문서에 적힌 공개 형식·멤버·진단 코드·ID 를 실제 공개 표면과 대조해 낡은 이름을 잡는다.
+- 이 폴더의 수기 문서(README·01~10)는 공개 API 가 바뀌는 작업에서 함께 고친다. 별별UI 저장소의 검사기(`bash test/framework/verify_framework.sh --stage docs`)가 문서에 적힌 공개 형식·멤버·진단 코드·ID 를 실제 공개 표면과 대조해 낡은 이름을 잡는다.
 - 쓰는 쪽에서 문서와 실제 동작이 다른 것을 발견하면 별별UI 저장소 관리자에게 알린다. 쓰는 쪽에서 이 폴더를 고치지 않는다.

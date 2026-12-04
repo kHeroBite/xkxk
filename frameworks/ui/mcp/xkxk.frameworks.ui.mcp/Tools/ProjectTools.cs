@@ -138,7 +138,7 @@ public static class ProjectTools
                 return new ProjectGuide(h, n, "net11.0", true,
                     new[]
                     {
-                        "dotnet new install xkxk.frameworks.ui.templates::" + v + " --force",
+                        "dotnet new install xkxk.frameworks.ui.templates@" + v + " --force",
                         "dotnet new xkxkui -n " + n,
                         "cd " + n,
                         "dotnet build",
@@ -190,13 +190,14 @@ public static class ProjectTools
         "<XKXK_FEED_URL>",
         true,
         new[] { "dotnet nuget push", "dotnet restore", "dnx", "dotnet tool install" },
-        "dotnet new install xkxk.frameworks.ui.templates::" + version + " --force",
+        "dotnet new install xkxk.frameworks.ui.templates@" + version + " --force",
         new[] { "Username(배포 담당이 알려 준 읽기용 사용자 이름)", "ClearTextPassword = %XKXK_FEED_READ_TOKEN%(읽기 토큰 환경변수)" },
         new[]
         {
             "사내 피드는 사내망 HTTP 서버라 내부망에서만 쓴다. 전송 구간이 암호화되지 않으므로 내부망 밖에서 쓰지 않는다.",
             "allowInsecureConnections=\"true\" 는 nuget.config 의 사내 소스(xkxk-feed) 항목에만 넣는다. nuget.org 등 다른 소스에는 넣지 않는다.",
-            "dotnet new install 은 allowInsecureConnections 와 무관하게 HTTP 소스를 막아 rc 103 이 나므로 --force 를 붙인다.",
+            "dotnet new install 은 allowInsecureConnections 와 무관하게 HTTP 소스를 막아 rc 103 이 나므로 --force 를 붙인다. 판은 SDK 11 권장 꼴 패키지@판 으로 적는다(옛 꼴 :: 은 경고).",
+            "dotnet new install 은 실행 폴더의 nuget.config 에서 피드를 읽는다. nuget.config 가 있는 폴더에서 실행한다.",
             "피드 주소(<XKXK_FEED_URL> 자리)는 INFRA 문서나 운영(배포) 담당에게 받는다. 이 도구는 주소·토큰 값을 갖고 있지 않다.",
             "읽기 자격증명: 배포 담당에게 읽기용 사용자 이름과 읽기 토큰을 받아, 토큰은 파일에 쓰지 않고 환경변수 XKXK_FEED_READ_TOKEN 으로 설정한 뒤 restore 한다(정의되지 않은 변수는 글자 그대로 남아 인증이 실패한다).",
             "MCP 도구 실행: dnx xkxk.frameworks.ui.mcp@" + version + " --yes --configfile nuget.config",

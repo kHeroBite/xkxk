@@ -1,9 +1,9 @@
 # 소비자 문서·공개 API 명세 불일치 검사기 — K1~K10·W1·W2(B07b, UADR-0015). 한계: K6 체인은 변수 ui·XkxkUi.Current 만 푼다
-"""docs/ 수기 문서 5개와 docs/api 생성물을 PublicAPI txt(표면 정본)와 대조한다.
+"""docs/ 수기 문서(HAND_DOCS)와 docs/api 생성물을 PublicAPI txt(표면 정본)와 대조한다.
 
 사용: python3 -B test/framework/judge/consumer_docs_check.py [--root R] [--strict] [--report J] | --self-test
-  K1 생성물 최신(render_all == 디스크, 남는 .md 없음)   K2 수기 문서 5개·한국어 헤더·'상태'·'최종 갱신일'·300줄
-  K3 XKUI 코드 실재   K4 'xkxk.' ID 실재(상수 값·네임스페이스·프로젝트, 끝 '*'·'…' 는 접두 표기)
+  K1 생성물 최신(render_all == 디스크, 남는 .md 없음)   K2 수기 문서(HAND_DOCS)·한국어 헤더·'상태'·'최종 갱신일'·300줄
+  K3 XKUI 코드 실재   K4 'xkxk.' ID 실재(상수 값·네임스페이스·프로젝트·src 밖 패키지 PackageId, 끝 '*'·'…' 는 접두 표기)
   K5 '<공개형식>.<멤버>' 실재   K6 체인 'ui.A.B'(IUiModuleContext)·'XkxkUi.Current.A.B'(IUiAppContext) 반환 형식 따라 확인
   K7 상대 링크 실재   K8 docs/README.md 가 docs 의 모든 .md(api 는 api/README.md) 링크   K9 AI 블록 마커·80줄
   K10 미해석 PublicAPI 줄 0   W1 설명 없는 공개 멤버(WARN, --strict 면 FAIL)   W2 99_미분류 존재(WARN)
@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 TOOLS = os.path.join(REPO, "tools")
 HAND_DOCS = ("docs/README.md", "docs/01_시작하기.md", "docs/02_확장_메뉴명령아이콘.md", "docs/03_AI_활용안내.md",
-             "docs/04_확장_창.md")
+             "docs/04_확장_창.md", "docs/09_MCP_서버.md", "docs/10_판_호환_변경기록.md")
 AI_DOC = "docs/03_AI_활용안내.md"
 MARK_B, MARK_E = "<!-- xkxk-ui-ai-guide:begin -->", "<!-- xkxk-ui-ai-guide:end -->"
 AI_MAX, DOC_MAX = 80, 300
@@ -32,6 +32,8 @@ FW_NS = "xkxk.frameworks.ui.shell.Framework"
 CHAIN_ROOTS = {"ui": "IUiModuleContext"}  # XkxkUi.Current 은 XkxkUi.Current 반환 형식(IUiAppContext)으로 자연히 풀린다
 FILE_EXT = ("cs", "axaml", "md", "txt", "json", "csproj", "dll", "exe", "nupkg", "props", "targets", "xml", "sh", "py")
 CODE_LANGS = ("csharp", "cs", "c#")
+PKG_DIRS = ("templates", "mcp")  # src 밖 정식 패키지 폴더(저장소 구조 정본 01_XKXK_저장소구조 §4)
+PKGID_RE = re.compile(r"<PackageId>\s*([^<\s]+)\s*</PackageId>")
 LIMIT_NOTE = ("한계: K6 체인은 변수 이름 ui(IUiModuleContext)와 XkxkUi.Current(IUiAppContext)만 푼다. "
               "다른 변수 이름·지역 변수·객체 초기화 속성·람다 인자·괄호 뒤 체인은 보지 않고, 예제를 컴파일하지 않는다(식별자 존재만 확인)")
 CHAIN_RE = re.compile(r"(?<![\w.])([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)+)")
@@ -61,6 +63,15 @@ def load_gen():
     return gen_api_docs, gen_api_docs_parse, gen_api_docs_render
 
 
+def package_ids(root):
+    """src 밖 배포 폴더(PKG_DIRS/<프로젝트>/*.csproj)의 <PackageId> 값. 이름을 박지 않고 게시 csproj 를 정본으로 읽는다."""
+    out = set()
+    for d in PKG_DIRS:
+        for p in glob.glob(os.path.join(root, d, "*", "*.csproj")):
+            out.update(PKGID_RE.findall(read(p)))
+    return {x for x in out if x.startswith("xkxk.")}
+
+
 def namespaces(root, surface):
     names = {FW_NS}
     names.update(os.path.basename(p) for p in glob.glob(os.path.join(root, "src", "xkxk.*")) if os.path.isdir(p))
@@ -72,6 +83,7 @@ def namespaces(root, surface):
         except OSError:
             pass
     names.update(cdx.declared_namespaces(root))  # 소스에 선언된 namespace(views.Windows·testbed 등)
+    names.update(package_ids(root))  # src 밖 정식 패키지(templates·mcp) — 정본은 그 csproj 의 PackageId
     out = set()
     for n in names:
         parts = n.split(".")
